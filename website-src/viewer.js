@@ -32,6 +32,10 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   v.globalLight.intensity = 3;
   v.cameraLight.intensity = 0.7;
   v.animation = new IdleAnimation();
+  // skinview3d only stops "user rotating" on a mouseup over the canvas: let go outside it and the spin stopped for good
+  const letGo = () => { v.isUserRotating = false; };
+  window.addEventListener("pointerup", letGo);
+  window.addEventListener("blur", letGo);
 
   let look = { cape: "none", wings: "none", halo: "none", haloColor: 0, hat: "none", hatColor: 0, aura: "none", auraColor: 0 };
   const extras = {};
@@ -183,6 +187,8 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       }
     },
     dispose() {
+      window.removeEventListener("pointerup", letGo);
+      window.removeEventListener("blur", letGo);
       cancelAnimationFrame(frame);
       if (stopCape) stopCape();
       if (wings) wings.dispose();

@@ -3883,7 +3883,9 @@ svg.flip {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  /* the full chat width: the bubble's 75% is of this. Shrunk to its content (as before), the bubble and the row waited
+     on each other and long messages ended up one letter per line */
+  width: 100%;
 }
 .msg-wrap.mine .msg-line {
   flex-direction: row-reverse;

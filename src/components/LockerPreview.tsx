@@ -35,6 +35,10 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     const idle = new IdleAnimation();
     v.animation = idle;
     viewer.current = v;
+    // skinview3d only stops "user rotating" on a mouseup over the canvas: let go outside it and the spin stopped for good
+    const letGo = () => { (v as unknown as { isUserRotating: boolean }).isUserRotating = false; };
+    window.addEventListener("pointerup", letGo);
+    window.addEventListener("blur", letGo);
     const ro = new ResizeObserver(() => box_.current && v.setSize(box_.current.clientWidth, box_.current.clientHeight));
     ro.observe(box_.current);
 
@@ -92,6 +96,8 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     tick();
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("pointerup", letGo);
+      window.removeEventListener("blur", letGo);
       ro.disconnect();
       v.dispose();
       viewer.current = null;
