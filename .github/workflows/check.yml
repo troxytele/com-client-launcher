@@ -24,4 +24,4 @@ jobs:
       - run: cargo check --manifest-path src-tauri/Cargo.toml
       # quick tests that guard real bugs: importing (NoRisk folders, settings keep their version line),
       # Microsoft sign-in (code from the redirect, PKCE) and cosmetics sync (profile config, unknown items)
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- import:: auth:: cosmetics::
+      - run: "cargo test --manifest-path src-tauri/Cargo.toml --lib -- import:: auth:: cosmetics::"
