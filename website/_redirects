@@ -1,3 +1,17 @@
 /u/*  /u  200
 /r/*  /r  200
 /s/*  /s  200
+
+# beta: only the homepage and shared links (/s, /u, /r) are open; everything else goes to the homepage
+/players     /  302
+/players.html  /  302
+/cosmetics   /  302
+/cosmetics.html  /  302
+/download    /  302
+/download.html  /  302
+/changelog   /  302
+/changelog.html  /  302
+/help        /  302
+/help.html   /  302
+/home        /  302
+/home.html   /  302
