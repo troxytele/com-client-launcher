@@ -2,7 +2,7 @@
 // Built into website/assets/viewer.js with:  npm run build:web
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
-import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeVoxel, playCape } from "./helpers.js";
+import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { makeWings } from "./wings.js";
 
@@ -80,6 +80,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     const halo = extras.halo;
     if (pet) pet.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
+    if (extras.shield) extras.shield.userData.tick(now); // animated shields
     if (halo) {
       halo.position.y = 11 + Math.sin(now / 700) * 0.25;
       if (halo.userData.spin) halo.rotation.y = -(now / 1000) * 0.21; // the wreath turns slowly, like in game
@@ -165,6 +166,21 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       delete extras.back;
       if (look.face && look.face !== "none") head.add((extras.face = makeVoxel(look.face, false)));
       if (look.back && look.back !== "none") bodyPart.add((extras.back = makeVoxel(look.back, true)));
+      // the shield, in the left hand like in game (rebuilt only when it changes)
+      const sid = look.shield && look.shield !== "none" ? look.shield : "";
+      if (sid !== (extras.shield ? extras.shield.userData.id : "")) {
+        const arm = v.playerObject.skin.leftArm;
+        if (extras.shield) {
+          arm.remove(extras.shield);
+          extras.shield.userData.dispose();
+          delete extras.shield;
+        }
+        if (sid) {
+          extras.shield = makeShield(sid);
+          extras.shield.userData.id = sid;
+          arm.add(extras.shield);
+        }
+      }
       // the pet: the game's own mob model on (or beside) the shoulder
       const key = look.pet && look.pet !== "none" ? look.pet + (look.petLeft ? ":left" : "") : "";
       if (pet) pet.setColor(look.petColor ?? -1);
@@ -188,6 +204,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     },
     dispose() {
       window.removeEventListener("pointerup", letGo);
+      if (extras.shield) extras.shield.userData.dispose();
       window.removeEventListener("blur", letGo);
       cancelAnimationFrame(frame);
       if (stopCape) stopCape();

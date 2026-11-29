@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 // the halo, hat and aura shapes are shared with the website's 3D viewer, so both look like the game
-import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeVoxel, playCape, setHatBase } from "../../website-src/helpers.js";
+import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
 import { loadPet } from "../../website-src/pets.js";
 import { makeWings } from "../../website-src/wings.js";
 
 export { auraPoints };
 setHatBase("/cosmetics/hats"); // the launcher keeps the voxel hats here
+setShieldBase("/cosmetics/shields");
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
 import { Look } from "../api";
@@ -16,7 +17,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   const box_ = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
-  const extras = useRef<{ halo?: THREE.Group; hat?: THREE.Group; aura?: THREE.Group }>({});
+  const extras = useRef<{ halo?: THREE.Group; hat?: THREE.Group; aura?: THREE.Group; shield?: THREE.Group }>({});
   const pet = useRef<{ group: THREE.Group; tick(now: number): void; setColor(c: number): void; dispose(): void } | null>(null);
   const wingObj = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
   const lookRef = useRef(look);
@@ -80,6 +81,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       // wings: the elytra shape held out to the sides and beating, like the client (WingsFeature.java)
       wingObj.current?.tick(now);
       extras.current.hat?.userData.tick?.(now); // the fire of the Fire horns
+      extras.current.shield?.userData.tick?.(now); // animated shields
       // orbiting sparks of the halo
       const halo = extras.current.halo;
       if (halo) {
@@ -178,6 +180,22 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       head.add(extras.current.hat);
     }
   }, [look.halo, look.haloColor, look.hat, look.hatColor]);
+
+  // the shield, in the left hand like in game
+  useEffect(() => {
+    const v = viewer.current;
+    const id = look.shield ?? "none";
+    if (!v || id === "none") return;
+    const g = makeShield(id);
+    const arm = v.playerObject.skin.leftArm;
+    arm.add(g);
+    extras.current.shield = g;
+    return () => {
+      arm.remove(g);
+      g.userData.dispose?.();
+      if (extras.current.shield === g) delete extras.current.shield;
+    };
+  }, [look.shield]);
 
   // face item on the head, back item on the body
   useEffect(() => {

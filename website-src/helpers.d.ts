@@ -18,3 +18,5 @@ export function makeHalo(style: string, color: number): THREE.Group;
 export function makeHat(style: string, color: number): THREE.Group;
 export const VOXEL_HATS: Set<string>;
 export function setHatBase(base: string): void;
+export function setShieldBase(base: string): void;
+export function makeShield(id: string): THREE.Group;

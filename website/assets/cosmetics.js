@@ -3,8 +3,8 @@
 (() => {
   const { API, el, get } = window.CC;
   const $ = (id) => document.getElementById(id);
-  const look = { cape: "none", wings: "heaven", halo: "ring", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "sparkles", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", pet: "none", nametag: "none", icon: "none" };
-  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", nametags: "nametag", icons: "icon" };
+  const look = { cape: "none", wings: "heaven", halo: "ring", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "sparkles", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
+  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
   // wing types (WingsFeature.Shape): which design is which
   const wingType = (id) => (["monarch", "morpho", "celestial"].includes(id) ? "Butterfly" : id === "pixie" || id.endsWith("_fairy") ? "Fairy"
     : ["dragon", "devil", "blue_dragon", "bat", "emerald"].includes(id) ? "Dragon" : "Feathered");
@@ -15,7 +15,7 @@
   const EAR_COLORS = [0xededed, 0xefddb8, 0xd9a55b, 0xd07a33, 0x7b4a2d, 0x4a2e1c, 0x8c8782, 0x1e1a19];
   let catalog = null;
   let prices = null; // "cape:<hash>" -> points (0 = free), from the server's shop
-  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", nametags: "nametag", icons: "icon" };
+  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
   let seasons = new Map(); // seasonal items (Christmas, limited drops, advent): "kind:id" -> {name, start, end, only}
   let only = new Map(); // "kind:id" -> "advent" (can't be bought) or "limited"
   let deal = null; // today's deal: one item 30% off for a day
@@ -149,6 +149,12 @@
     img.alt = "";
     return img;
   }
+  function shieldArt(id) {
+    const img = el("img", "art voxel");
+    img.src = `/assets/cosmetics/shields/${id}.webp`; // animated, like in game
+    img.alt = "";
+    return img;
+  }
   function petArt(id) {
     const img = el("img", "art voxel");
     img.src = `/assets/cosmetics/pets/${id}.png`;
@@ -226,6 +232,7 @@
       if (item.new) b.append(el("span", "g-new", "New"));
       b.title = item.name;
       const art = kind === "capes" ? capeArt(item.id) : kind === "wings" ? wingArt(item.id) : kind === "pets" ? petArt(item.id)
+        : kind === "shields" ? shieldArt(item.id)
         : kind === "hats" || kind === "faces" || kind === "backs" ? iconImg(item.id, "art voxel", kind)
         : kind === "nametags" ? nametagArt(item) : kind === "icons" ? iconImg(item.id, "art nameicon") : iconArt(kind, item.id);
       b.append(art, el("small", null, item.name));
@@ -340,6 +347,7 @@
       card.addEventListener("click", () => {
         if (!catalog) return;
         for (const it of st.items) look[it.kind] = it.id;
+        Object.assign(look, st.colors || {});
         apply();
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });

@@ -157,6 +157,7 @@ export type Outfit = { name: string; look: Look };
 export type ShopSet = {
   id: string; name: string; items: { kind: ShopKind; id: string; name: string; owned: boolean }[];
   full_price: number; price: number; off: number; owned: boolean; why: string | null;
+  colors?: { haloColor?: number; hatColor?: number; auraColor?: number };
 };
 export type Look = { cape: string; wings: string; halo: string; haloColor: number; hat: string; hatColor: number; aura: string; auraColor: number; pet: string; petLeft: boolean; nametag: string; icon: string; petName?: string; petColor?: number; plainTag?: boolean; shield?: string; trail?: string; face?: string; back?: string };
 

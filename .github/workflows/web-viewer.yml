@@ -1,0 +1,33 @@
+# Rebuilds the website's 3D player (website/assets/viewer.js) whenever its source in website-src/ changes,
+# and commits the bundle so the site serves it. (A commit made with the workflow token doesn't start other workflows.)
+name: Website viewer
+
+on:
+  push:
+    branches: [main]
+    paths: ["website-src/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - name: Commit the bundle
+        run: |
+          if git diff --quiet -- website/assets/viewer.js; then echo "unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add website/assets/viewer.js
+          git commit -m "Website: rebuild the 3D viewer"
+          git pull --rebase origin main
+          git push

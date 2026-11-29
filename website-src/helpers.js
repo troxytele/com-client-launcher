@@ -461,3 +461,92 @@ function playCape(viewer, img, id, backEquipment = "cape") {
 }
 
 export { makeVoxel, VOXEL_HATS, setHatBase, CUSTOM_CAPES, EARS, earPalette, SANTA, capeFrames, playCape, auraColour, auraPoints, trailRgb, colourAt, glow, makeHalo, makeHat };
+
+// ---- shields: the shield cosmetic held in the left hand, its front from the (animated) shield art
+
+let shieldBase = "/assets/cosmetics/shields";
+export function setShieldBase(base) {
+  shieldBase = base;
+}
+
+// The art is 96 x 96 with the 12 x 22 shield front drawn 4x at (24, 4); every frame of the animated webp, cut out.
+async function shieldFrames(id) {
+  const url = `${shieldBase}/${id}.webp`;
+  const cut = (src) => {
+    const c = document.createElement("canvas");
+    c.width = 48;
+    c.height = 88;
+    c.getContext("2d").drawImage(src, 24, 4, 48, 88, 0, 0, 48, 88);
+    return c;
+  };
+  if (typeof ImageDecoder !== "undefined") {
+    try {
+      const data = await (await fetch(url)).arrayBuffer();
+      const dec = new ImageDecoder({ data, type: "image/webp" });
+      await dec.tracks.ready;
+      const n = Math.max(1, Math.min(32, dec.tracks.selectedTrack.frameCount));
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const { image } = await dec.decode({ frameIndex: i });
+        out.push(cut(image));
+        image.close();
+      }
+      dec.close();
+      return out;
+    } catch {
+      // fall back to the first frame
+    }
+  }
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return [cut(img)];
+}
+
+// A Group for the left arm (skinview3d units: 1 = a skin pixel): the shield at the hand, its front facing out.
+export function makeShield(id) {
+  const g = new THREE.Group();
+  let gone = false;
+  let frames = [];
+  const tex = new THREE.CanvasTexture(document.createElement("canvas"));
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const front = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1 });
+  const back = new THREE.MeshLambertMaterial({ color: 0x5b4632 });
+  const edge = new THREE.MeshLambertMaterial({ color: 0x6f6f74 });
+  // box faces: +x (out: the front), -x (towards the arm), +y, -y, +z, -z
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 22, 12), [front, back, edge, edge, edge, edge]);
+  mesh.visible = false;
+  g.add(mesh);
+  // at the hand, beside the forearm, a bit forward (the arm hangs from the shoulder, its hand ~10 below)
+  g.position.set(3.6, -10, 1.5);
+  g.scale.setScalar(0.85);
+  shieldFrames(id)
+    .then((f) => {
+      if (gone || !f.length) return;
+      frames = f;
+      tex.image = f[0];
+      tex.needsUpdate = true;
+      mesh.visible = true;
+    })
+    .catch(() => {});
+  let shown = 0;
+  g.userData.tick = (now) => {
+    if (frames.length < 2) return;
+    const i = Math.floor(now / 90) % frames.length; // ~11 fps, like the art
+    if (i === shown) return;
+    shown = i;
+    tex.image = frames[i];
+    tex.needsUpdate = true;
+  };
+  g.userData.dispose = () => {
+    gone = true;
+    mesh.geometry.dispose();
+    tex.dispose();
+    front.dispose();
+    back.dispose();
+    edge.dispose();
+  };
+  return g;
+}

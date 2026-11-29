@@ -879,6 +879,7 @@ function OutfitsPanel({ look, catalog, onWear, onWallet, onOwned, art }: {
   function wearSet(st: ShopSet) {
     const l: Look = { ...look };
     for (const it of st.items) (l as Record<string, unknown>)[it.kind] = it.id;
+    Object.assign(l, st.colors ?? {}); // the set's halo / hat / aura colours, so it all matches
     onWear(l);
   }
   return (
