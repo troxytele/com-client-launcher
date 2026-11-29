@@ -81,7 +81,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       // wings: the elytra shape held out to the sides and beating, like the client (WingsFeature.java)
       wingObj.current?.tick(now);
       extras.current.hat?.userData.tick?.(now); // the fire of the Fire horns
-      extras.current.shield?.userData.tick?.(now); // animated shields
+      extras.current.shield?.userData.tick?.(now, viewer.current?.playerObject.skin.leftArm); // animated, blocks now and then
       // orbiting sparks of the halo
       const halo = extras.current.halo;
       if (halo) {
@@ -187,11 +187,12 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     const id = look.shield ?? "none";
     if (!v || id === "none") return;
     const g = makeShield(id);
-    const arm = v.playerObject.skin.leftArm;
-    arm.add(g);
+    const skin = v.playerObject.skin;
+    skin.add(g);
     extras.current.shield = g;
     return () => {
-      arm.remove(g);
+      skin.remove(g);
+      skin.leftArm.rotation.x = 0;
       g.userData.dispose?.();
       if (extras.current.shield === g) delete extras.current.shield;
     };

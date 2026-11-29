@@ -503,7 +503,9 @@ async function shieldFrames(id) {
   return [cut(img)];
 }
 
-// A Group for the left arm (skinview3d units: 1 = a skin pixel): the shield at the hand, its front facing out.
+// A Group for the player (add it to playerObject.skin; skinview3d units: 1 = a skin pixel). Held down at the left
+// side, and raised to block in front of the body every few seconds, like in game: userData.tick(now, leftArm) moves
+// the shield and the left arm.
 export function makeShield(id) {
   const g = new THREE.Group();
   let gone = false;
@@ -515,13 +517,11 @@ export function makeShield(id) {
   const front = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1 });
   const back = new THREE.MeshLambertMaterial({ color: 0x5b4632 });
   const edge = new THREE.MeshLambertMaterial({ color: 0x6f6f74 });
-  // box faces: +x (out: the front), -x (towards the arm), +y, -y, +z, -z
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 22, 12), [front, back, edge, edge, edge, edge]);
+  // box faces: +x, -x, +y, -y, +z (the front), -z (the back)
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(12, 22, 1), [edge, edge, edge, edge, front, back]);
   mesh.visible = false;
   g.add(mesh);
-  // at the hand, beside the forearm, a bit forward (the arm hangs from the shoulder, its hand ~10 below)
-  g.position.set(3.6, -10, 1.5);
-  g.scale.setScalar(0.85);
+  g.scale.setScalar(0.8);
   shieldFrames(id)
     .then((f) => {
       if (gone || !f.length) return;
@@ -531,8 +531,19 @@ export function makeShield(id) {
       mesh.visible = true;
     })
     .catch(() => {});
+  // the two poses: down at the side (front facing out), and up in front of the body (front facing forward)
+  const DOWN = { x: 8.4, y: -11, z: 1.5, ry: Math.PI / 2, arm: 0 };
+  const UP = { x: 3, y: -5, z: 6.5, ry: -0.2, arm: -0.95 };
+  const ease = (t) => t * t * (3 - 2 * t);
   let shown = 0;
-  g.userData.tick = (now) => {
+  g.userData.tick = (now, arm) => {
+    // every 5 s: block for 1.6 s, with 0.25 s to raise and to lower
+    const c = now % 5000;
+    const k = c < 3150 ? 0 : c < 3400 ? ease((c - 3150) / 250) : c < 4750 ? 1 : ease(1 - (c - 4750) / 250);
+    const mix = (a, b) => a + (b - a) * k;
+    g.position.set(mix(DOWN.x, UP.x), mix(DOWN.y, UP.y), mix(DOWN.z, UP.z));
+    g.rotation.y = mix(DOWN.ry, UP.ry);
+    if (arm) arm.rotation.x = mix(DOWN.arm, UP.arm);
     if (frames.length < 2) return;
     const i = Math.floor(now / 90) % frames.length; // ~11 fps, like the art
     if (i === shown) return;
@@ -540,6 +551,7 @@ export function makeShield(id) {
     tex.image = frames[i];
     tex.needsUpdate = true;
   };
+  g.userData.tick(0, null);
   g.userData.dispose = () => {
     gone = true;
     mesh.geometry.dispose();

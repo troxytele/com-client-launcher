@@ -80,7 +80,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     const halo = extras.halo;
     if (pet) pet.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
-    if (extras.shield) extras.shield.userData.tick(now); // animated shields
+    if (extras.shield) extras.shield.userData.tick(now, v.playerObject.skin.leftArm); // animated, blocks now and then
     if (halo) {
       halo.position.y = 11 + Math.sin(now / 700) * 0.25;
       if (halo.userData.spin) halo.rotation.y = -(now / 1000) * 0.21; // the wreath turns slowly, like in game
@@ -169,16 +169,17 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       // the shield, in the left hand like in game (rebuilt only when it changes)
       const sid = look.shield && look.shield !== "none" ? look.shield : "";
       if (sid !== (extras.shield ? extras.shield.userData.id : "")) {
-        const arm = v.playerObject.skin.leftArm;
+        const skin = v.playerObject.skin;
         if (extras.shield) {
-          arm.remove(extras.shield);
+          skin.remove(extras.shield);
+          skin.leftArm.rotation.x = 0;
           extras.shield.userData.dispose();
           delete extras.shield;
         }
         if (sid) {
           extras.shield = makeShield(sid);
           extras.shield.userData.id = sid;
-          arm.add(extras.shield);
+          skin.add(extras.shield);
         }
       }
       // the pet: the game's own mob model on (or beside) the shoulder
