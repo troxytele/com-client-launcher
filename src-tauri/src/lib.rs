@@ -220,6 +220,13 @@ fn get_info(state: State<'_, AppState>) -> Info {
 
 // ------------------------------------------------------------------ accounts
 
+/// WebView2 switches for every window. They must be the same for all windows (they share one browser), and match
+/// `additionalBrowserArgs` in tauri.conf.json. Besides Tauri's defaults they turn off Edge's "sign in with your
+/// Windows Microsoft account" features: the launcher never uses them, and their account checks look like an
+/// account grabber in malware scanners.
+const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msSingleSignOnOSForPrimaryAccountIsShared,msImplicitSignin";
+
 /// Opens Microsoft's sign-in page in a small window and catches the code when it finishes.
 #[tauri::command]
 async fn login_microsoft(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<AccountView>> {
@@ -236,6 +243,7 @@ async fn login_microsoft(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<
         .inner_size(500.0, 680.0)
         .center()
         .incognito(true) // never logged in already, so you can add a second account
+        .additional_browser_args(BROWSER_ARGS)
         .on_navigation(move |u| {
             if let Some(res) = auth::code_from_redirect(u) {
                 if let Some(tx) = tx_nav.lock().unwrap().take() {
@@ -1161,6 +1169,7 @@ fn open_logs(app: &AppHandle) -> tauri::Result<()> {
         .min_inner_size(680.0, 420.0)
         .decorations(false)
         .initialization_script("window.__CC_WINDOW = 'logs';")
+        .additional_browser_args(BROWSER_ARGS)
         .build()?;
     Ok(())
 }
