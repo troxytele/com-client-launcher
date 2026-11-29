@@ -34,10 +34,89 @@ fn count_dir(p: &Path, f: impl Fn(&Path) -> bool) -> usize {
     std::fs::read_dir(p).map(|rd| rd.flatten().filter(|e| f(&e.path())).count()).unwrap_or(0)
 }
 
-fn jars(dir: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir.join("mods"))
-        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar"))).collect())
+fn jars_in(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar"))).collect())
         .unwrap_or_default()
+}
+
+/// The mod jars of an instance: its mods folder, and for NoRisk also the places NoRisk keeps them.
+fn jars(dir: &Path) -> Vec<PathBuf> {
+    let mut out = jars_in(&dir.join("mods"));
+    if let Some((_, extra)) = norisk(dir) {
+        for j in extra {
+            if !out.iter().any(|o| o.file_name() == j.file_name()) {
+                out.push(j);
+            }
+        }
+    }
+    out
+}
+
+/// NoRisk Client (V3) keeps a profile's mods outside its mods folder: one subfolder per Minecraft version
+/// (mods/nrc-1.21.11-fabric), custom_mods, and the mods its launcher downloaded, in a shared meta/mod_cache that a list
+/// in meta/runtime points to. Returns the Minecraft version picked (the one Com Client runs, if NoRisk has it) and
+/// those jars, without NoRisk's own client mods (nrc-*). None when `dir` isn't a NoRisk profile.
+fn norisk(dir: &Path) -> Option<(String, Vec<PathBuf>)> {
+    let root = dir.ancestors().find(|a| a.join("meta").join("runtime").is_dir() && a.join("data").join("profiles").is_dir())?;
+    // the Minecraft versions this profile folder has mods for
+    let mut versions: Vec<String> = std::fs::read_dir(dir.join("mods"))
+        .map(|rd| {
+            rd.flatten()
+                .filter_map(|e| {
+                    let n = e.file_name().to_string_lossy().to_string();
+                    n.strip_prefix("nrc-").and_then(|r| r.strip_suffix("-fabric")).map(String::from)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    // which NoRisk profiles use this folder, and their versions (from its profile list)
+    let rel = dir.strip_prefix(root.join("data").join("profiles")).ok()?.to_string_lossy().replace('\\', "/");
+    let listed: Vec<(String, String)> = std::fs::read_to_string(root.join("profiles.json.migrated"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter(|p| p["path"].as_str().map(|x| x.replace('\\', "/")) == Some(rel.clone()))
+        .filter_map(|p| Some((p["id"].as_str()?.to_string(), p["game_version"].as_str()?.to_string())))
+        .collect();
+    for (_, v) in &listed {
+        if !versions.contains(v) {
+            versions.push(v.clone());
+        }
+    }
+    let supported = |v: &str| crate::config::supported(v);
+    let version = if versions.iter().any(|v| v == crate::config::MC_VERSION) {
+        crate::config::MC_VERSION.to_string()
+    } else {
+        versions.iter().find(|v| supported(v)).cloned().or_else(|| versions.first().cloned())?
+    };
+    let mut out = jars_in(&dir.join("mods").join(format!("nrc-{version}-fabric")));
+    out.extend(jars_in(&dir.join("custom_mods")));
+    // the downloaded ones: the newest launch list of a profile in this folder with that version
+    let runtime = root.join("meta").join("runtime");
+    let newest = listed
+        .iter()
+        .filter(|(_, v)| *v == version)
+        .map(|(id, v)| runtime.join(format!("nrc_fabric_mods_{id}_{v}.txt")))
+        .filter(|f| f.is_file())
+        .max_by_key(|f| modified(f));
+    if let Some(list) = newest {
+        for line in std::fs::read_to_string(list).unwrap_or_default().lines() {
+            let p = PathBuf::from(line.trim());
+            if p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar")) {
+                out.push(p);
+            }
+        }
+    }
+    out.retain(|p| {
+        let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        !n.starts_with("nrc-") && !n.starts_with("norisk")
+    });
+    let mut seen = HashSet::new();
+    out.retain(|p| seen.insert(p.file_name().map(|n| n.to_os_string())));
+    Some((version, out))
 }
 
 /// A mod jar's fabric.mod.json (None for non-Fabric jars).
@@ -83,6 +162,10 @@ fn detect(dir: &Path) -> (String, String) {
             let loader = match l { "fabric" => "Fabric", "quilt" => "Quilt", "forge" => "Forge", "neoforge" => "NeoForge", _ => "Vanilla" };
             return (ver.to_string(), loader.to_string());
         }
+    }
+    // NoRisk: the version folder its mods are in
+    if let Some((v, _)) = norisk(dir) {
+        return (v, "Fabric".into());
     }
     // otherwise: what the mods say
     let list = jars(dir);
@@ -449,6 +532,22 @@ pub fn apply(source: &str, target: &Path, settings: bool, keybinds: bool, server
             }
             changed += 1;
         }
+        // options.txt needs a "version" line: without one (a new profile has no options.txt yet, and we never copy
+        // the other launcher's line) Minecraft treats the file as ancient, its old-keybind conversion fails on
+        // "key.keyboard.v", and the game throws the whole file away: every setting and keybind back to default.
+        // The older of the two versions: Minecraft then converts what came from the older game, and nothing else.
+        let ver = |t: &str| t.lines().find_map(|l| l.strip_prefix("version:").and_then(|v| v.trim().parse::<u32>().ok()));
+        let target_ver = lines.iter().find(|(k, _)| k == "version").and_then(|(_, v)| v.trim().parse::<u32>().ok());
+        let version = match (ver(&src_opts), target_ver) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
+        if let Some(v) = version {
+            match lines.iter_mut().find(|(k, _)| k == "version") {
+                Some(slot) => slot.1 = v.to_string(),
+                None => lines.insert(0, ("version".to_string(), v.to_string())),
+            }
+        }
         if target_opts.is_file() {
             let _ = std::fs::copy(&target_opts, target.join("options.txt.before-import"));
         }
@@ -581,17 +680,65 @@ mod tests {
         let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
         assert!(t.contains("key_key.jump:key.keyboard.v"));
         assert!(t.contains("renderDistance:8")); // untouched
-        assert!(t.contains("version:4000"));
+        assert!(t.contains("version:3955")); // the older one: Minecraft converts what came from the older game
 
-        // settings + servers; version and resource packs are never copied, other lines stay
+        // settings + servers; resource packs are never copied, other lines stay
         let r = apply(src.to_str().unwrap(), &dst, true, false, true).unwrap();
         assert_eq!(r, "Imported 2 settings and the server list");
         let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
         assert!(t.contains("renderDistance:16") && t.contains("mouseSensitivity:0.3") && t.contains("fov:0.5"));
-        assert!(t.contains("version:4000") && !t.contains("resourcePacks"));
+        assert!(t.contains("version:3955") && !t.contains("resourcePacks"));
         assert_eq!(std::fs::read(dst.join("servers.dat")).unwrap(), b"srv");
         assert!(dst.join("options.txt.before-import").is_file());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn new_profile_keeps_a_version_line() {
+        // a new profile has no options.txt: without a version line Minecraft would throw the imported file away
+        let base = std::env::temp_dir().join(format!("cc-import-v-{}", std::process::id()));
+        let src = base.join("src");
+        let dst = base.join("dst");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("options.txt"), "version:4671
+fov:1.0
+key_key.drop:key.keyboard.q
+").unwrap();
+        apply(src.to_str().unwrap(), &dst, true, true, false).unwrap();
+        let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
+        assert!(t.starts_with("version:4671\n"));
+        assert!(t.contains("key_key.drop:key.keyboard.q") && t.contains("fov:1.0"));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn finds_norisk_mods() {
+        // NoRisk V3: mods per version in mods/nrc-<v>-fabric, custom_mods, and downloads listed in meta/runtime
+        let root = std::env::temp_dir().join(format!("cc-norisk-{}", std::process::id())).join("NoRiskClientV3");
+        let prof = root.join("data").join("profiles").join("noriskclient").join("new");
+        let cache = root.join("meta").join("mod_cache");
+        for d in [prof.join("mods").join("nrc-1.21.11-fabric"), prof.join("mods").join("nrc-1.21.4-fabric"), prof.join("custom_mods"),
+                  cache.clone(), root.join("meta").join("runtime")] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        std::fs::write(prof.join("options.txt"), "version:4671\n").unwrap();
+        std::fs::write(prof.join("mods").join("nrc-1.21.11-fabric").join("mine.jar"), b"x").unwrap();
+        std::fs::write(prof.join("mods").join("nrc-1.21.11-fabric").join("off.jar.disabled"), b"x").unwrap();
+        std::fs::write(prof.join("mods").join("nrc-1.21.4-fabric").join("old.jar"), b"x").unwrap();
+        std::fs::write(prof.join("custom_mods").join("custom.jar"), b"x").unwrap();
+        std::fs::write(cache.join("sodium.jar"), b"x").unwrap();
+        std::fs::write(cache.join("nrc-client-1.jar"), b"x").unwrap();
+        std::fs::write(root.join("profiles.json.migrated"),
+            r#"[{"id":"abc","path":"noriskclient/new","game_version":"1.21.11"},{"id":"zzz","path":"other","game_version":"1.21.11"}]"#).unwrap();
+        std::fs::write(root.join("meta").join("runtime").join("nrc_fabric_mods_abc_1.21.11.txt"),
+            format!("{}\n{}\n", cache.join("sodium.jar").display(), cache.join("nrc-client-1.jar").display())).unwrap();
+        let (v, list) = norisk(&prof).unwrap();
+        assert_eq!(v, "1.21.11");
+        let mut names: Vec<String> = list.iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
+        names.sort();
+        assert_eq!(names, vec!["custom.jar", "mine.jar", "sodium.jar"]);
+        assert_eq!(detect(&prof).0, "1.21.11");
+        let _ = std::fs::remove_dir_all(root.parent().unwrap());
     }
 
     #[test]

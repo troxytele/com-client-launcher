@@ -22,3 +22,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+      # the import tests (NoRisk folders, settings keep their version line): quick, and they guard real bugs
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib import

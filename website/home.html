@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Com Client · The beautiful Minecraft client</title>
+  <meta name="description" content="Com Client is a free Minecraft client for 1.21.11, 1.21.4 and 1.8.9 PvP with a glass UI, 60+ modules, cosmetics, friends, chat and its own launcher.">
+  <meta name="theme-color" content="#050507">
+  <link rel="canonical" href="https://comclient.xyz/home">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Com Client">
+  <meta property="og:description" content="The beautiful Minecraft client: glass UI, 60+ modules, cosmetics, friends and its own launcher. Free.">
+  <meta property="og:url" content="https://comclient.xyz/">
+  <meta property="og:image" content="https://comclient.xyz/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3014e16b">
+  <link rel="stylesheet" href="/assets/pages.css?v=2b165ab9">
+  <script src="/assets/i18n.js?v=dc1ce70f"></script>
+  <script src="/assets/main.js?v=e17b3379" defer></script>
+  <script src="/assets/site.js?v=a676cd82" defer></script>
+  <script src="/assets/viewer.js?v=c575a891" defer></script>
+  <script src="/assets/clickgui.js?v=593131e2" defer></script>
+  <script src="/assets/home.js?v=919a7186" defer></script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <div class="topbar" role="region" aria-label="News"><b>NEW</b> <span>Animated wings are here, Com Client runs on 1.21.4, and 450+ cosmetics are in the shop.</span> <a href="/changelog">What's new</a><button class="topbar-x" type="button" aria-label="Close">×</button></div>
+  <header class="nav">
+    <a class="brand" href="/"><img src="/assets/logo.png" alt=""><span>Com Client</span></a>
+    <nav>
+      <a href="/#features">Features</a>
+      <a href="/cosmetics">Cosmetics</a>
+      <a href="/players">Players</a>
+      <a href="/#news">News</a>
+      <a href="/help">Help</a>
+      <a href="/changelog">Changelog</a>
+    </nav>
+    <a class="btn primary small" href="/download">Download</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  </header>
+
+  <main>
+    <!-- ============================================================ hero -->
+    <section class="hero">
+      <div class="hero-top">
+        <h1>Minecraft,<br>but beautiful.</h1>
+        <div class="hero-side">
+          <p class="lead">A free Minecraft client for 1.21.11, 1.21.4 and 1.8.9 PvP that turns the game into black and white glass. 60+ modules, cosmetics other players see, friends and chat built in, and a launcher that sets it all up.</p>
+          <div class="cta">
+            <a class="btn primary big" href="/download" data-download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM11.5 4.3 21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zM11.5 12.6H21V21l-9.5-1.3z"/></svg>
+              Download for Windows
+           </a>
+            <a class="btn ghost big" href="/download#how">How it works</a>
+          </div>
+          <div class="ver-pills"><span class="ver-pill"><i></i>1.21.11 <em>Modern</em></span><span class="ver-pill v4"><i></i>1.21.4 <em>Servers</em></span><span class="ver-pill pvp"><i></i>1.8.9 <em>PvP</em></span></div>
+          <p class="fine"><span data-version>Launcher</span> for Windows 10 and 11. No Java or Minecraft install needed.</p>
+          <p class="live-pill" id="live-pill" hidden><i></i><span></span></p>
+        </div>
+      </div>
+
+      <!-- the one big thing: the game itself, cycling through real screenshots -->
+      <div class="stage" id="stage">
+        <div class="stage-screen">
+          <img class="shot on" data-shot="menu" src="/assets/shots/menu.webp" srcset="/assets/shots/menu-sm.webp 960w, /assets/shots/menu.webp 1920w" sizes="(max-width: 1240px) 100vw, 1180px" width="1920" height="1057" fetchpriority="high" alt="The Com Client main menu with the player's skin, wings, halo and aura">
+          <div class="shot cg" data-shot="gui" data-clickgui="RENDER" role="region" aria-label="Try the Click GUI: click modules to switch them"></div>
+          <img class="shot" data-shot="sky" src="/assets/shots/sky-planet.webp" srcset="/assets/shots/sky-planet-sm.webp 960w, /assets/shots/sky-planet.webp 1915w" sizes="(max-width: 1240px) 100vw, 1180px" width="1915" height="1051" loading="lazy" alt="Custom Sky: a ringed planet and stars over a frozen landscape">
+          <img class="shot" data-shot="social" src="/assets/shots/feed.webp" srcset="/assets/shots/feed-sm.webp 960w, /assets/shots/feed.webp 1920w" sizes="(max-width: 1240px) 100vw, 1180px" width="1920" height="1057" loading="lazy" alt="The Social tab with a 24-hour feed, chats and pages">
+          <img class="shot" data-shot="emote" src="/assets/shots/emote-wave.webp" srcset="/assets/shots/emote-wave-sm.webp 960w, /assets/shots/emote-wave.webp 1913w" sizes="(max-width: 1240px) 100vw, 1180px" width="1913" height="1053" loading="lazy" alt="A player waving on a snowy peak under an aurora and a black hole">
+        </div>
+        <div class="stage-tabs" role="tablist" aria-label="Screens">
+          <button role="tab" class="on" data-tab="menu" aria-selected="true"><b>Main menu</b><span>Your skin and cosmetics, front and centre</span><i></i></button>
+          <button role="tab" data-tab="gui" aria-selected="false"><b>Click GUI</b><span>Live: click the modules</span><i></i></button>
+          <button role="tab" data-tab="sky" aria-selected="false"><b>Custom sky</b><span>Planets, galaxies, auroras</span><i></i></button>
+          <button role="tab" data-tab="social" aria-selected="false"><b>Social</b><span>Feed, chats and pages</span><i></i></button>
+          <button role="tab" data-tab="emote" aria-selected="false"><b>Emotes</b><span>Wave, dance, sit: others see it</span><i></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ numbers -->
+    <section class="stats" aria-label="Com Client in numbers">
+      <div class="stat"><b data-count="60" data-suffix="+">60+</b><span>modules</span></div>
+      <div class="stat"><b data-count="450" data-suffix="+">450+</b><span>cosmetics</span></div>
+      <div class="stat"><b data-count="93">93</b><span>pets</span></div>
+      <div class="stat"><b data-count="3">3</b><span>versions: 1.21.11, 1.21.4 and 1.8.9</span></div>
+      <div class="stat" id="stat-players" hidden><b data-count="0">0</b><span>players</span></div>
+    </section>
+
+    <!-- ============================================================ features (bento) -->
+    <section id="features" class="section glow-violet">
+      <div class="sec-head left">
+        <h2>Everything you want.<br>Nothing you don't.</h2>
+        <p>Visual and quality-of-life modules only. No cheats, so it's safe on every server.</p>
+      </div>
+      <div class="bento">
+        <article class="tile t-hud">
+          <div class="tile-text">
+            <h3>A HUD you arrange yourself</h3>
+            <p>FPS, keystrokes, armor, potions, ping, coordinates, clock, Spotify and more, in glass. Drag each one where you want it.</p>
+          </div>
+          <div class="cg cg-tile" data-clickgui="HUD" role="region" aria-label="HUD modules in the Click GUI, try switching them"></div>
+        </article>
+
+        <article class="tile t-cos" id="cosmetics">
+          <div class="tile-text">
+            <h3>Cosmetics everyone sees</h3>
+            <p>Every Mojang cape, wings, halos, hats and auras. Free, in any colour.</p>
+          </div>
+          <figure class="live3d" id="live3d">
+            <div class="sk-3d" aria-hidden="true"></div>
+            <canvas aria-label="A 3D player trying on Com Client cosmetics"></canvas>
+            <figcaption id="live3d-name">Live preview</figcaption>
+          </figure>
+          <a class="tile-link" href="/cosmetics">Try them all on</a>
+        </article>
+
+        <article class="tile t-friends">
+          <img src="/assets/shots/friends-sm.webp" width="960" height="528" loading="lazy" alt="The friends list in game">
+          <div class="tile-text">
+            <h3>Friends and chat</h3>
+            <p>See where your friends play, join them in one click, and chat in game or in the launcher.</p>
+          </div>
+        </article>
+
+        <article class="tile t-page">
+          <img src="/assets/shots/feed-sm.webp" width="960" height="528" loading="lazy" alt="The feed in game">
+          <div class="tile-text">
+            <h3>Your own page</h3>
+            <p>A background, bio, song and socials at comclient.xyz/u/yourname, plus a 24-hour feed.</p>
+          </div>
+        </article>
+
+        <article class="tile t-mods">
+          <h3>Modules</h3>
+          <ul class="chips" aria-label="Some of the modules">
+            <li>Glass Hotbar</li><li>Glass Chat</li><li>Bloom</li><li>Motion Blur</li><li>Custom Sky</li><li>Custom Fog</li>
+            <li>Item Physics</li><li>Hit Splash</li><li>Death Animations</li><li>Glint Colour</li><li>Freelook</li>
+            <li>Zoom</li><li>Waypoints</li><li>Keystrokes</li><li>Armor HUD</li><li>Potion HUD</li><li>Auto Reconnect</li>
+            <li>Chunk Borders</li><li>Hitboxes</li><li>Spotify</li><li>Discord Presence</li><li>Emotes</li><li>17 fonts</li>
+          </ul>
+        </article>
+
+        <article class="tile t-fast">
+          <h3>Fast on any PC</h3>
+          <p>Built on Fabric with Sodium and Lithium. The launcher's Auto-optimise picks memory and settings for your hardware.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ versions -->
+    <section id="versions" class="section glow-pink">
+      <div class="sec-head">
+        <h2>Three versions. One client.</h2>
+        <p>Pick the Minecraft you like in the launcher: each profile runs its own version, with its own mods.</p>
+      </div>
+      <div class="versions">
+        <article class="ver-card">
+          <span class="ver-tag">Modern</span>
+          <h3>1.21.11</h3>
+          <p>The newest Minecraft on Fabric with Sodium and Lithium. Every module, the glass UI, custom sky, emotes, shield skins and the full Social tab.</p>
+          <ul class="ver-list"><li>All 60+ modules</li><li>Shield skins and emotes</li><li>Modrinth mods, packs and shaders</li></ul>
+        </article>
+        <article class="ver-card v4">
+          <span class="ver-tag">Servers</span>
+          <h3>1.21.4</h3>
+          <p>For servers that stay on 1.21.4. The same Com Client as on 1.21.11: glass UI, modules, cosmetics, shield skins, friends and chat, on Fabric with Sodium.</p>
+          <ul class="ver-list"><li>Same modules and cosmetics</li><li>For 1.21.4 servers</li><li>Sodium and Lithium</li></ul>
+        </article>
+        <article class="ver-card pvp">
+          <span class="ver-tag">PvP</span>
+          <h3>1.8.9</h3>
+          <p>Classic 1.8 combat with no attack cooldown, for PvP servers. Com Client on Legacy Fabric with your cosmetics, HUD and friends.</p>
+          <ul class="ver-list"><li>Old combat, high FPS</li><li>Wings, pets, hats and capes</li><li>Legacy Fabric mods</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ launcher -->
+    <section id="launcher" class="section glow-blue">
+      <div class="sec-head">
+        <h2>One launcher. Zero setup.</h2>
+        <p>It installs Minecraft, Fabric, Java and Com Client by itself and keeps them up to date.</p>
+      </div>
+      <div class="launcher-shots">
+        <figure class="lshot main"><img src="/assets/shots/launcher-home.webp" srcset="/assets/shots/launcher-home-sm.webp 960w, /assets/shots/launcher-home.webp 1169w" sizes="(max-width: 860px) 100vw, 760px" width="1169" height="719" loading="lazy" alt="The launcher's Play page with news and a big Sign in button"><figcaption>Play</figcaption></figure>
+        <figure class="lshot"><img src="/assets/shots/launcher-mods-sm.webp" width="960" height="577" loading="lazy" alt="The Mods page searching Modrinth"><figcaption>Mods &amp; packs</figcaption></figure>
+        <figure class="lshot"><img src="/assets/shots/launcher-locker-sm.webp" width="960" height="583" loading="lazy" alt="The Locker with capes and a 3D preview"><figcaption>Locker</figcaption></figure>
+      </div>
+      <div class="launcher-list">
+        <div><b>Several accounts</b><span>Microsoft sign-in, switch in one click</span></div>
+        <div><b>Profiles</b><span>Icons, play time, quick-join servers</span></div>
+        <div><b>Skins</b><span>A skin library you wear with one click</span></div>
+        <div><b>Gallery &amp; replays</b><span>Screenshots and ReplayMod recordings</span></div>
+        <div><b>Auto-optimise</b><span>Best memory &amp; settings for your PC</span></div>
+        <div><b>Crash helper</b><span>Tells you which mod broke the game</span></div>
+        <div><b>Logs window</b><span>Live log with filters and mclo.gs upload</span></div>
+        <div><b>Auto updates</b><span>Launcher and client stay up to date</span></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ community -->
+    <section id="community" class="section glow-green">
+      <div class="sec-head">
+        <h2>Every player gets a page</h2>
+        <p>Your level, play time, badges, PvP tiers and cosmetics on <b>comclient.xyz/u/yourname</b>. Make it private any time in game.</p>
+      </div>
+      <div class="community">
+        <div class="glass top-week">
+          <h3>Most played this week</h3>
+          <div id="top-week" aria-busy="true"><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-row"><i></i><i></i><i></i></div></div>
+          <a class="more" href="/players">All leaderboards</a>
+        </div>
+        <div class="glass find-box">
+          <h3>Find a player</h3>
+          <form id="home-find" class="find-inline" role="search">
+            <input id="home-find-name" placeholder="Minecraft name or Com ID" maxlength="32" autocomplete="off" aria-label="Player name">
+            <button class="btn primary small" type="submit">Open</button>
+          </form>
+          <h3 class="badges-title">Badges</h3>
+          <div class="badge-list">
+            <div><img src="/assets/badges/developer.svg" alt=""><b>Developer</b><span>Makes Com Client</span></div>
+            <div><img src="/assets/badges/moderator.svg" alt=""><b>Moderator</b><span>Keeps chat and pages friendly</span></div>
+            <div><img src="/assets/badges/creator.svg" alt=""><b>Content Creator</b><span>Videos and streams</span></div>
+            <div><img src="/assets/badges/partner.svg" alt=""><b>Partner</b><span>Servers and teams we work with</span></div>
+            <div><img src="/assets/badges/bughunter.svg" alt=""><b>Bug Hunter</b><span>Found a real bug</span></div>
+            <div><img src="/assets/badges/tester.svg" alt=""><b>Tester</b><span>Tries new versions first</span></div>
+            <div><img src="/assets/badges/supporter.svg" alt=""><b>Supporter</b><span>Supports Com Client</span></div>
+            <div><img src="/assets/badges/booster.svg" alt=""><b>Booster</b><span>Boosts the Discord</span></div>
+            <div><img src="/assets/badges/early.svg" alt=""><b>Early Supporter</b><span>Joined before 2027</span></div>
+          </div>
+          <p class="fine">Shown next to the Com Client C on name tags, in the tab list and on profiles.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ news -->
+    <section id="news" class="section glow-violet">
+      <div class="sec-head">
+        <h2>What's happening</h2>
+        <p>The same news you see in the launcher and in game.</p>
+      </div>
+      <div class="news" id="news-list" aria-busy="true"><div class="sk-card glass"><i></i><i></i><i></i><i></i></div><div class="sk-card glass"><i></i><i></i><i></i><i></i></div><div class="sk-card glass"><i></i><i></i><i></i><i></i></div></div>
+    </section>
+
+    <!-- ============================================================ faq -->
+    <section class="section faq" id="faq">
+      <div class="sec-head">
+        <h2>Good to know</h2>
+      </div>
+      <div class="faq-grid">
+      <details class="glass"><summary>Is Com Client free?</summary><p>Yes. The client, the launcher and the cosmetics are free.</p></details>
+      <details class="glass"><summary>Can I get banned for using it?</summary><p>Com Client only has visual and quality-of-life modules: no cheats, no unfair advantages. Some servers have their own rules about client mods, so check the rules of the server you play on.</p></details>
+      <details class="glass"><summary>Which Minecraft version?</summary><p>Minecraft Java Edition 1.21.11 and 1.21.4 (Fabric) and 1.8.9 for PvP (Legacy Fabric). Pick the version per profile in the launcher. You need a Minecraft Java account (Microsoft sign-in).</p></details>
+      <details class="glass"><summary>Do I need to install Java or Fabric?</summary><p>No. The launcher downloads Minecraft, Java, Fabric and Com Client by itself and keeps them up to date.</p></details>
+      <details class="glass"><summary>How do I get my profile page?</summary><p>Play with Com Client once: your page is at comclient.xyz/u/ followed by your Minecraft name (or your Com ID). Add a bio, photo, song and socials in game under Profile, or set it to friends only.</p></details>
+      <details class="glass"><summary>Can I use my own mods?</summary><p>Yes. Every profile has its own mods folder, and the launcher has a Modrinth browser for mods, resource packs, shaders and whole modpacks.</p></details>
+      </div>
+    </section>
+
+    <!-- ============================================================ download -->
+    <section id="download" class="section download glass">
+      <img src="/assets/logo.png" alt="">
+      <h2>Ready to play?</h2>
+      <p>Download the launcher, sign in with Microsoft and press Play. That's it.</p>
+      <a class="btn primary big" href="https://github.com/troxytele/com-client-launcher/releases/latest" data-download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM11.5 4.3 21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zM11.5 12.6H21V21l-9.5-1.3z"/></svg>
+        Download for Windows
+     </a>
+      <p class="fine"><span data-version>Newest version</span>, free. <a href="/download">Requirements and install steps</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="f-brand">
+      <a class="brand" href="/"><img src="/assets/logo.png" alt=""><span>Com Client</span></a>
+      <p>The beautiful Minecraft client for 1.21.11, 1.21.4 and 1.8.9 PvP. Free, with its own launcher.</p>
+      <a class="btn primary small" href="/download">Download for Windows</a>
+    </div>
+    <nav class="f-col" aria-label="Client"><b>Client</b><a href="/#features">Features</a><a href="/#versions">Versions</a><a href="/cosmetics">Cosmetics</a><a href="/download">Download</a></nav>
+    <nav class="f-col" aria-label="Community"><b>Community</b><a href="/players">Players</a><a href="/#news">News</a><a href="/changelog">Changelog</a></nav>
+    <nav class="f-col" aria-label="Help"><b>Help</b><a href="/help">Help &amp; FAQ</a><a href="/download#how">Install steps</a><a href="https://github.com/troxytele/com-client-launcher/releases" rel="noopener">All releases</a></nav>
+    <div class="f-legal"><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p><p>© 2026 Com Client</p></div>
+  </footer>
+</body>
+</html>
