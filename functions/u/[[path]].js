@@ -1,6 +1,6 @@
 // Cloudflare Pages Function for comclient.xyz/u/<name>: the same page as always, but with the player's name,
 // level and skin in the link preview (Discord, X, WhatsApp...). If the API is asleep it just serves the page.
-const API = "https://com-client.onrender.com";
+const API = "https://api.comclient.xyz";
 
 const PREVIEW_BOTS = /discordbot|twitterbot|facebookexternalhit|whatsapp|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|embedly|googlebot|bingbot|applebot|iframely|vkshare|pinterest/i;
 

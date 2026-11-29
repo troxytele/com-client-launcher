@@ -1,6 +1,6 @@
 // Cloudflare Pages Function for comclient.xyz/s/<id>: the screenshot page, with the picture itself in the link
 // preview (Discord, X, WhatsApp...). Browsers get the plain page and load everything themselves.
-const API = "https://com-client.onrender.com";
+const API = "https://api.comclient.xyz";
 
 const PREVIEW_BOTS = /discordbot|twitterbot|facebookexternalhit|whatsapp|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|embedly|googlebot|bingbot|applebot|iframely|vkshare|pinterest/i;
 

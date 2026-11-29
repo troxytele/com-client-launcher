@@ -1,7 +1,7 @@
 "use strict";
 // Shared by the profile, players and cosmetics pages: the Com Client API, small helpers and the badges.
 window.CC = (() => {
-  const API = "https://com-client.onrender.com";
+  const API = "https://api.comclient.xyz";
   const NEWS = "https://raw.githubusercontent.com/troxytele/com-client-launcher/main/news.json";
   // Steve, Minecraft's default skin, straight from Mojang (through our server, which adds CORS for the 3D viewer).
   // The local skin is only used when the server is asleep.

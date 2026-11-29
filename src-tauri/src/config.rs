@@ -51,7 +51,7 @@ pub const CLIENT_REPO: &str = "troxytele/com-client-releases";
 pub const LAUNCHER_REPO: &str = "troxytele/com-client-launcher";
 
 /// The Com Client backend (friends, profiles).
-pub const API_URL: &str = "https://com-client.onrender.com";
+pub const API_URL: &str = "https://api.comclient.xyz";
 
 /// Microsoft sign-in. These are public Microsoft client IDs (the same ones the mod uses). Once you have your own
 /// approved Azure app, put its ID in BROWSER_CLIENT_ID.
