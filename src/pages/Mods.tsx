@@ -356,6 +356,18 @@ function Browse({ kind, onModpack, profiles = [], activeId }: { kind: Kind; onMo
   const [error, setError] = useState<string | null>(null);
   const [installing, setInstalling] = useState<Record<string, "busy" | "done">>({});
   const seq = useRef(0);
+  // what this profile already has: Modrinth project ids (by file hash) plus mod ids, which usually match the slug
+  const [have, setHave] = useState<{ ids: Set<string>; slugs: Set<string> }>({ ids: new Set(), slugs: new Set() });
+  useEffect(() => {
+    if (kind === "modpack") return;
+    let live = true;
+    Promise.all([api.modrinthInstalled(kind).catch(() => [] as string[]), api.modsList(kind).catch(() => [] as Installed[])]).then(([ids, list]) => {
+      if (live) setHave({ ids: new Set(ids), slugs: new Set(list.map((m) => m.id.toLowerCase()).filter(Boolean)) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [kind, activeId]);
 
   const run = useCallback(
     async (offset: number) => {
@@ -445,7 +457,7 @@ function Browse({ kind, onModpack, profiles = [], activeId }: { kind: Kind; onMo
       {error && <p className="hint error">{error}</p>}
       <div className="grid">
         {hits.map((h) => {
-          const st = installing[h.id];
+          const st = installing[h.id] ?? (have.ids.has(h.id) || have.slugs.has(h.slug.toLowerCase()) ? "done" : undefined);
           return (
             <div key={h.id} className="card glass">
               <div className="card-head">

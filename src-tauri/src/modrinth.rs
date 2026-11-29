@@ -188,6 +188,27 @@ pub async fn updates(game_dir: &Path, kind: &str, mc: &str) -> Result<Vec<Update
     Ok(out)
 }
 
+/// The Modrinth project ids of the installed files (looked up by their sha1), so search can show "Installed".
+pub async fn installed_projects(game_dir: &Path, kind: &str) -> Result<Vec<String>> {
+    let items = mods::list(game_dir, kind);
+    let hashes: Vec<&str> = items.iter().filter(|i| !i.sha1.is_empty()).map(|i| i.sha1.as_str()).collect();
+    if hashes.is_empty() {
+        return Ok(vec![]);
+    }
+    let r = net::client().post(format!("{API}/version_files")).json(&json!({"hashes": hashes, "algorithm": "sha1"})).send().await?;
+    if !r.status().is_success() {
+        return Ok(vec![]);
+    }
+    let map: Value = r.json().await?;
+    let mut out: Vec<String> = map
+        .as_object()
+        .map(|m| m.values().filter_map(|v| v["project_id"].as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
 /// Replaces the old file with the new version (keeps it disabled if it was).
 pub async fn apply_update(game_dir: &Path, kind: &str, u: &Update) -> Result<()> {
     let dir = mods::folder(game_dir, kind);

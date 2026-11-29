@@ -879,6 +879,11 @@ async fn mod_update(state: State<'_, AppState>, kind: String, update: modrinth::
 }
 
 #[tauri::command]
+async fn modrinth_installed(state: State<'_, AppState>, kind: String) -> Res<Vec<String>> {
+    modrinth::installed_projects(&active_game_dir(&state.paths), &kind).await.map_err(err)
+}
+
+#[tauri::command]
 async fn modrinth_search(state: State<'_, AppState>, query: String, kind: String, sort: String, offset: u32) -> Res<modrinth::SearchResult> {
     modrinth::search(&query, &kind, &active_mc(&state.paths), &sort, offset).await.map_err(err)
 }
@@ -1333,6 +1338,7 @@ pub fn run() {
             mods_updates,
             mod_update,
             modrinth_search,
+            modrinth_installed,
             modrinth_install,
             open_folder,
             open_file,

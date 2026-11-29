@@ -261,6 +261,8 @@ export const api = {
   modToggle: (kind: Kind, file: string) => invoke<string>("mod_toggle", { kind, file }),
   modDelete: (kind: Kind, file: string) => invoke<void>("mod_delete", { kind, file }),
   packFixNested: (kind: Kind, file: string) => invoke<void>("pack_fix_nested", { kind, file }),
+  /** Modrinth project ids of what is installed (to mark search results) */
+  modrinthInstalled: (kind: Kind) => invoke<string[]>("modrinth_installed", { kind }),
   modsUpdates: (kind: Kind) => invoke<Update[]>("mods_updates", { kind }),
   modUpdate: (kind: Kind, update: Update) => invoke<void>("mod_update", { kind, update }),
   search: (query: string, kind: Kind, sort: string, offset: number) =>
