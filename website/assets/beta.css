@@ -1,11 +1,11 @@
-/* The homepage while Com Client is in beta (index.html). The full homepage is home.html. */
+/* The homepage while Com Client is in beta (index.html): cherry blossoms at sunset. The full homepage is home.html. */
 @font-face { font-family: "Poppins"; src: url("/assets/fonts/poppins_medium.ttf") format("truetype"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Poppins"; src: url("/assets/fonts/poppins_bold.ttf") format("truetype"); font-weight: 600 800; font-display: swap; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
-  min-height: 100vh; overflow-x: hidden; background: #070912; color: #f4f4f7;
+  min-height: 100vh; overflow-x: hidden; background: #2a1426; color: #fff6fa;
   font: 15px/1.6 "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -15,8 +15,8 @@ body {
 .shade {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background:
-    radial-gradient(700px 480px at 50% 44%, rgba(7, 9, 18, .62), rgba(7, 9, 18, .18) 70%, transparent),
-    linear-gradient(180deg, rgba(7, 9, 18, .35), transparent 30%, transparent 65%, rgba(7, 9, 18, .7));
+    radial-gradient(700px 480px at 50% 44%, rgba(42, 14, 38, .5), rgba(42, 14, 38, .12) 70%, transparent),
+    linear-gradient(180deg, rgba(42, 14, 38, .3), transparent 30%, transparent 65%, rgba(42, 14, 38, .65));
 }
 
 .page { position: relative; z-index: 2; min-height: 100vh; display: flex; flex-direction: column; }
@@ -24,7 +24,7 @@ body {
 /* top bar */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(18px, 4vw, 44px); }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
-.brand img { width: 30px; height: 30px; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .45)); }
+.brand img { width: 30px; height: 30px; filter: drop-shadow(0 0 10px rgba(255, 170, 205, .7)); }
 .top nav { display: flex; gap: 6px; }
 .top nav a {
   color: rgba(255, 255, 255, .78); text-decoration: none; font-size: 14px; padding: 8px 14px; border-radius: 10px;
@@ -36,29 +36,32 @@ body {
 main { flex: 1; display: grid; place-items: center; padding: 20px 18px 60px; }
 .card {
   width: min(560px, 100%); text-align: center; padding: clamp(30px, 5vw, 46px) clamp(22px, 5vw, 44px);
-  border-radius: 24px; border: 1px solid rgba(255, 255, 255, .12);
-  background: linear-gradient(180deg, rgba(20, 22, 34, .62), rgba(10, 11, 18, .72));
+  border-radius: 24px; border: 1px solid rgba(255, 190, 220, .35);
+  background: linear-gradient(180deg, rgba(74, 28, 62, .55), rgba(40, 14, 36, .7));
   backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+  box-shadow: 0 30px 80px rgba(60, 10, 40, .5), 0 0 60px rgba(255, 140, 190, .18), inset 0 1px 0 rgba(255, 220, 235, .18);
   animation: rise .9s cubic-bezier(.2, .8, .2, 1) both;
 }
-.logo { width: 96px; height: 96px; filter: drop-shadow(0 0 26px rgba(255, 255, 255, .45)); animation: float 5s ease-in-out infinite; }
-h1 { margin-top: 18px; font-size: clamp(36px, 7vw, 54px); line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+.logo { width: 96px; height: 96px; filter: drop-shadow(0 0 26px rgba(255, 160, 200, .75)); animation: float 5s ease-in-out infinite; }
+h1 {
+  margin-top: 18px; font-size: clamp(36px, 7vw, 54px); line-height: 1.05; font-weight: 800; letter-spacing: -.03em;
+  background: linear-gradient(180deg, #fff, #ffc4dc); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .badge {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 14px; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 180, 215, .45); background: rgba(255, 150, 195, .14); color: #ffd6e7;
   font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
 }
-.badge i { width: 7px; height: 7px; border-radius: 50%; background: #7dff9a; box-shadow: 0 0 10px #7dff9a; animation: blink 1.6s ease-in-out infinite; }
+.badge i { width: 7px; height: 7px; border-radius: 50%; background: #ff8fc0; box-shadow: 0 0 10px #ff8fc0; animation: blink 1.6s ease-in-out infinite; }
 .lead { margin-top: 18px; font-size: clamp(17px, 2.6vw, 20px); font-weight: 600; }
-.small { margin-top: 6px; color: rgba(255, 255, 255, .62); font-size: 14.5px; }
+.small { margin-top: 6px; color: rgba(255, 228, 240, .75); font-size: 14.5px; }
 
 .feats { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .feat {
-  padding: 12px 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035);
+  padding: 12px 8px; border-radius: 14px; border: 1px solid rgba(255, 190, 220, .22); background: rgba(255, 170, 210, .08);
 }
-.feat b { display: block; font-size: 18px; font-weight: 800; }
-.feat span { display: block; font-size: 12px; color: rgba(255, 255, 255, .55); }
+.feat b { display: block; font-size: 18px; font-weight: 800; color: #ffc4dc; }
+.feat span { display: block; font-size: 12px; color: rgba(255, 228, 240, .65); }
 
 .links { margin-top: 26px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .btn {
@@ -71,7 +74,7 @@ h1 { margin-top: 18px; font-size: clamp(36px, 7vw, 54px); line-height: 1.05; fon
 .btn.ghost { color: #fff; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); }
 .btn.ghost:hover { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .32); }
 
-footer { text-align: center; padding: 0 18px 22px; font-size: 12.5px; color: rgba(255, 255, 255, .42); }
+footer { text-align: center; padding: 0 18px 22px; font-size: 12.5px; color: rgba(255, 228, 240, .6); }
 footer a { color: inherit; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }

@@ -1,5 +1,5 @@
 "use strict";
-// The beta homepage's background in real 3D: a small Minecraft world (hills, trees, a lake, a beach) at night,
+// The beta homepage's background in real 3D: a small Minecraft world (hills, cherry trees, a lake, a beach) at sunset,
 // built from blocks with textures made here, and a camera that slowly flies around it. Plain WebGL 2, no libraries.
 // Without WebGL 2 the flat version (beta.js) runs instead.
 (() => {
@@ -52,14 +52,16 @@
   const PATH = 26; // radius of the camera's flight
   for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) {
     const h = heights[z * N + x];
-    if (get(x, h, z) !== GRASS || hash(x, z, 9) > 0.014) continue;
+    if (get(x, h, z) !== GRASS || hash(x, z, 9) > 0.02) continue;
     if (Math.abs(Math.hypot(x - N / 2, z - N / 2) - PATH) < 6) continue; // keep the camera's path clear
-    const t = 4 + Math.floor(hash(x, z, 10) * 3);
+    // a cherry tree: a short trunk and a wide, round pink crown
+    const t = 4 + Math.floor(hash(x, z, 10) * 2);
     for (let y = 1; y <= t; y++) set(x, h + y, z, LOG);
-    for (let y = t - 2; y <= t + 1; y++) {
-      const r = y >= t ? 1 : 2;
+    for (let y = t - 1; y <= t + 2; y++) {
+      const r = y === t + 2 ? 1 : y === t - 1 ? 2 : 3;
       for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.abs(dx) === r && Math.abs(dz) === r && hash(x + dx, z + dz, y) > 0.4) continue;
+        if (dx * dx + dz * dz > r * r + 1) continue;
+        if (Math.abs(dx) + Math.abs(dz) >= r + 1 && hash(x + dx, z + dz, y) > 0.55) continue;
         if (get(x + dx, h + y, z + dz) === AIR) set(x + dx, h + y, z + dz, LEAVES);
       }
     }
@@ -76,7 +78,7 @@
     ax.fillStyle = `rgba(${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(",")},${a})`;
     ax.fillRect(tile * 16 + x, y, 1, 1);
   };
-  const G = [95, 159, 53], D = [134, 96, 67], S = [125, 125, 125], SA = [219, 207, 163], L = [102, 81, 50], LV = [55, 115, 38], W = [52, 90, 190];
+  const G = [95, 159, 53], D = [134, 96, 67], S = [125, 125, 125], SA = [219, 207, 163], L = [86, 58, 62], LV = [246, 170, 206], W = [70, 96, 190];
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
     const r = hash(x, y, 77), r2 = hash(x, y, 78);
     px(T.grass_top, x, y, G, 0.78 + r * 0.4);
@@ -87,8 +89,8 @@
     px(T.sand, x, y, SA, 0.86 + r * 0.2);
     px(T.log_side, x, y, L, (x % 4 === 0 ? 0.7 : 0.92) + r * 0.2);
     const ring = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-    px(T.log_top, x, y, ring > 6.5 ? L : [168, 135, 82], (Math.floor(ring) % 2 ? 0.85 : 1) + r * 0.1);
-    if (r2 > 0.18) px(T.leaves, x, y, LV, 0.7 + r * 0.5);
+    px(T.log_top, x, y, ring > 6.5 ? L : [150, 104, 98], (Math.floor(ring) % 2 ? 0.85 : 1) + r * 0.1);
+    if (r2 > 0.14) px(T.leaves, x, y, r2 > 0.93 ? [255, 236, 244] : LV, 0.82 + r * 0.3); // blossoms, a few nearly white
     px(T.water, x, y, W, 0.85 + r * 0.25, 0.75);
   }
   const faceTile = (b, face) => { // face: 0 top, 1 bottom, 2 side
@@ -149,7 +151,7 @@
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
   };
-  const FOG = [0.05, 0.07, 0.15];
+  const FOG = [0.98, 0.62, 0.56]; // the sunset haze far away
   const blocks = program(
     `#version 300 es
     in vec3 pos; in vec2 uv; in float light;
@@ -169,9 +171,9 @@
     void main() {
       vec4 c = texture(tex, vUv);
       if (c.a < 0.5 && alphaMul > 0.99) discard;
-      // moonlight: blue-ish and dim, faces lit by their direction
-      vec3 lit = c.rgb * vLight * vec3(0.58, 0.66, 0.92);
-      float f = smoothstep(30.0, 80.0, vDist);
+      // low evening sun: warm, faces lit by their direction
+      vec3 lit = c.rgb * vLight * vec3(1.0, 0.8, 0.74);
+      float f = smoothstep(28.0, 78.0, vDist) * 0.92;
       color = vec4(mix(lit, fog, f), c.a * alphaMul);
     }`,
   );
@@ -186,31 +188,74 @@
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
       float y = vP.y * 0.5 + 0.5;
-      vec3 c = mix(fog + vec3(0.03, 0.03, 0.06), vec3(0.012, 0.016, 0.04), smoothstep(0.35, 1.0, y));
-      // square stars that turn with the camera, twinkling
+      // sunset: orange at the horizon, pink, then purple up high
+      vec3 c = mix(fog, vec3(0.96, 0.45, 0.58), smoothstep(0.42, 0.62, y));
+      c = mix(c, vec3(0.42, 0.24, 0.5), smoothstep(0.6, 1.0, y));
+      // a few early stars high up
       vec2 sp = vec2(vP.x * res.x / res.y + yaw * 1.6, vP.y) * 90.0;
-      vec2 cell = floor(sp);
-      float s = h(cell);
-      if (s > 0.985 && y > 0.45) {
+      float s = h(floor(sp));
+      if (s > 0.992 && y > 0.82) {
         vec2 f = fract(sp);
-        if (max(abs(f.x - 0.5), abs(f.y - 0.5)) < 0.18) c += vec3(0.8) * (0.5 + 0.5 * sin(time * 2.0 + s * 60.0));
+        if (max(abs(f.x - 0.5), abs(f.y - 0.5)) < 0.16) c += vec3(0.5) * (0.5 + 0.5 * sin(time * 2.0 + s * 60.0)) * smoothstep(0.82, 1.0, y);
       }
-      // blocky clouds drifting by
+      // blocky pink clouds drifting by
       vec2 cp = vec2(vP.x * res.x / res.y + yaw * 1.6 + time * 0.012, vP.y * 1.6) * 4.0;
-      if (y > 0.55) {
+      if (y > 0.5) {
         vec2 cc = floor(cp);
-        float cl = h(floor(cc / vec2(3.0, 1.0))) > 0.8 ? 1.0 : 0.0;
-        c = mix(c, vec3(0.22, 0.25, 0.36), cl * 0.22 * smoothstep(0.55, 0.7, y));
+        float cl = h(floor(cc / vec2(3.0, 1.0))) > 0.78 ? 1.0 : 0.0;
+        c = mix(c, vec3(1.0, 0.78, 0.84), cl * 0.38 * smoothstep(0.5, 0.62, y));
       }
-      // the square moon
-      vec2 m = vec2((vP.x + 0.55 + yaw * 0.6) * res.x / res.y, vP.y - 0.62);
+      // the square sun, low over the horizon, with a big glow
+      vec2 m = vec2((vP.x + 0.55 + yaw * 0.6) * res.x / res.y, vP.y - 0.06);
       m.x = mod(m.x + 3.0, 6.0) - 3.0;
       float d = max(abs(m.x), abs(m.y));
-      if (d < 0.075) c = vec3(0.9, 0.92, 0.97) - (h(floor(m * 60.0)) > 0.8 ? 0.12 : 0.0);
-      else c += vec3(0.7, 0.75, 0.9) * 0.18 * exp(-d * 9.0);
+      if (d < 0.11) c = mix(vec3(1.0, 0.92, 0.6), vec3(1.0, 0.7, 0.42), smoothstep(0.0, 0.11, -m.y + 0.05));
+      else c += vec3(1.0, 0.62, 0.38) * 0.5 * exp(-d * 4.0);
       color = vec4(c, 1.0);
     }`,
   );
+
+  // falling cherry petals: little pink squares drifting down and sideways, wrapping around a box over the world
+  const petals = program(
+    `#version 300 es
+    in vec4 seed; uniform mat4 mvp; uniform vec3 eye; uniform float time; uniform float scale;
+    out float vA; out float vTint;
+    void main() {
+      float t = time * (0.6 + seed.w * 0.5);
+      vec3 p = seed.xyz;
+      p.y = mod(p.y - t * 1.6, 30.0) + 6.0;
+      p.x += t * 1.1 + sin(t * 1.7 + seed.w * 40.0) * 1.2;
+      p.z += cos(t * 1.3 + seed.w * 30.0) * 1.2;
+      // keep them in a 60-block box around the camera
+      p.xz = eye.xz + mod(p.xz - eye.xz + 30.0, 60.0) - 30.0;
+      gl_Position = mvp * vec4(p, 1.0);
+      float dist = distance(p, eye);
+      gl_PointSize = clamp(scale / dist, 2.0, 11.0);
+      vA = 1.0 - smoothstep(30.0, 55.0, dist);
+      vTint = seed.w;
+    }`,
+    `#version 300 es
+    precision mediump float;
+    in float vA; in float vTint; out vec4 color;
+    void main() { color = vec4(mix(vec3(1.0, 0.72, 0.85), vec3(1.0, 0.92, 0.96), vTint), vA * 0.95); }`,
+  );
+  const PETALS = 1400;
+  const petalSeeds = new Float32Array(PETALS * 4);
+  for (let i = 0; i < PETALS; i++) {
+    petalSeeds[i * 4] = (hash(i, 1, 91) - 0.5) * 60;
+    petalSeeds[i * 4 + 1] = hash(i, 2, 91) * 30;
+    petalSeeds[i * 4 + 2] = (hash(i, 3, 91) - 0.5) * 60;
+    petalSeeds[i * 4 + 3] = hash(i, 4, 91);
+  }
+  const petalVao = gl.createVertexArray();
+  gl.bindVertexArray(petalVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, petalSeeds, gl.STATIC_DRAW);
+  const seedLoc = gl.getAttribLocation(petals, "seed");
+  gl.enableVertexAttribArray(seedLoc);
+  gl.vertexAttribPointer(seedLoc, 4, gl.FLOAT, false, 0, 0);
+  const up = { mvp: gl.getUniformLocation(petals, "mvp"), eye: gl.getUniformLocation(petals, "eye"),
+    time: gl.getUniformLocation(petals, "time"), scale: gl.getUniformLocation(petals, "scale") };
 
   const buffer = (data) => {
     const vao = gl.createVertexArray();
@@ -345,6 +390,14 @@
     gl.uniform1f(u.alphaMul, 0.85);
     gl.bindVertexArray(waterMesh.vao);
     gl.drawArrays(gl.TRIANGLES, 0, waterMesh.count);
+    // petals on top (still behind hills and trees, they don't write depth)
+    gl.useProgram(petals);
+    gl.uniformMatrix4fv(up.mvp, false, mvp);
+    gl.uniform3fv(up.eye, eye);
+    gl.uniform1f(up.time, t);
+    gl.uniform1f(up.scale, h * 0.11);
+    gl.bindVertexArray(petalVao);
+    gl.drawArrays(gl.POINTS, 0, PETALS);
     gl.depthMask(true);
     if (!still) requestAnimationFrame(frame);
   }
