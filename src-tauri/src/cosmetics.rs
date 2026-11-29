@@ -408,3 +408,118 @@ pub async fn save(paths: &Paths, acc: &Account, look: &Look) -> Result<Look> {
     }
     Ok(look.clone())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_game_dir(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("cc-cosmetics-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn sample() -> Look {
+        Look {
+            cape: "cc_galaxy".into(),
+            wings: "phoenix".into(),
+            halo: "ring".into(),
+            halo_color: 0xFF112233,
+            hat: "crown".into(),
+            aura: "embers".into(),
+            aura_color: 0x00FF6B4A,
+            shield: "flame".into(),
+            trail: "trail_embers".into(),
+            face: "ninja_mask".into(),
+            back: "katana".into(),
+            pet_left: true,
+            pet_name: "Bob".into(),
+            ..Look::default()
+        }
+    }
+
+    #[test]
+    fn config_round_trip_keeps_the_look_and_other_settings() {
+        let dir = temp_game_dir("roundtrip");
+        let file = dir.join("config/comclient/client.json");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        // a setting the launcher doesn't know, and a look the game still had to send
+        std::fs::write(&file, r#"{"menuBlur": true, "lookPending": true, "cape": "cc_lava"}"#).unwrap();
+
+        write_config(&dir, &sample()).unwrap();
+        let (back, pending) = read_config(&dir).unwrap();
+        assert!(!pending, "the written look is what the server has: nothing pending");
+        assert_eq!(back.cape, "cc_galaxy");
+        assert_eq!(back.wings, "phoenix");
+        assert_eq!(back.shield, "flame");
+        assert_eq!(back.trail, "trail_embers");
+        assert_eq!(back.face, "ninja_mask");
+        assert_eq!(back.back, "katana");
+        assert!(back.pet_left);
+        assert_eq!(back.pet_name, "Bob");
+        assert_eq!(back.halo_color, 0x112233, "colours are stored without alpha");
+        assert_eq!(back.aura_color, 0xFF6B4A);
+        let raw: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(raw["menuBlur"], json!(true), "other settings of the game stay");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rainbow_aura_survives_the_config() {
+        let dir = temp_game_dir("rainbow");
+        let look = Look { aura: "sparkles".into(), aura_color: -1, ..Look::default() };
+        write_config(&dir, &look).unwrap();
+        let (back, _) = read_config(&dir).unwrap();
+        assert_eq!(back.aura_color, -1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sanitize_takes_off_only_unknown_items() {
+        let mut l = sample();
+        l.wings = "wings_from_the_future".into();
+        l.shield = "not_a_shield".into();
+        let s = sanitize(&l);
+        assert_eq!(s.wings, "none");
+        assert_eq!(s.shield, "none");
+        assert_eq!(s.cape, "cc_galaxy");
+        assert_eq!(s.hat, "crown");
+        assert_eq!(s.back, "katana");
+    }
+
+    #[test]
+    fn old_official_capes_are_dropped_from_configs() {
+        let l = look_from_config(&json!({"cape": "a1b2c3d4", "wings": "heaven"}));
+        assert_eq!(l.cape, "none");
+        assert_eq!(l.wings, "heaven");
+        assert_eq!(l.shield, "none", "missing fields get their defaults");
+    }
+
+    #[test]
+    fn server_look_parses_with_missing_and_extra_fields() {
+        // what /cosmetics answers: camelCase, maybe without the newer fields, maybe with fields we don't know yet
+        let v = json!({"cape": "cc_storm", "haloColor": 16768122, "petLeft": true, "somethingNew": 5});
+        let l: Look = serde_json::from_value(v).unwrap();
+        assert_eq!(l.cape, "cc_storm");
+        assert_eq!(l.halo_color, 16768122);
+        assert!(l.pet_left);
+        assert_eq!(l.trail, "none");
+        // and it goes back out in the same shape
+        let out = serde_json::to_value(&l).unwrap();
+        assert!(out.get("haloColor").is_some() && out.get("halo_color").is_none());
+    }
+
+    #[test]
+    fn catalog_ids_are_unique() {
+        for (name, list) in [("capes", CUSTOM_CAPES), ("wings", WINGS), ("halos", HALOS), ("hats", HATS), ("auras", AURAS),
+            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
+            ("icons", ICONS)] {
+            let mut seen = std::collections::HashSet::new();
+            for (id, _) in list {
+                assert!(seen.insert(*id), "{name}: {id} is listed twice");
+                assert_ne!(*id, "none", "{name}: none is not an item");
+            }
+        }
+    }
+}

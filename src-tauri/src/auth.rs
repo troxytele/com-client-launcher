@@ -259,3 +259,50 @@ pub fn dashed(id: &str) -> String {
     }
     format!("{}-{}-{}-{}-{}", &s[0..8], &s[8..12], &s[12..16], &s[16..20], &s[20..32])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn redirect(q: &str) -> url::Url {
+        url::Url::parse(&format!("{BROWSER_REDIRECT}?{q}")).unwrap()
+    }
+
+    #[test]
+    fn sign_in_code_is_taken_from_the_redirect() {
+        assert_eq!(code_from_redirect(&redirect("code=M.C123_abc&lc=1033")).unwrap().unwrap(), "M.C123_abc");
+    }
+
+    #[test]
+    fn cancelled_and_failed_sign_ins_are_errors() {
+        let cancelled = code_from_redirect(&redirect("error=access_denied&error_description=The+user+cancelled")).unwrap();
+        assert_eq!(cancelled.unwrap_err().to_string(), "Sign-in was cancelled");
+        let failed = code_from_redirect(&redirect("error=server_error&error_description=Try+again")).unwrap();
+        assert_eq!(failed.unwrap_err().to_string(), "Microsoft: Try again");
+    }
+
+    #[test]
+    fn other_pages_of_the_sign_in_are_ignored() {
+        let login = url::Url::parse("https://login.live.com/ppsecure/post.srf?code=not_ours").unwrap();
+        assert!(code_from_redirect(&login).is_none());
+        assert!(code_from_redirect(&redirect("lc=1033")).is_none(), "redirect without a code yet");
+    }
+
+    #[test]
+    fn pkce_challenge_matches_the_verifier() {
+        let p = browser_start();
+        let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        let challenge = b64.encode(Sha256::digest(p.verifier.as_bytes()));
+        assert!(p.url.contains(&format!("code_challenge={challenge}&")), "{}", p.url);
+        assert!(p.url.contains("code_challenge_method=S256"));
+        assert!(p.verifier.len() >= 43, "PKCE verifiers are at least 43 characters");
+        assert_ne!(browser_start().verifier, p.verifier, "a new verifier every time");
+    }
+
+    #[test]
+    fn uuids_get_their_dashes() {
+        assert_eq!(dashed("069a79f444e94726a5befca90e38aaf5"), "069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        assert_eq!(dashed("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        assert_eq!(dashed("short"), "short");
+    }
+}
