@@ -85,7 +85,7 @@ export default function Storage({ running }: { running: boolean }) {
       {confirm && (
         <Modal title={`Delete ${confirm.label.toLowerCase()}?`} onClose={() => setConfirm(null)} width={460}>
           <p className="muted">
-            {confirm.files} {confirm.key === "versions" ? `version folder${confirm.files === 1 ? "" : "s"}` : `file${confirm.files === 1 ? "" : "s"}`},{" "}
+            {confirm.files} {confirm.key === "versions" ? `version folder${confirm.files === 1 ? "" : "s"}` : confirm.key === "dupes" ? `old mod cop${confirm.files === 1 ? "y" : "ies"}` : `file${confirm.files === 1 ? "" : "s"}`},{" "}
             {fmtBytes(confirm.bytes)}. They're deleted for good (not moved to the Recycle Bin).
             {confirm.key === "versions" && " A profile that needs one of them again just downloads it."}
           </p>
@@ -146,8 +146,8 @@ export default function Storage({ running }: { running: boolean }) {
               <b className="st-size">{fmtBytes(c.bytes)}</b>
               <button
                 className="btn small"
-                disabled={!c.bytes || !!busy || (c.key === "versions" && running)}
-                title={c.key === "versions" && running ? "Close the game first" : undefined}
+                disabled={!c.bytes || !!busy || ((c.key === "versions" || c.key === "dupes") && running)}
+                title={(c.key === "versions" || c.key === "dupes") && running ? "Close the game first" : undefined}
                 onClick={() => setConfirm(c)}
               >
                 {busy === c.key ? <Spinner size={12} /> : <Icon name="trash" size={13} />} Clean

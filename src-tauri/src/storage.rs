@@ -36,7 +36,7 @@ pub struct ProfileUse {
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Cleanup {
-    /// "logs", "crash", "versions", "cache"
+    /// "logs", "crash", "dupes", "versions", "cache"
     pub key: String,
     pub label: String,
     pub detail: String,
@@ -80,6 +80,38 @@ fn old_logs(game: &Path) -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Extra copies of the same mod in one profile (two versions of Sodium ...): all but one. The one that stays is
+/// the newest file that's turned on (or the newest one, when every copy is off). Returns (files, mod names).
+fn duplicate_mods(game: &Path) -> (Vec<PathBuf>, Vec<String>) {
+    let mut groups: std::collections::HashMap<String, Vec<(PathBuf, bool, std::time::SystemTime, String)>> = Default::default();
+    let Ok(rd) = std::fs::read_dir(game.join("mods")) else { return (vec![], vec![]) };
+    for e in rd.flatten() {
+        let p = e.path();
+        let lower = e.file_name().to_string_lossy().to_lowercase();
+        if !p.is_file() || !(lower.ends_with(".jar") || lower.ends_with(".jar.disabled")) {
+            continue;
+        }
+        let (id, title, ..) = crate::mods::inspect(&p);
+        if id.is_empty() {
+            continue;
+        }
+        let when = e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+        groups.entry(id).or_default().push((p, !lower.ends_with(".disabled"), when, title));
+    }
+    let mut extra = Vec::new();
+    let mut names = Vec::new();
+    for (_, mut g) in groups {
+        if g.len() < 2 {
+            continue;
+        }
+        // keep: turned on first, then newest
+        g.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)));
+        names.push(format!("{} ({} copies)", g[0].3, g.len()));
+        extra.extend(g.into_iter().skip(1).map(|x| x.0));
+    }
+    (extra, names)
 }
 
 fn crash_reports(game: &Path) -> Vec<PathBuf> {
@@ -141,6 +173,8 @@ pub fn report(paths: &Paths) -> Report {
     let mut out = Vec::new();
     let mut all_logs = Vec::new();
     let mut all_crash = Vec::new();
+    let mut all_dupes = Vec::new();
+    let mut dupe_names: Vec<String> = Vec::new();
     for p in &profiles {
         let game = store::game_dir(paths, p);
         let mut parts = Vec::new();
@@ -179,6 +213,9 @@ pub fn report(paths: &Paths) -> Report {
         worlds.sort_by(|a, b| b.bytes.cmp(&a.bytes));
         all_logs.extend(old_logs(&game));
         all_crash.extend(crash_reports(&game));
+        let (d, n) = duplicate_mods(&game);
+        all_dupes.extend(d);
+        dupe_names.extend(n.into_iter().map(|x| format!("{x} in {}", p.name)));
         out.push(ProfileUse {
             id: p.id.clone(),
             name: p.name.clone(),
@@ -223,6 +260,17 @@ pub fn report(paths: &Paths) -> Report {
             files: all_crash.len() as u64,
         },
         Cleanup {
+            key: "dupes".into(),
+            label: "Duplicate mods".into(),
+            detail: if dupe_names.is_empty() {
+                "No mod is in a profile twice".into()
+            } else {
+                format!("Keeps the newest copy: {}", dupe_names.join(", "))
+            },
+            bytes: sum(&all_dupes),
+            files: all_dupes.len() as u64,
+        },
+        Cleanup {
             key: "versions".into(),
             label: "Unused Minecraft versions".into(),
             detail: if unused.is_empty() {
@@ -258,6 +306,7 @@ pub fn clean(paths: &Paths, key: &str) -> anyhow::Result<u64> {
     let list: Vec<PathBuf> = match key {
         "logs" => Profiles::load(paths).list.iter().flat_map(|p| old_logs(&store::game_dir(paths, p))).collect(),
         "crash" => Profiles::load(paths).list.iter().flat_map(|p| crash_reports(&store::game_dir(paths, p))).collect(),
+        "dupes" => Profiles::load(paths).list.iter().flat_map(|p| duplicate_mods(&store::game_dir(paths, p)).0).collect(),
         "versions" => unused_versions(paths),
         "cache" => cache_junk(paths),
         _ => anyhow::bail!("Unknown clean-up"),
