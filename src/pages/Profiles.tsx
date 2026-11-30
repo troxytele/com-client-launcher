@@ -6,6 +6,7 @@ import { ago, api, fmtTime, Info, Installed, msg, PinnedServer, Profile } from "
 import { toast } from "../stores";
 import Icon from "../components/Icon";
 import ImportDialog from "../components/ImportDialog";
+import CarryDialog from "../components/CarryDialog";
 import Optimise from "../components/Optimise";
 import ProfileIcon, { iconUrl } from "../components/ProfileIcon";
 import logoUrl from "../assets/logo.png";
@@ -120,6 +121,7 @@ export default function Profiles({
   }
 
   const [creating, setCreating] = useState(false);
+  const [carry, setCarry] = useState<Profile | null>(null);
   async function create(version: string) {
     setCreating(false);
     try {
@@ -137,7 +139,10 @@ export default function Profiles({
         version,
       });
       reload();
-      setEditId(list[list.length - 1].id);
+      const made = list[list.length - 1];
+      setEditId(made.id);
+      // offer to bring mods, packs and settings over from an older profile
+      if (info.profiles.length > 0) setCarry(made);
       // straight into naming it
       setTimeout(() => {
         nameRef.current?.focus();
@@ -180,6 +185,16 @@ export default function Profiles({
           </div>
           <p className="muted small">You can change the version later in the profile's settings.</p>
         </Modal>
+      )}
+      {carry && (
+        <CarryDialog
+          target={carry}
+          profiles={info.profiles.filter((x) => x.id !== carry.id)}
+          onClose={() => {
+            setCarry(null);
+            reload();
+          }}
+        />
       )}
       {importing && (
         <ImportDialog

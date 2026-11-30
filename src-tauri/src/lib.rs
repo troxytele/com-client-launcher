@@ -1,6 +1,7 @@
 //! Com Client Launcher: the commands the window calls.
 
 pub mod auth;
+pub mod carry;
 pub mod client;
 pub mod config;
 pub mod cosmetics;
@@ -878,6 +879,25 @@ async fn mod_update(state: State<'_, AppState>, kind: String, update: modrinth::
     modrinth::apply_update(&active_game_dir(&state.paths), &kind, &update).await.map_err(err)
 }
 
+/// What an older profile can bring into a new one (its mods checked against the new profile's Minecraft).
+#[tauri::command]
+async fn carry_plan(state: State<'_, AppState>, from: String, to: String) -> Res<carry::Plan> {
+    let ps = Profiles::load(&state.paths);
+    let src = store::game_dir(&state.paths, &ps.get(&from));
+    let mc = config::profile_mc(&ps.get(&to));
+    carry::plan(&src, &mc).await.map_err(err)
+}
+
+#[tauri::command]
+async fn carry_apply(state: State<'_, AppState>, from: String, to: String, projects: Vec<String>, packs: bool, shaders: bool, settings: bool) -> Res<String> {
+    let ps = Profiles::load(&state.paths);
+    let src = store::game_dir(&state.paths, &ps.get(&from));
+    let target = ps.get(&to);
+    let dst = store::game_dir(&state.paths, &target);
+    let mc = config::profile_mc(&target);
+    carry::apply(&src, &dst, &mc, projects, packs, shaders, settings).await.map_err(err)
+}
+
 #[tauri::command]
 async fn modrinth_installed(state: State<'_, AppState>, kind: String) -> Res<Vec<String>> {
     modrinth::installed_projects(&active_game_dir(&state.paths), &kind).await.map_err(err)
@@ -1339,6 +1359,8 @@ pub fn run() {
             mod_update,
             modrinth_search,
             modrinth_installed,
+            carry_plan,
+            carry_apply,
             modrinth_install,
             open_folder,
             open_file,

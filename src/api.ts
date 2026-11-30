@@ -97,6 +97,9 @@ export type NewsItem = { title: string; body: string; date: string; tag: string;
 export type Friend = { uuid: string; name: string; username: string; online: boolean; activity: string; server: string; last_seen: number; level: number };
 export type Social = { friends: Friend[]; requests: number; level: number; title: string; username: string; unread: number };
 export type Kind = "mod" | "resourcepack" | "shader" | "modpack";
+export type CarryMod = { file: string; name: string; icon: string; sha1: string; project: string; status: "ok" | "none" | "unknown"; version: string; enabled: boolean };
+export type CarryPlan = { mods: CarryMod[]; packs: number; shaders: number; settings: boolean };
+
 export type Installed = {
   file: string; id: string; name: string; version: string; description: string; authors: string; icon: string;
   enabled: boolean; size: number; sha1: string;
@@ -262,6 +265,9 @@ export const api = {
   modDelete: (kind: Kind, file: string) => invoke<void>("mod_delete", { kind, file }),
   packFixNested: (kind: Kind, file: string) => invoke<void>("pack_fix_nested", { kind, file }),
   /** Modrinth project ids of what is installed (to mark search results) */
+  carryPlan: (from: string, to: string) => invoke<CarryPlan>("carry_plan", { from, to }),
+  carryApply: (from: string, to: string, projects: string[], packs: boolean, shaders: boolean, settings: boolean) =>
+    invoke<string>("carry_apply", { from, to, projects, packs, shaders, settings }),
   modrinthInstalled: (kind: Kind) => invoke<string[]>("modrinth_installed", { kind }),
   modsUpdates: (kind: Kind) => invoke<Update[]>("mods_updates", { kind }),
   modUpdate: (kind: Kind, update: Update) => invoke<void>("mod_update", { kind, update }),
