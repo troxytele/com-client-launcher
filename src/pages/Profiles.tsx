@@ -61,6 +61,7 @@ export default function Profiles({
   const [picker, setPicker] = useState(false);
   const [optimise, setOptimise] = useState(false);
   const [busy, setBusy] = useState("");
+  const [shared, setShared] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
@@ -172,6 +173,19 @@ export default function Profiles({
 
   return (
     <div className="page profiles-page">
+      {shared && (
+        <Modal title="Profile shared" onClose={() => setShared(null)} width={420}>
+          <p className="muted">Your friends open Profiles → Import and type this code. They get the same mods, packs and settings (no worlds). It works for 30 days.</p>
+          <div className="share-code">{shared}</div>
+          <p className="muted small">Copied to your clipboard.</p>
+          <div className="row-gap">
+            <button className="btn primary" onClick={() => navigator.clipboard.writeText(shared).catch(() => {})}>
+              <Icon name="copy" size={14} /> Copy again
+            </button>
+            <button className="btn" onClick={() => setShared(null)}>Done</button>
+          </div>
+        </Modal>
+      )}
       {creating && (
         <Modal title="New profile: pick a version" onClose={() => setCreating(false)} width={520}>
           <div className="vpick">
@@ -399,6 +413,13 @@ export default function Profiles({
                 toast("Exported (settings, mods, packs and servers; no worlds)", "ok");
               })}>
                 {busy === "export" ? <Spinner size={12} /> : <Icon name="external" size={14} />} Export
+              </button>
+              <button className="btn small" disabled={!!busy} title="A short code your friends type into Import: same mods, packs and settings" onClick={() => act("share", async () => {
+                const r = await api.profileShare(p.id);
+                await navigator.clipboard.writeText(r.code).catch(() => {});
+                setShared(r.code);
+              })}>
+                {busy === "share" ? <Spinner size={12} /> : <Icon name="share" size={14} />} Share code
               </button>
               <button
                 className="btn small"

@@ -6,6 +6,8 @@ const P: Record<string, string> = {
   terminal: "M4 5h16v14H4zM7.5 9.5 10 12l-2.5 2.5M12.5 15H16",
   play: "M8 5.5v13l10.5-6.5L8 5.5Z",
   stop: "M7 7h10v10H7z",
+  pause: "M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z",
+  fullscreen: "M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4",
   folder: "M3.5 6.5h6l2 2h9v10h-17z",
   plus: "M12 5v14M5 12h14",
   trash: "M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6",

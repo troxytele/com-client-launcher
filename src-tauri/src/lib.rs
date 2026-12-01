@@ -406,8 +406,73 @@ fn profile_export(state: State<'_, AppState>, id: String, dest: String) -> Res<(
 }
 
 #[tauri::command]
-fn profile_import(state: State<'_, AppState>, file: String) -> Res<Vec<Profile>> {
-    profiles::import(&state.paths, std::path::Path::new(&file)).map_err(err)
+async fn profile_import(state: State<'_, AppState>, file: String) -> Res<Vec<Profile>> {
+    import_with_mods(&state.paths, std::path::Path::new(&file)).await.map_err(err)
+}
+
+/// Imports a profile file, then downloads the mods it only links to (a shared profile's mods.json).
+async fn import_with_mods(paths: &Paths, file: &std::path::Path) -> anyhow::Result<Vec<Profile>> {
+    let list = profiles::import(paths, file)?;
+    if let Some(p) = list.last() {
+        let dir = store::game_dir(paths, p);
+        let mods = profiles::linked_mods(file, &dir);
+        if !mods.is_empty() {
+            let rep = Reporter::new(|_p: Progress| {});
+            net::fetch_all("Mods", mods, &rep).await?;
+        }
+    }
+    Ok(list)
+}
+
+#[derive(serde::Serialize)]
+struct ShareCode {
+    code: String,
+    url: String,
+}
+
+/// Shares a profile as a short code (mods from Modrinth go as links, the rest as files; kept 30 days).
+#[tauri::command]
+async fn profile_share(state: State<'_, AppState>, id: String) -> Res<ShareCode> {
+    use base64::Engine;
+    let acc = store::fresh_account(&state.paths).await.map_err(err)?;
+    let (bytes, name, version) = profiles::share_package(&state.paths, &id).await.map_err(err)?;
+    if bytes.len() > 8_000_000 {
+        return Err(format!(
+            "This profile is {} MB (big resource packs or mods that aren't on Modrinth): too big for a code. Use Export and send the file instead.",
+            bytes.len() / 1_000_000
+        ));
+    }
+    let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    let v = social::request(&acc, "POST", "/profiles/share", Some(serde_json::json!({"name": name, "version": version, "data": data})))
+        .await
+        .map_err(err)?;
+    Ok(ShareCode { code: v["code"].as_str().unwrap_or_default().to_string(), url: v["url"].as_str().unwrap_or_default().to_string() })
+}
+
+/// Imports a profile someone shared with a code (or a comclient.xyz/p/<code> link).
+#[tauri::command]
+async fn profile_import_code(state: State<'_, AppState>, code: String) -> Res<Vec<Profile>> {
+    use base64::Engine;
+    let code: String = code.trim().rsplit('/').next().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    if code.len() < 4 {
+        return Err("That isn't a profile code".into());
+    }
+    let url = format!("{}/profiles/share/{code}", config::API_URL);
+    let r = net::client().get(&url).send().await.map_err(|e| e.to_string())?;
+    if !r.status().is_success() {
+        let v: serde_json::Value = r.json().await.unwrap_or_default();
+        return Err(v["detail"].as_str().unwrap_or("No shared profile with that code").to_string());
+    }
+    let v: serde_json::Value = r.json().await.map_err(|e| e.to_string())?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(v["data"].as_str().unwrap_or_default()).map_err(|e| e.to_string())?;
+    let tmp = state.paths.root.join("cache").join(format!("shared-{code}.ccprofile"));
+    if let Some(parent) = tmp.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    let out = import_with_mods(&state.paths, &tmp).await.map_err(err);
+    let _ = std::fs::remove_file(&tmp);
+    out
 }
 
 fn show_main(app: &AppHandle) {
@@ -467,7 +532,9 @@ struct GameExit {
 async fn launch(app: AppHandle, state: State<'_, AppState>, server: Option<String>, profile: Option<String>, replay: Option<String>) -> Res<()> {
     // several games can run at once; only one can be starting at a time
     if let Some(r) = replay.as_deref() {
-        if !gallery::allowed(&state.paths, std::path::Path::new(r)) {
+        // "<file>#t=<ms>": open the replay at that moment (a clip's "Watch in 3D")
+        let file = r.split("#t=").next().unwrap_or(r);
+        if !gallery::allowed(&state.paths, std::path::Path::new(file)) {
             return Err("That replay isn't in a profile's replay_recordings folder".into());
         }
     }
@@ -1019,7 +1086,7 @@ async fn replays_list(state: State<'_, AppState>) -> Res<Vec<gallery::Replay>> {
 }
 
 #[tauri::command]
-async fn clips_list(state: State<'_, AppState>) -> Res<Vec<gallery::Shot>> {
+async fn clips_list(state: State<'_, AppState>) -> Res<Vec<gallery::Clip>> {
     let paths = state.paths.clone();
     tokio::task::spawn_blocking(move || gallery::clips(&paths)).await.map_err(|e| e.to_string())
 }
@@ -1385,6 +1452,8 @@ pub fn run() {
             profile_import,
             shots_list,
             replays_list,
+            profile_share,
+            profile_import_code,
             clips_list,
             gallery_delete,
             shot_copy,

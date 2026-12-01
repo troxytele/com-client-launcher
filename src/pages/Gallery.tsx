@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { ago, api, fmtBytes, msg, Profile, Replay, Shot } from "../api";
+import { ago, api, Clip, fmtBytes, msg, Profile, Replay, Shot } from "../api";
+import ClipPlayer, { fmtClip } from "../components/ClipPlayer";
 import { toast } from "../stores";
 import Icon from "../components/Icon";
 import { Empty, Modal, Spinner } from "../components/Ui";
@@ -38,7 +39,7 @@ export default function Gallery({ profiles, running, onWatch }: { profiles: Prof
           </button>
         </div>
       </div>
-      {tab === "shots" ? <Shots profiles={profiles} /> : tab === "clips" ? <Clips profiles={profiles} /> : <Replays profiles={profiles} running={running} onWatch={onWatch} />}
+      {tab === "shots" ? <Shots profiles={profiles} /> : tab === "clips" ? <Clips profiles={profiles} running={running} onWatch={onWatch} /> : <Replays profiles={profiles} running={running} onWatch={onWatch} />}
     </div>
   );
 }
@@ -255,9 +256,25 @@ function Shots({ profiles }: { profiles: Profile[] }) {
 
 // ---------------------------------------------------------------- clips
 
-/** The Clips module's videos (F8 in game saves the last seconds). They open in your video player. */
-function Clips({ profiles }: { profiles: Profile[] }) {
-  const [list, setList] = useState<Shot[] | null>(null);
+/** The Clips module's videos (F8 in game saves the last seconds). They play right here (or in your video player). */
+function Clips({ profiles, running, onWatch }: { profiles: Profile[]; running: boolean; onWatch: (r: Replay) => void }) {
+  const [list, setList] = useState<Clip[] | null>(null);
+  const [watching, setWatching] = useState<Clip | null>(null);
+  const [replays, setReplays] = useState<Replay[]>([]);
+  useEffect(() => {
+    api.replays().then(setReplays).catch(() => {});
+  }, []);
+  /** The ReplayMod recording this clip happened in (same profile, recorded at that time), and where in it. */
+  const replayOf = (c: Clip): { r: Replay; at: number } | null => {
+    const start = c.modified * 1000 - c.duration_ms; // the clip's first picture
+    for (const r of replays) {
+      if (r.profile !== c.profile || !r.duration_ms) continue;
+      const end = r.modified * 1000;
+      const begin = end - r.duration_ms;
+      if (start >= begin - 5000 && start <= end + 5000) return { r, at: Math.max(0, start - begin) };
+    }
+    return null;
+  };
   const [profile, setProfile] = useState("");
   const load = useCallback(() => {
     api.clips().then(setList).catch((e) => {
@@ -298,14 +315,35 @@ function Clips({ profiles }: { profiles: Profile[] }) {
               <div className="item-text">
                 <div className="item-title">
                   <b>{r.name.replace(/\.avi$/i, "").replace(/^clip_/, "Clip ").replace(/_/g, " ")}</b>
+                  {r.duration_ms > 0 && <span className="clip-length" title="How long the clip really is (only what you played)">{fmtClip(r.duration_ms)}</span>}
                 </div>
                 <p>
                   {r.profile_name} · {ago(r.modified)} · {fmtBytes(r.size)}
                 </p>
               </div>
               <div className="item-actions">
-                <button className="btn primary small" onClick={() => api.openFile(r.path).catch((e) => toast(msg(e), "error"))}>
-                  <Icon name="play" size={13} fill /> Play
+                <button className="btn primary small" onClick={() => setWatching(r)}>
+                  <Icon name="play" size={13} fill /> Watch
+                </button>
+                {(() => {
+                  const m = replayOf(r);
+                  return (
+                    <button
+                      className="btn small"
+                      disabled={!m || running}
+                      title={
+                        m
+                          ? "Watch this moment again in 3D: any camera angle, or fly around it like a drone (ReplayMod)"
+                          : "Needs a ReplayMod recording of the same moment: turn on ReplayMod for this profile (Profiles page), then new clips can be watched in 3D"
+                      }
+                      onClick={() => m && onWatch({ ...m.r, path: `${m.r.path}#t=${Math.round(m.at)}` })}
+                    >
+                      <Icon name="cube" size={13} /> 3D
+                    </button>
+                  );
+                })()}
+                <button className="icon-btn" title="Open in your video player" onClick={() => api.openFile(r.path).catch((e) => toast(msg(e), "error"))}>
+                  <Icon name="external" size={15} />
                 </button>
                 <button className="icon-btn" title="Share (copies the file)" onClick={() => api.shotShare(r.path).then(() => toast("Clip copied: Ctrl+V to send it", "ok")).catch((e) => toast(msg(e), "error"))}>
                   <Icon name="share" size={15} />
@@ -327,6 +365,7 @@ function Clips({ profiles }: { profiles: Profile[] }) {
           ))}
         </div>
       )}
+      {watching && <ClipPlayer clip={watching} onClose={() => setWatching(null)} />}
     </>
   );
 }

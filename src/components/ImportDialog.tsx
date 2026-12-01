@@ -30,6 +30,14 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
     setError("");
     setChecking(true);
     try {
+      // a profile code a friend shared (K7QF2M, CC-K7QF2M or comclient.xyz/p/K7QF2M): import it right away
+      const code = v.match(/^(?:https?:\/\/(?:www\.)?comclient\.xyz\/p\/)?(?:CC-?)?([A-HJ-NP-Z2-9]{6})$/i);
+      if (code) {
+        setBusy(true);
+        const list = await api.profileImportCode(code[1]);
+        onDone(list[list.length - 1].id);
+        return;
+      }
       // a link or a name goes to Modrinth, anything that looks like a file is read from disk
       const isFile = /[\\/]/.test(v) && !/^https?:\/\//i.test(v);
       const packFile = /\.(mrpack|ccprofile|zip)$/i.test(v);
@@ -41,6 +49,7 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
       else setFound({ pack: await api.modpackLookup(v) });
     } catch (e) {
       setError(msg(e));
+      setBusy(false);
     } finally {
       setChecking(false);
     }
@@ -132,7 +141,7 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
               check(text);
             }}
           >
-            <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="https://modrinth.com/modpack/…   or   C:\Users\…\pack.mrpack" spellCheck={false} />
+            <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="A friend's profile code (K7QF2M), a Modrinth link, or C:\Users\…\pack.mrpack" spellCheck={false} />
             <button className="btn primary" disabled={!text.trim() || checking}>
               {checking ? <Spinner size={13} /> : "Check"}
             </button>

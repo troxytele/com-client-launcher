@@ -22,6 +22,32 @@ pub struct Shot {
     pub size: u64,
 }
 
+/// A clip (the Clips module's .avi) with how long it really is: a clip saved soon after you joined is shorter than the
+/// length set in game, it only holds what you played.
+#[derive(Serialize, Clone, Debug)]
+pub struct Clip {
+    #[serde(flatten)]
+    pub shot: Shot,
+    pub duration_ms: u64,
+    pub frames: u32,
+    pub fps: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// (frames, microseconds per frame, width, height) from a clip's AVI header (the Clips module's layout).
+fn avi_header(path: &Path) -> Option<(u32, u32, u32, u32)> {
+    use std::io::Read;
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut h = [0u8; 72];
+    f.read_exact(&mut h).ok()?;
+    if &h[0..4] != b"RIFF" || &h[8..12] != b"AVI " || &h[24..28] != b"avih" {
+        return None;
+    }
+    let u = |o: usize| u32::from_le_bytes([h[o], h[o + 1], h[o + 2], h[o + 3]]);
+    Some((u(48), u(32), u(64), u(68)))
+}
+
 #[derive(Serialize, Clone, Debug)]
 pub struct Replay {
     pub path: String,
@@ -124,7 +150,7 @@ pub fn replays(paths: &Paths) -> Vec<Replay> {
 }
 
 /// Every Com Client clip (the Clips module's videos, .avi) of every profile, newest first. Same fields as a screenshot.
-pub fn clips(paths: &Paths) -> Vec<Shot> {
+pub fn clips(paths: &Paths) -> Vec<Clip> {
     let mut out = Vec::new();
     for (id, name, dir) in folders(paths, "comclient/clips") {
         let Ok(rd) = std::fs::read_dir(&dir) else { continue };
@@ -137,17 +163,26 @@ pub fn clips(paths: &Paths) -> Vec<Shot> {
             if !meta.is_file() {
                 continue;
             }
-            out.push(Shot {
-                path: native(&path),
-                name: e.file_name().to_string_lossy().to_string(),
-                profile: id.clone(),
-                profile_name: name.clone(),
-                modified: modified(&meta),
-                size: meta.len(),
+            let (frames, us, width, height) = avi_header(&path).unwrap_or((0, 0, 0, 0));
+            let fps = if us > 0 { (1_000_000 + us / 2) / us } else { 0 };
+            out.push(Clip {
+                shot: Shot {
+                    path: native(&path),
+                    name: e.file_name().to_string_lossy().to_string(),
+                    profile: id.clone(),
+                    profile_name: name.clone(),
+                    modified: modified(&meta),
+                    size: meta.len(),
+                },
+                duration_ms: frames as u64 * us as u64 / 1000,
+                frames,
+                fps,
+                width,
+                height,
             });
         }
     }
-    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out.sort_by(|a, b| b.shot.modified.cmp(&a.shot.modified));
     out
 }
 

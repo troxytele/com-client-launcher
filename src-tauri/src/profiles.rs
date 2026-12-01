@@ -166,6 +166,116 @@ pub fn export(paths: &Paths, id: &str, dest: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A profile to share as a code: like a .ccprofile, but mods that are on Modrinth are only listed (mods.json: where to
+/// download them), so the file stays small. Returns (zip bytes, profile name, Minecraft version).
+pub async fn share_package(paths: &Paths, id: &str) -> Result<(Vec<u8>, String, String)> {
+    let p = Profiles::load(paths).list.into_iter().find(|p| p.id == id).ok_or_else(|| anyhow!("That profile doesn't exist"))?;
+    let dir = store::game_dir(paths, &p);
+    // the mods' sha1s, then ask Modrinth which of them it has
+    let mut jars: Vec<(String, std::path::PathBuf, String)> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(dir.join("mods")) {
+        for e in rd.flatten() {
+            let path = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if path.is_file() && (name.ends_with(".jar") || name.ends_with(".jar.disabled")) {
+                if let Ok(h) = crate::net::sha1_file(&path) {
+                    jars.push((name, path, h));
+                }
+            }
+        }
+    }
+    let mut linked: Vec<serde_json::Value> = Vec::new();
+    let mut skip: std::collections::HashSet<String> = std::collections::HashSet::new();
+    if !jars.is_empty() {
+        let hashes: Vec<&str> = jars.iter().map(|j| j.2.as_str()).collect();
+        let r = crate::net::client()
+            .post("https://api.modrinth.com/v2/version_files")
+            .json(&serde_json::json!({"hashes": hashes, "algorithm": "sha1"}))
+            .send()
+            .await;
+        if let Ok(r) = r {
+            if let Ok(found) = r.json::<serde_json::Value>().await {
+                for (name, path, h) in &jars {
+                    let Some(v) = found.get(h) else { continue };
+                    let file = v["files"].as_array().and_then(|fs| fs.iter().find(|f| f["hashes"]["sha1"].as_str() == Some(h.as_str())));
+                    if let Some(f) = file {
+                        linked.push(serde_json::json!({
+                            "path": format!("mods/{name}"),
+                            "url": f["url"],
+                            "sha1": h,
+                            "size": std::fs::metadata(path).map(|m| m.len()).unwrap_or(0),
+                        }));
+                        skip.insert(name.clone());
+                    }
+                }
+            }
+        }
+    }
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut zip = zip::ZipWriter::new(&mut buf);
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let mut meta = p.clone();
+        meta.game_dir = String::new();
+        meta.folder = String::new();
+        meta.sessions.clear();
+        zip.start_file("profile.json", opts)?;
+        zip.write_all(serde_json::to_string_pretty(&meta)?.as_bytes())?;
+        zip.start_file("mods.json", opts)?;
+        zip.write_all(serde_json::to_string(&linked)?.as_bytes())?;
+        let mut files: Vec<std::path::PathBuf> = Vec::new();
+        for k in KEEP {
+            collect(&dir.join(k), &mut files);
+        }
+        for f in files {
+            let rel = f.strip_prefix(&dir)?.to_string_lossy().replace('\\', "/");
+            if rel.starts_with("mods/") && skip.contains(rel.trim_start_matches("mods/")) {
+                continue; // comes from Modrinth on the other side
+            }
+            zip.start_file(format!("files/{rel}"), opts)?;
+            let mut r = std::fs::File::open(&f)?;
+            std::io::copy(&mut r, &mut zip)?;
+        }
+        zip.finish()?;
+    }
+    Ok((buf.into_inner(), p.name.clone(), crate::config::profile_mc(&p)))
+}
+
+fn collect(path: &Path, out: &mut Vec<std::path::PathBuf>) {
+    if path.is_dir() {
+        if let Ok(rd) = std::fs::read_dir(path) {
+            for e in rd.flatten() {
+                collect(&e.path(), out);
+            }
+        }
+    } else if path.is_file() {
+        out.push(path.to_path_buf());
+    }
+}
+
+/// The mods a shared profile only links to (mods.json): downloaded from Modrinth into the new profile.
+pub fn linked_mods(file: &Path, dir: &Path) -> Vec<crate::net::Download> {
+    let Ok(mut zip) = std::fs::File::open(file).map_err(anyhow::Error::from).and_then(|f| Ok(zip::ZipArchive::new(f)?)) else {
+        return Vec::new();
+    };
+    let Ok(mut f) = zip.by_name("mods.json") else { return Vec::new() };
+    let mut t = String::new();
+    if f.read_to_string(&mut t).is_err() {
+        return Vec::new();
+    }
+    let list: Vec<serde_json::Value> = serde_json::from_str(&t).unwrap_or_default();
+    list.iter()
+        .filter_map(|m| {
+            let rel = m["path"].as_str()?;
+            let url = m["url"].as_str()?;
+            if rel.contains("..") || !rel.starts_with("mods/") || !url.starts_with("https://cdn.modrinth.com/") {
+                return None;
+            }
+            Some(crate::net::Download::new(url, dir.join(rel), m["sha1"].as_str().map(String::from), m["size"].as_u64().unwrap_or(0)))
+        })
+        .collect()
+}
+
 pub fn import(paths: &Paths, file: &Path) -> Result<Vec<Profile>> {
     let mut zip = zip::ZipArchive::new(std::fs::File::open(file)?).context("That isn't a Com Client profile file")?;
     let meta: Profile = {

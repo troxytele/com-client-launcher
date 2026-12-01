@@ -111,6 +111,7 @@ export type SearchResult = { hits: Hit[]; total: number };
 export type Update = { file: string; version: string; url: string; filename: string; sha1: string; size: number };
 
 export type Shot = { path: string; name: string; profile: string; profile_name: string; modified: number; size: number };
+export type Clip = Shot & { duration_ms: number; frames: number; fps: number; width: number; height: number };
 export type Replay = Shot & { duration_ms: number; server: string; mc_version: string };
 
 export type PackInfo = { kind: "mrpack" | "ccprofile"; name: string; version: string; minecraft: string; loader: string; mods: number; files: number; size: number; icon: string; problem: string };
@@ -204,7 +205,7 @@ export const api = {
     invoke<void>("launch", { server: server ?? null, profile: profile ?? null, replay: replay ?? null }),
   shots: () => invoke<Shot[]>("shots_list"),
   replays: () => invoke<Replay[]>("replays_list"),
-  clips: () => invoke<Shot[]>("clips_list"),
+  clips: () => invoke<Clip[]>("clips_list"),
   galleryDelete: (path: string) => invoke<void>("gallery_delete", { path }),
   shotCopy: (path: string) => invoke<void>("shot_copy", { path }),
   /** saves the screenshot editor's result next to the original; returns the new file */
@@ -239,6 +240,10 @@ export const api = {
   profileDuplicate: (id: string) => invoke<Profile[]>("profile_duplicate", { id }),
   profileExport: (id: string, dest: string) => invoke<void>("profile_export", { id, dest }),
   profileImport: (file: string) => invoke<Profile[]>("profile_import", { file }),
+  /** shares a profile as a short code (kept 30 days) */
+  profileShare: (id: string) => invoke<{ code: string; url: string }>("profile_share", { id }),
+  /** imports a profile someone shared with a code or a comclient.xyz/p/<code> link */
+  profileImportCode: (code: string) => invoke<Profile[]>("profile_import_code", { code }),
   packInspect: (file: string) => invoke<PackInfo>("pack_inspect", { file }),
   modpackLookup: (input: string) => invoke<ModrinthPack>("modpack_lookup", { input }),
   modpackInstallFile: (file: string) => invoke<string>("modpack_install_file", { file }),
