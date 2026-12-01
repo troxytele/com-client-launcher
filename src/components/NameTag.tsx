@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // name tag styles (NameStyles.java): gradient stops; moving ones flow along the name
-export const NAME_STYLES: Record<string, { stops: number[]; moving: boolean }> = {
+export const NAME_STYLES: Record<string, { stops: number[]; moving: boolean; wave?: boolean }> = {
   fire: { stops: [0xffe066, 0xff7a1a, 0xe8202a], moving: true },
   ocean: { stops: [0x8ff6ff, 0x2e9bff, 0x4a4af0], moving: true },
   gold: { stops: [0xb8860b, 0xf2c230, 0xfff4b0, 0xf2c230, 0xb8860b], moving: true },
@@ -47,6 +47,8 @@ export const NAME_STYLES: Record<string, { stops: number[]; moving: boolean }> =
   dusk: { stops: [0x2a1a5a, 0xc04dff, 0xff7a59], moving: false },
   new_year: { stops: [0xfff4c2, 0xf2c230, 0xffffff, 0xb8860b, 0xf2c230], moving: true },
   valentine: { stops: [0xff2e63, 0xff8fb0, 0xfff0f5, 0xff8fb0], moving: true },
+  // the letters light up (and bob) one after the other like a wave
+  wave: { stops: [0x2e9bff, 0x5fd8ff, 0x2e9bff], moving: true, wave: true },
 };
 const hex = (c: number) => "#" + (c & 0xffffff).toString(16).padStart(6, "0");
 const mixRgb = (a: number, b: number, t: number) => {
@@ -54,8 +56,18 @@ const mixRgb = (a: number, b: number, t: number) => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
-function nameColour(style: { stops: number[]; moving: boolean }, i: number, n: number, now: number) {
+/** How far letter i of a wave name is lifted (0..1), the same timing as the game (NameStyles.waveLift). */
+const waveLift = (i: number, now: number) => Math.max(0, Math.sin(now / 160 - i * 0.55));
+
+function nameColour(style: { stops: number[]; moving: boolean; wave?: boolean }, i: number, n: number, now: number) {
   let t = n <= 1 ? 0 : i / (n - 1);
+  if (style.wave) {
+    const st = style.stops;
+    const f = t * (st.length - 1);
+    const k = Math.min(st.length - 2, Math.floor(f));
+    const crest = waveLift(i, now);
+    return hex(mixRgb(mixRgb(st[k], st[k + 1], f - k), 0xffffff, crest * crest * 0.85));
+  }
   if (!style.stops.length) return `hsl(${(((t * 0.8 + now / 2500) % 1) * 360).toFixed(0)}, 100%, 70%)`;
   if (style.moving) {
     t = (t * 0.7 + now / 1800) % 1;
@@ -86,7 +98,7 @@ export default function NameTag({ style, name, className, still }: { style: stri
   return (
     <span className={className}>
       {letters.map((ch, i) => (
-        <span key={i} style={{ color: nameColour(s, i, letters.length, now) }}>
+        <span key={i} style={{ color: nameColour(s, i, letters.length, now), ...(s.wave ? { display: "inline-block", transform: `translateY(${(-waveLift(i, now) * 2.5).toFixed(2)}px)` } : {}) }}>
           {ch}
         </span>
       ))}

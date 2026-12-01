@@ -87,6 +87,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       if (halo) {
         halo.position.y = 11 + Math.sin(now / 700) * 0.25;
         if (halo.userData.spin) halo.rotation.y = -(now / 1000) * 0.21; // the wreath turns slowly, like in game
+        halo.userData.tick?.(now); // the smoke ring
         halo.children.forEach((c) => {
           if (c.userData.orbit !== undefined) {
             const a = now / 600 + (c.userData.orbit * Math.PI * 2) / 3;

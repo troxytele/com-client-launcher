@@ -3,7 +3,7 @@ import { buildPart, loadTex } from "./pets.js";
 import { fireHorns } from "./horns.js";
 
 // hats made of voxels (voxels.py): the same models and textures as the mod, loaded from HAT_BASE
-const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret"]);
+const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown"]);
 let HAT_BASE = "/assets/cosmetics/hats";
 let hatModels = null;
 function setHatBase(b) {
@@ -24,7 +24,7 @@ function voxelHat(style, g) {
       g.add(flip);
       // animated hats (like the game's VoxelModels.animate): frame-by-frame bandanas, swaying ribbons, ears
       const anim = Object.entries(parts);
-      if (anim.some(([n]) => n.startsWith("anim") || n.startsWith("ribbon") || n.endsWith("_ear"))) {
+      if (anim.some(([n]) => n.startsWith("anim") || n.startsWith("ribbon") || n.endsWith("_ear") || n === "float")) {
         g.userData.tick = (now) => {
           const age = now / 50;
           for (const [n, p] of anim) {
@@ -34,6 +34,10 @@ function voxelHat(style, g) {
               p.visible = Math.floor(age / 2) % c === f;
             } else if (n.startsWith("ribbon")) {
               p.rotation.x = r.pitch + Math.sin(age * 0.12 + (n.endsWith("l") ? 1 : 0)) * 0.12;
+            } else if (n === "float") {
+              // floating things (the halo candle) bob and turn a little, like VoxelModels.animate
+              p.position.y = r.y + Math.sin(age * 0.07) * 1.2;
+              p.rotation.y = r.yaw + Math.sin(age * 0.025) * 0.35;
             } else if (n.endsWith("_ear")) {
               p.rotation.z = r.roll + (n.startsWith("left") ? 1 : -1) * Math.max(0, Math.sin(age * 0.155)) * 0.25;
             }
@@ -230,6 +234,30 @@ function auraPoints(style, now, out) {
       const fade = Math.min(1, Math.min(phase * 5, (1 - phase) * 4));
       out(Math.cos(angle) * r + sway, 2.35 - phase * 2.3, Math.sin(angle) * r + sway * 0.5, i % 5 === 0 ? 0.06 : 0.04, fade * 0.95, phase);
     }
+  } else if (style === "bubbles") {
+    // bubbles float up, wobble, grow a little and pop near the top (Auras.java)
+    for (let i = 0; i < 14; i++) {
+      const life = 2.6 + (i % 4) * 0.35;
+      const cyc = (time + i * 0.61803 * life) / life;
+      const phase = cyc % 1;
+      const angle = i * 2.39996 + Math.floor(cyc) * 1.9;
+      const r = 0.4 + (((i * 41) % 10) / 10) * 0.35;
+      const x = Math.cos(angle) * r + Math.sin(time * 2.1 + i) * 0.05;
+      const z = Math.sin(angle) * r + Math.cos(time * 1.7 + i) * 0.05;
+      const y = 0.1 + phase * 2.1;
+      if (phase < 0.88) {
+        const size = 0.05 + phase * 0.06 + (i % 3) * 0.01;
+        const fade = Math.min(1, phase * 6);
+        out(x, y, z, size, 0.45 * fade, phase);
+        out(x - size * 0.35, y + size * 0.35, z, size * 0.3, 0.9 * fade, phase);
+      } else {
+        const k = (phase - 0.88) / 0.12;
+        for (let d = 0; d < 5; d++) {
+          const da = (d * Math.PI * 2) / 5 + i;
+          out(x + Math.cos(da) * k * 0.18, y + Math.sin(da) * k * 0.12, z + Math.sin(da) * k * 0.18, 0.025, 0.8 * (1 - k), 1);
+        }
+      }
+    }
   } else if (style === "helix") {
     const n = 26;
     for (let strand = 0; strand < 2; strand++) {
@@ -288,6 +316,43 @@ function makeHalo(style, color) {
     }
     g.add(box(1.2, 1.2, 0.9, 0xf2c230, 0, -0.2, r + 0.75));
     g.userData.spin = true;
+  } else if (style === "thorns") {
+    // thorn ring: a twisted dark vine with thorns sticking out and up (WingsFeature.thorns)
+    const n = 24, r = 4.5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const y = -Math.sin(a * 3) * 0.35;
+      g.add(box(1.2, 0.9, 1.2, [0x3a2a1c, 0x4c3a22, 0x56482a][i % 3], x, y, -z));
+      if (i % 2 === 0) {
+        if (i % 4 === 0) g.add(box(0.36, 0.35, 0.36, 0x2a1e14, Math.cos(a) * (r + 0.9), y, -Math.sin(a) * (r + 0.9)));
+        else g.add(box(0.4, 1.05, 0.4, 0x2a1e14, x, y + 0.97, -z));
+      }
+    }
+    g.userData.spin = true;
+  } else if (style === "smoke") {
+    // smoke ring: soft puffs that widen and fade, the next ring already forming
+    const smoke = new THREE.Color(color).lerp(new THREE.Color(0xc4c8d0), 0.6).getHex();
+    for (let k = 0; k < 2; k++) {
+      for (let i = 0; i < 16; i++) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 10), glow(smoke, 0.5));
+        s.userData.smoke = [k, i];
+        g.add(s);
+      }
+    }
+    g.userData.tick = (now) => {
+      const age = now / 50;
+      for (const s of g.children) {
+        const [k, i] = s.userData.smoke ?? [];
+        if (k === undefined) continue;
+        const ph = (age / 46 + k * 0.5) % 1;
+        const rad = (0.22 + ph * 0.13) * 16;
+        const an = (i / 16) * Math.PI * 2 + age * 0.01 + k;
+        s.position.set(Math.cos(an) * rad, ph * 0.8, Math.sin(an) * rad);
+        s.scale.setScalar((0.06 + ph * 0.06) * 16 * 0.5);
+        s.material.opacity = Math.sin(ph * Math.PI) * 0.6;
+      }
+    };
   } else if (style === "orbit") {
     ring(4.6).children.forEach((c) => (c.material.opacity *= 0.45));
     for (let i = 0; i < 3; i++) {
@@ -420,7 +485,7 @@ const CUSTOM_CAPES = {
   cc_sunset: [16, 140], cc_sakura: [24, 110],
   cc_honeycomb: [1, 1000],
   cc_synthwave: [16, 110], cc_event_horizon: [16, 110], cc_koi: [16, 140],
-  cc_petal_storm: [16, 120],
+  cc_petal_storm: [16, 120], cc_waterfall: [16, 100],
   cc_starfield: [24, 110], cc_ember: [24, 80], cc_midnight: [24, 130], cc_cherry: [24, 110], cc_deep_sea: [24, 110], cc_purple_storm: [24, 90],
   cc_rain: [24, 80], cc_comet: [32, 90], cc_bubbles: [24, 100], cc_lava_lamp: [16, 130],
   cc_fireworks: [32, 90], cc_equalizer: [16, 90], cc_clouds: [16, 140], cc_fish_tank: [16, 120], cc_spiral: [16, 110], cc_hourglass: [32, 150],

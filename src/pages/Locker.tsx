@@ -4,7 +4,7 @@ import { toast } from "../stores";
 import Icon from "../components/Icon";
 import Coin from "../components/Coin";
 import LockerPreview from "../components/LockerPreview";
-import { AuraArt, HaloArt } from "../components/CosmeticArt";
+import { AuraArt, HaloArt, WornArt } from "../components/CosmeticArt";
 import { Empty, Modal, Spinner } from "../components/Ui";
 import GiftDialog from "../components/GiftDialog";
 import NameTag from "../components/NameTag";
@@ -15,7 +15,7 @@ import { groupOf, isExtraColor, titleOf, shownColor, idsOf } from "../../website
 // Com Client's own voxel pets and hats (the card picture is a rendered PNG)
 // the advent calendar's items: hidden until you have them (they're a surprise)
 const ADVENT_ITEMS = new Set(["cape:cc_northpole", "wings:snowflake", ...["tree", "snowman", "present", "candy_cane", "gingerbread", "bell", "xmas_star", "santa_hat", "snowflake", "reindeer"].map((i) => "icon:" + i)]);
-const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret"]);
+const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown"]);
 
 type Tab = "capes" | "wings" | "halos" | "hats" | "auras" | "trails" | "faces" | "backs" | "pets" | "shields" | "nametags" | "icons";
 const TABS: { id: Tab; label: string; field: ShopKind }[] = [
@@ -211,7 +211,8 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       case "halo":
         return <HaloArt id={id} color={look.haloColor} />;
       case "hat":
-        return <img className="voxel-art" src={`/cosmetics/hats/${id}.png`} alt="" />; // the same 3D renders as the game's Locker
+        // on your own head, like the game's Locker cards
+        return <WornArt kind="hat" id={id} color={["cat_ears", "dog_ears", "antlers"].includes(id) ? look.hatColor : 0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/hats/${id}.png`} />;
       case "pet":
         return <img className="voxel-art" src={`/cosmetics/pets/${id}.png`} alt="" />;
       case "shield":
@@ -221,9 +222,9 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       case "icon":
         return <img className="icon-art" src={`/cosmetics/icons/${id}.png`} alt="" />;
       case "face":
-        return <img className="voxel-art" src={`/cosmetics/faces/${id}.png`} alt="" />;
+        return <WornArt kind="face" id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/faces/${id}.png`} />;
       case "back":
-        return <img className="voxel-art" src={`/cosmetics/backs/${id}.png`} alt="" />;
+        return <WornArt kind="back" id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/backs/${id}.png`} />;
       case "aura":
       case "trail":
         return <AuraArt id={id} color={look.auraColor} />;
@@ -425,7 +426,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               </span>
             </label>
           )}
-          {((tab === "halos" && look.halo !== "wreath") || (tab === "hats" && !["crown", "santa", "antlers"].includes(look.hat) && !VOXEL_HATS.has(look.hat)) || (tab === "auras" && look.aura !== "snow")) && (
+          {((tab === "halos" && look.halo !== "wreath" && look.halo !== "thorns") || (tab === "hats" && !["crown", "santa", "antlers"].includes(look.hat) && !VOXEL_HATS.has(look.hat)) || (tab === "auras" && look.aura !== "snow")) && (
             <ColourBar
               colors={tab === "halos" ? HALO_COLORS : tab === "hats" ? HAT_COLORS : AURA_COLORS}
               value={tab === "halos" ? look.haloColor : tab === "hats" ? look.hatColor : look.auraColor}

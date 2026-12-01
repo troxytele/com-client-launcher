@@ -1345,6 +1345,7 @@
     }
   },
   "designs": {
+    "paper_plane": "feather",
     "rose_fairy": "fairy",
     "lilac_fairy": "fairy",
     "mint_fairy": "fairy",

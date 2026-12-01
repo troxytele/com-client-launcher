@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { itemShot, ShotKind } from "../itemShots";
 import { EARS, earPalette, auraPoints, trailRgb } from "../../website-src/helpers.js";
 
 // The Locker card pictures, drawn the same way as the client's Locker (LockerScreen.java): glowing halos made of soft
@@ -143,6 +144,32 @@ export function HaloArt({ id, color }: { id: string; color: number }) {
             if (p.i % 3 === 0) rrect(ctx, x - 2, y - 7, 4, 4, 1.5, rgba(mix(0xe0262e, 0x000000, 1 - shade), 1));
           }
           rrect(ctx, cx - 3.5, cy + ry - 2, 7, 7, 2, rgba(0xf2c230, 1));
+        } else if (id === "thorns") {
+          ctx.globalCompositeOperation = "source-over";
+          const n = 24;
+          const pts = [];
+          for (let i = 0; i < n; i++) {
+            const ang = (i / n) * Math.PI * 2 + t * 0.15;
+            pts.push({ i, ang, z: Math.sin(ang) });
+          }
+          pts.sort((p, q) => p.z - q.z);
+          for (const p of pts) {
+            const x = cx + Math.cos(p.ang) * r;
+            const y = cy + Math.sin(p.ang) * ry + Math.sin(p.ang * 3) * 1.5;
+            const shade = 0.6 + 0.4 * p.z;
+            rrect(ctx, x - 4, y - 3, 8, 6, 2, rgba(mix([0x3a2a1c, 0x4c3a22, 0x56482a][p.i % 3], 0x000000, 1 - shade), 1));
+            if (p.i % 2 === 0) rrect(ctx, x - 1, y - 9, 2, 6, 1, rgba(mix(0x2a1e14, 0x000000, 1 - shade), 1));
+          }
+        } else if (id === "smoke") {
+          const smoke = mix(rgb, 0xc4c8d0, 0.6);
+          for (let k = 0; k < 2; k++) {
+            const ph = (t / 2.3 + k * 0.5) % 1;
+            const rr = r * (0.75 + ph * 0.4);
+            for (let i = 0; i < 16; i++) {
+              const ang = (i / 16) * Math.PI * 2 + t * 0.2 + k;
+              dot(ctx, cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.32 - ph * 6, 4 + ph * 5, smoke, Math.sin(ph * Math.PI) * 0.7);
+            }
+          }
         } else if (id === "orbit") {
           ellipse(ctx, cx, cy, r, ry, 0, rgb, 0.45, 0);
           for (let i = 0; i < 3; i++) {
@@ -259,4 +286,21 @@ export function HatArt({ id, color }: { id: string; color: number }) {
       }}
     />
   );
+}
+
+/**
+ * A hat, face or back item on your own skin (rendered once, then kept), like the game's Locker cards. Shows the
+ * ready-made picture until yours is done, or when there's no skin.
+ */
+export function WornArt({ kind, id, color, skin, slim, fallback }: { kind: ShotKind; id: string; color: number; skin: string; slim: boolean; fallback: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    setUrl(null);
+    if (skin) itemShot(kind, id, color, skin, slim).then((u) => !gone && setUrl(u)).catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [kind, id, color, skin, slim]);
+  return <img className="voxel-art" src={url ?? fallback} alt="" />;
 }
