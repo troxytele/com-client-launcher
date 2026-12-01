@@ -9,8 +9,9 @@ pub const MC_VERSION: &str = "1.21.11";
 pub const LEGACY_VERSIONS: &[&str] = &["1.8.9"];
 
 /// Other modern versions a profile can use. They run on Fabric like the main version; Com Client for them comes
-/// from a release asset with the version in its name (com-client-1.21.4-0.1.0.jar).
-pub const OTHER_VERSIONS: &[&str] = &["1.21.4"];
+/// from a release asset with the version in its name (com-client-1.21.4-0.1.0.jar, com-client-26.3-0.1.0.jar).
+/// Java comes from Mojang's version file (26.x needs Java 25, the launcher downloads it).
+pub const OTHER_VERSIONS: &[&str] = &["26.3", "1.21.4"];
 
 /// Every version a profile can pick.
 pub fn supported(mc: &str) -> bool {
@@ -20,6 +21,9 @@ pub fn supported(mc: &str) -> bool {
 /// Is this release file the Com Client jar for this Minecraft version? The main version's jar has no other
 /// version in its name; every other version's jar has its own (com-client-1.8.9.jar, com-client-1.21.4-0.1.0.jar).
 pub fn jar_for(name: &str, mc: &str) -> bool {
+    // com-client-26_3-0_1_0.jar is the same as com-client-26.3-0.1.0.jar
+    let dotted = name.replace('_', ".");
+    let name = dotted.as_str();
     if mc == MC_VERSION {
         !LEGACY_VERSIONS.iter().chain(OTHER_VERSIONS.iter()).any(|v| name.contains(v))
     } else {
@@ -78,6 +82,10 @@ mod version_tests {
     #[test]
     fn jars_go_to_their_version() {
         assert!(jar_for("com-client-0.1.0.jar", MC_VERSION));
+        assert!(jar_for("com-client-26.3-0.1.0.jar", "26.3"));
+        assert!(jar_for("com-client-26_3-0_1_0.jar", "26.3"));
+        assert!(!jar_for("com-client-26.3-0.1.0.jar", MC_VERSION));
+        assert!(!jar_for("com-client-26.3-0.1.0.jar", "1.21.4"));
         assert!(!jar_for("com-client-1.21.4-0.1.0.jar", MC_VERSION));
         assert!(!jar_for("com-client-1.8.9.jar", MC_VERSION));
         assert!(jar_for("com-client-1.21.4-0.1.0.jar", "1.21.4"));

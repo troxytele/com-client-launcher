@@ -13,8 +13,12 @@ import logoUrl from "../assets/logo.png";
 import { Modal, Spinner, Switch } from "../components/Ui";
 import { ImportBlock } from "./Settings";
 
-// Versions a profile can use. 1.21.11 and 1.21.4 run Com Client on Fabric; 1.8.9 runs Com Client on Legacy Fabric.
+// Versions a profile can use. 26.3, 1.21.11 and 1.21.4 run Com Client on Fabric; 1.8.9 runs Com Client on Legacy Fabric.
+// a profile without a version runs this one (the launcher's main version)
+const MAIN_VERSION = "1.21.11";
+
 const VERSIONS = [
+  { id: "26.3", ready: true, note: "Com Client · New", icon: "item:mace", blurb: "Com Client on the newest Minecraft (26.3). Java 25 is downloaded for you." },
   { id: "1.21.11", ready: true, note: "Com Client", icon: "item:mace", blurb: "The full client: modules, cosmetics, emotes, knives. Newest Minecraft with Fabric." },
   { id: "1.21.4", ready: true, note: "Com Client", icon: "item:netherite_sword", blurb: "The full client on 1.21.4, for servers and mods that stay on this version." },
   { id: "1.8.9", ready: true, note: "Legacy Fabric · PvP", icon: "item:diamond_sword", blurb: "Classic 1.8 PvP: old combat, no attack cooldown. Com Client on Legacy Fabric." },
@@ -327,7 +331,7 @@ export default function Profiles({
                   <Icon name="edit" size={15} />
                 </label>
                 <div className="row-gap">
-                  <select value={p.version || VERSIONS[0].id} onChange={(e) => setP({ ...p, version: e.target.value })}>
+                  <select value={p.version || MAIN_VERSION} onChange={(e) => setP({ ...p, version: e.target.value })}>
                     {VERSIONS.map((v) => (
                       <option key={v.id} value={v.id} disabled={!v.ready}>
                         Minecraft {v.id} · {v.note}
@@ -364,14 +368,14 @@ export default function Profiles({
             <div className="pversion">
               <Icon name="cube" size={15} />
               <span>
-                <b>Minecraft {p.version || VERSIONS[0].id}</b>
-                {(p.version || VERSIONS[0].id) === "1.8.9"
+                <b>Minecraft {p.version || MAIN_VERSION}</b>
+                {(p.version || MAIN_VERSION) === "1.8.9"
                   ? " · Legacy Fabric. Only mods made for 1.8.9 show up in this profile's mod search."
                   : " · Fabric with Com Client. Only mods made for this version show up in this profile's mod search."}
               </span>
               {onMods && (
                 <button className="btn small" disabled={inGame || starting} title={inGame ? "Close this profile's game first" : undefined} onClick={() => onMods(p.id)}>
-                  <Icon name="search" size={13} /> Mods for {p.version || VERSIONS[0].id}
+                  <Icon name="search" size={13} /> Mods for {p.version || MAIN_VERSION}
                 </button>
               )}
             </div>
