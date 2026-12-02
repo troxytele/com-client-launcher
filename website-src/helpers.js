@@ -597,10 +597,10 @@ export function makeShield(id) {
     })
     .catch(() => {});
   // the two poses: down at the side (front facing out), and up in front of the body (front facing forward)
-  // x: outside the arm (its outer side reaches x ≈ 9.3 with the idle sway), so the hand never shows through
-  const DOWN = { x: 9.9, y: -11, z: 1.5, ry: Math.PI / 2, arm: 0 };
+  // x: right against the outside of the arm (its outer side is at x ≈ 8.25); tick() moves it out with the arm's idle sway
+  const DOWN = { x: 8.75, y: -11, z: 1.5, ry: Math.PI / 2, arm: 0 };
   // z: in front of the raised hand (its tip reaches z ≈ 9.6), so the hand is behind the shield like in game
-  const UP = { x: 3, y: -5.5, z: 10.6, ry: -0.2, arm: -0.95 };
+  const UP = { x: 3, y: -5.5, z: 10.1, ry: -0.2, arm: -0.95 };
   const ease = (t) => t * t * (3 - 2 * t);
   let shown = 0;
   g.userData.tick = (now, arm) => {
@@ -608,7 +608,10 @@ export function makeShield(id) {
     const c = now % 5000;
     const k = c < 3150 ? 0 : c < 3400 ? ease((c - 3150) / 250) : c < 4750 ? 1 : ease(1 - (c - 4750) / 250);
     const mix = (a, b) => a + (b - a) * k;
-    g.position.set(mix(DOWN.x, UP.x), mix(DOWN.y, UP.y), mix(DOWN.z, UP.z));
+    // follow the arm's sideways sway (skinview3d's idle animation tilts it out a little), so it never pokes through
+    // slim (3 px) arms end 1 px further in
+    const sway = arm ? (Math.sin(arm.rotation.z) * 10.5 - (arm.parent?.modelType === "slim" ? 1 : 0)) * (1 - k) : 0;
+    g.position.set(mix(DOWN.x, UP.x) + sway, mix(DOWN.y, UP.y), mix(DOWN.z, UP.z));
     g.rotation.y = mix(DOWN.ry, UP.ry);
     if (arm) arm.rotation.x = mix(DOWN.arm, UP.arm);
     if (frames.length < 2) return;
