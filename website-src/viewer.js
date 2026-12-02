@@ -36,6 +36,10 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   const letGo = () => { v.isUserRotating = false; };
   window.addEventListener("pointerup", letGo);
   window.addEventListener("blur", letGo);
+  // once you turn the player yourself it stays where you left it: no more idle spin and no drifting on
+  v.controls.enableDamping = false;
+  const grab = () => { v.autoRotate = false; };
+  canvas.addEventListener("pointerdown", grab);
 
   let look = { cape: "none", wings: "none", halo: "none", haloColor: 0, hat: "none", hatColor: 0, aura: "none", auraColor: 0 };
   const extras = {};
@@ -207,6 +211,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       window.removeEventListener("pointerup", letGo);
       if (extras.shield) extras.shield.userData.dispose();
       window.removeEventListener("blur", letGo);
+      canvas.removeEventListener("pointerdown", grab);
       cancelAnimationFrame(frame);
       if (stopCape) stopCape();
       if (wings) wings.dispose();

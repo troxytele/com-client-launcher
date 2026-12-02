@@ -40,6 +40,11 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     const letGo = () => { (v as unknown as { isUserRotating: boolean }).isUserRotating = false; };
     window.addEventListener("pointerup", letGo);
     window.addEventListener("blur", letGo);
+    // once you turn the player yourself it stays where you left it: no more idle spin and no drifting on
+    v.controls.enableDamping = false;
+    const el = canvas.current;
+    const grab = () => { v.autoRotate = false; };
+    el.addEventListener("pointerdown", grab);
     const ro = new ResizeObserver(() => box_.current && v.setSize(box_.current.clientWidth, box_.current.clientHeight));
     ro.observe(box_.current);
 
@@ -101,6 +106,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       cancelAnimationFrame(frame);
       window.removeEventListener("pointerup", letGo);
       window.removeEventListener("blur", letGo);
+      el.removeEventListener("pointerdown", grab);
       ro.disconnect();
       v.dispose();
       viewer.current = null;
