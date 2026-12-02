@@ -23,8 +23,8 @@ const TABS: { id: Tab; label: string; field: ShopKind }[] = [
   { id: "wings", label: "Wings", field: "wings" },
   { id: "halos", label: "Halos", field: "halo" },
   { id: "hats", label: "Hats", field: "hat" },
-  { id: "faces", label: "Face", field: "face" },
-  { id: "backs", label: "Back", field: "back" },
+  { id: "faces", label: "Face items", field: "face" },
+  { id: "backs", label: "Back items", field: "back" },
   { id: "auras", label: "Auras", field: "aura" },
   { id: "trails", label: "Trails", field: "trail" },
   { id: "pets", label: "Pets", field: "pet" },
@@ -123,7 +123,8 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
         .catch(() => {});
     }
   }
-  const capeTex = look.cape !== "none" ? texture("cape", look.cape) : null;
+  // no Com Client cape: your own Minecraft cape shows, like in game
+  const capeTex = look.cape !== "none" ? texture("cape", look.cape) : skin?.cape || null;
   const wingTex = look.wings !== "none" ? texture("wings", look.wings) : null;
 
   const dirty = saved !== null && JSON.stringify(saved) !== JSON.stringify(look);
@@ -218,7 +219,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       case "shield":
         return <img className="voxel-art" src={`/cosmetics/shields/${id}.webp`} alt="" />; // animated, like in game
       case "nametag":
-        return <NameTag style={id} name={skin?.name || "Name"} className="nametag-art" still />;
+        return <NameTag style={id} name={skin?.name || "Name"} className="nametag-art" />;
       case "icon":
         return <img className="icon-art" src={`/cosmetics/icons/${id}.png`} alt="" />;
       case "face":

@@ -86,8 +86,13 @@ export default function NameTag({ style, name, className, still }: { style: stri
   useEffect(() => {
     if (!s || still || !s.moving) return;
     let f = 0;
+    let last = 0;
     const loop = (t: number) => {
-      setNow(t);
+      // ~30 updates a second is smooth enough and keeps a Locker full of moving names light
+      if (t - last >= 33) {
+        last = t;
+        setNow(t);
+      }
       f = requestAnimationFrame(loop);
     };
     f = requestAnimationFrame(loop);

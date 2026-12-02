@@ -181,8 +181,10 @@ function EditSkin({ skin, onClose, onSaved }: { skin: Skin; onClose: () => void;
   // try the skin on with what you wear (cape, wings, hat, halo, pet...)
   const [look, setLook] = useState<Look | null>(null);
   const [withLook, setWithLook] = useState(true);
+  const [ownCape, setOwnCape] = useState<string | null>(null); // your Minecraft cape, shown when no Com Client cape is worn
   useEffect(() => {
     api.lookGet().then(setLook).catch(() => setLook(null));
+    api.skinCurrent().then((c) => setOwnCape(c.cape || null)).catch(() => {});
   }, []);
   async function save(apply: boolean) {
     setSaving(true);
@@ -203,7 +205,7 @@ function EditSkin({ skin, onClose, onSaved }: { skin: Skin; onClose: () => void;
             skin={skin.data}
             slim={variant === "slim"}
             look={look}
-            cape={look.cape !== "none" ? `/cosmetics/capes/${look.cape.slice(3)}.png` : null}
+            cape={look.cape !== "none" ? `/cosmetics/capes/${look.cape.slice(3)}.png` : ownCape}
             wings={look.wings !== "none" ? `/cosmetics/wings/${look.wings}.png` : null}
             zoom={0.8}
           />

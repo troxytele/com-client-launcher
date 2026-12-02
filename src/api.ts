@@ -188,7 +188,7 @@ export type ChatMessage = { id: string; from: string; text: string; at: number; 
 export type Chat = { uuid: string; name: string; username: string; friend: boolean; request: boolean; pending: boolean; declined: boolean; messages: ChatMessage[]; other_read: number };
 
 export type Skin = { id: string; name: string; variant: "classic" | "slim"; data: string; active: boolean };
-export type CurrentSkin = { data: string; variant: "classic" | "slim"; name: string };
+export type CurrentSkin = { data: string; variant: "classic" | "slim"; name: string; cape?: string }; // cape: the account's own Minecraft cape ("" = none)
 
 export const api = {
   info: () => invoke<Info>("get_info"),

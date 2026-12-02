@@ -163,7 +163,7 @@ export default function Home({ info, phase, progress, error, onPlay, onProfiles,
                     skin={skin.data}
                     slim={skin.variant === "slim"}
                     look={look}
-                    cape={capeTex}
+                    cape={capeTex ?? (look.cape === "none" ? skin.cape || null : null)}
                     wings={look.wings !== "none" ? `/cosmetics/wings/${look.wings}.png` : null}
                     zoom={0.62}
                     front

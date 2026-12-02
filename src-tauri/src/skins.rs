@@ -235,6 +235,9 @@ pub struct Current {
     pub data: String,
     pub variant: String,
     pub name: String,
+    /// the account's own Minecraft cape (Migrator, Minecon ...) as a data URL, "" when it has none: the 3D previews
+    /// show it when no Com Client cape is worn, like the game does
+    pub cape: String,
 }
 
 pub async fn current(paths: &Paths) -> Result<Current> {
@@ -243,19 +246,84 @@ pub async fn current(paths: &Paths) -> Result<Current> {
         // not signed in: show Steve
         return Ok(steve(paths, String::new()).await);
     };
+    // What the account wears right now, asked from Mojang every time: a skin or cape changed on minecraft.net or
+    // in another launcher shows up here too (the skin saved at sign-in, or the last one applied from here, can be
+    // old). Only when Mojang can't be reached do we fall back to those.
+    let cape_file = dir(paths).join(format!("cape-{}.png", acc.uuid.replace('-', "")));
+    if let Ok(Ok(live)) = tokio::time::timeout(std::time::Duration::from_secs(8), live_textures(&acc.uuid)).await {
+        let cape = match &live.cape_url {
+            Some(u) => match download(u).await {
+                Ok(png) => {
+                    let _ = std::fs::create_dir_all(dir(paths));
+                    let _ = std::fs::write(&cape_file, &png);
+                    data_url(&png)
+                }
+                Err(_) => cached_cape(&cape_file),
+            },
+            None => {
+                let _ = std::fs::remove_file(&cape_file);
+                String::new()
+            }
+        };
+        if let Some(u) = &live.skin_url {
+            if let Ok(png) = download(u).await {
+                return Ok(Current { data: data_url(&png), variant: live.variant, name: acc.name, cape });
+            }
+        } else {
+            // no skin set on the account: Minecraft shows Steve
+            let mut c = steve(paths, acc.name).await;
+            c.cape = cape;
+            return Ok(c);
+        }
+    }
+    // offline / Mojang slow: the skin we applied from here, else the one from sign-in
+    let cape = cached_cape(&cape_file);
     let lib = load(paths);
-    // the skin we applied (instant, no download), else the account's skin from Mojang
     if let Some(id) = lib.applied.get(&acc.uuid) {
         if let (Some(s), Ok(png)) = (lib.skins.iter().find(|s| &s.id == id), std::fs::read(dir(paths).join(format!("{id}.png")))) {
-            return Ok(Current { data: data_url(&png), variant: s.variant.clone(), name: acc.name });
+            return Ok(Current { data: data_url(&png), variant: s.variant.clone(), name: acc.name, cape });
         }
     }
     if acc.skin_url.is_empty() {
-        return Ok(steve(paths, acc.name).await);
+        let mut c = steve(paths, acc.name).await;
+        c.cape = cape;
+        return Ok(c);
     }
     let png = download(&acc.skin_url).await?;
     let variant = current_variant(&acc.mc_token).await.unwrap_or_else(|_| "classic".into());
-    Ok(Current { data: data_url(&png), variant, name: acc.name })
+    Ok(Current { data: data_url(&png), variant, name: acc.name, cape })
+}
+
+fn cached_cape(file: &std::path::Path) -> String {
+    std::fs::read(file).ok().filter(|p| !p.is_empty()).map(|p| data_url(&p)).unwrap_or_default()
+}
+
+struct Live {
+    skin_url: Option<String>,
+    variant: String,
+    cape_url: Option<String>,
+}
+
+/// The account's skin, arm model and cape as Mojang has them now (public profile, no sign-in token needed).
+async fn live_textures(uuid: &str) -> Result<Live> {
+    let id = uuid.replace('-', "");
+    let r = client().get(format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}?unsigned=true")).send().await?;
+    if !r.status().is_success() {
+        bail!("Mojang answered {}", r.status());
+    }
+    let prof: Value = r.json().await?;
+    let encoded = prof["properties"]
+        .as_array()
+        .and_then(|a| a.iter().find(|x| x["name"] == "textures"))
+        .and_then(|x| x["value"].as_str())
+        .ok_or_else(|| anyhow!("no textures"))?;
+    let tex: Value = serde_json::from_slice(&base64::engine::general_purpose::STANDARD.decode(encoded)?)?;
+    let skin = &tex["textures"]["SKIN"];
+    Ok(Live {
+        skin_url: skin["url"].as_str().map(String::from),
+        variant: if skin["metadata"]["model"] == "slim" { "slim" } else { "classic" }.into(),
+        cape_url: tex["textures"]["CAPE"]["url"].as_str().map(String::from),
+    })
 }
 
 /// Minecraft's default skin, Steve, from Mojang (downloaded once, then kept next to the skin library).
@@ -274,7 +342,7 @@ async fn steve(paths: &Paths, name: String) -> Current {
             Err(_) => None, // offline: the 3D model shows no skin rather than failing
         },
     };
-    Current { data: png.map(|p| data_url(&p)).unwrap_or_default(), variant: "classic".into(), name }
+    Current { data: png.map(|p| data_url(&p)).unwrap_or_default(), variant: "classic".into(), name, cape: String::new() }
 }
 
 async fn current_variant(token: &str) -> Result<String> {
