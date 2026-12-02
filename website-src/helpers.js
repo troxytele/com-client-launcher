@@ -597,7 +597,8 @@ export function makeShield(id) {
     })
     .catch(() => {});
   // the two poses: down at the side (front facing out), and up in front of the body (front facing forward)
-  const DOWN = { x: 8.4, y: -11, z: 1.5, ry: Math.PI / 2, arm: 0 };
+  // x: outside the arm (its outer side reaches x ≈ 9.3 with the idle sway), so the hand never shows through
+  const DOWN = { x: 9.9, y: -11, z: 1.5, ry: Math.PI / 2, arm: 0 };
   // z: in front of the raised hand (its tip reaches z ≈ 9.6), so the hand is behind the shield like in game
   const UP = { x: 3, y: -5.5, z: 10.6, ry: -0.2, arm: -0.95 };
   const ease = (t) => t * t * (3 - 2 * t);
