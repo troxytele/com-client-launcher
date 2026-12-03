@@ -25,7 +25,7 @@
     if (days < 1) return "Today";
     if (days < 2) return "Yesterday";
     if (days < 31) return days + " days ago";
-    return new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    return new Date(t * 1000).toLocaleDateString(document.documentElement.lang, { month: "short", day: "numeric", year: "numeric" });
   }
   const tierText = (r) => (r.tier ? (r.tier_high ? "HT" : "LT") + r.tier : "");
   const filtered = () => !!(fq.value.trim() || frole.value || ftier.value !== "0");

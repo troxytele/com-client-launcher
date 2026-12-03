@@ -58,7 +58,7 @@
   }
 
   function picker() {
-    const nav = document.querySelector("header.nav");
+    const nav = document.querySelector("header.nav, header.top");
     if (!nav || nav.querySelector(".lang-pick")) return;
     const sel = document.createElement("select");
     sel.className = "lang-pick";
@@ -101,7 +101,7 @@
   root.style.visibility = "hidden";
   const show = () => (root.style.visibility = "");
   const failsafe = setTimeout(show, 1500);
-  fetch("/assets/i18n/" + lang + ".json?v=7f06ab25")
+  fetch("/assets/i18n/" + lang + ".json?v=18b8e9b7")
     .then((r) => r.json())
     .then((d) => {
       dict = d.exact;

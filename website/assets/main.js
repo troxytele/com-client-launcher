@@ -174,7 +174,7 @@
         head.append(el("h3", null, rel.name || rel.tag_name));
         if (i === 0) head.append(el("span", "tag", "LATEST"));
         if (rel.prerelease) head.append(el("span", "tag", "PREVIEW"));
-        const t = el("time", null, new Date(rel.published_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }));
+        const t = el("time", null, new Date(rel.published_at).toLocaleDateString(document.documentElement.lang, { year: "numeric", month: "long", day: "numeric" }));
         t.dateTime = rel.published_at;
         head.append(t);
         card.append(head);

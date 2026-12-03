@@ -78,7 +78,11 @@
       if (p.username && !location.pathname.endsWith("/" + p.username)) history.replaceState(null, "", "/u/" + encodeURIComponent(p.username));
 
       // ---- banner (their page background), photo, names
-      if (p.bg) $("p-banner").style.backgroundImage = `url("${API}/page/${p.uuid}/background?v=${p.bg}")`;
+      if (p.bg) {
+        const bg = `url("${API}/page/${p.uuid}/background?v=${p.bg}")`;
+        $("p-banner").style.backgroundImage = bg;
+        $("profile").style.setProperty("--p-bg", bg);
+      }
       else $("p-banner").classList.add("plain");
       const av = $("p-avatar");
       if (p.avatar) {
@@ -124,7 +128,7 @@
       }
 
       // ---- numbers
-      const since = new Date(p.since * 1000).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+      const since = new Date(p.since * 1000).toLocaleDateString(document.documentElement.lang, { month: "short", year: "numeric" });
       $("p-stats").append(
         stat("played", hours(p.play_seconds)),
         stat("days played", p.days_played.toLocaleString()),
@@ -157,7 +161,7 @@
         const b = el("i");
         b.style.height = Math.max(4, (secs / max) * 100) + "%";
         if (!secs) b.className = "zero";
-        col.append(b, el("span", null, d.toLocaleDateString(undefined, { weekday: "short" })));
+        col.append(b, el("span", null, d.toLocaleDateString(document.documentElement.lang, { weekday: "short" })));
         bars.append(col);
       });
       wk.append(bars);

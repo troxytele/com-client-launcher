@@ -10,11 +10,14 @@
 
 /* ---------------------------------------------------------------- profile */
 .profile { padding: 34px 0 100px; position: relative; }
-.p-banner { height: 220px; border-radius: var(--r); border: 1px solid var(--line); background: center/cover no-repeat;
+/* their background again behind the whole page, soft and dim, so the glass cards pick up its colors */
+.profile::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--p-bg, none) center/cover no-repeat;
+  filter: blur(38px) saturate(1.25); opacity: .32; transform: scale(1.08); }
+.p-banner { height: 320px; border-radius: var(--r); border: 1px solid var(--line); background: center/cover no-repeat;
   background-color: #0b0b12; position: relative; overflow: hidden; }
-.p-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(5,5,7,.85)); }
+.p-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(5,5,7,.55)); }
 .p-banner.plain { background-image: radial-gradient(60% 120% at 20% 0%, rgba(185,166,255,.35), transparent 60%), radial-gradient(50% 120% at 90% 100%, rgba(120,170,255,.2), transparent 60%); }
-.p-grid { display: grid; grid-template-columns: 360px 1fr; gap: 22px; margin-top: -120px; position: relative; z-index: 1; padding: 0 20px; }
+.p-grid { display: grid; grid-template-columns: 360px 1fr; gap: 22px; margin-top: -90px; position: relative; z-index: 1; padding: 0 20px; }
 .p-stage { height: 520px; position: sticky; top: 90px; overflow: hidden;
   background: radial-gradient(70% 55% at 50% 40%, rgba(185,166,255,.18), transparent 70%), var(--glass); }
 .p-stage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
@@ -377,3 +380,67 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 .help { grid-template-columns: minmax(0, 1fr); }
 .help code { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .help article { padding: 22px 20px; } }
+
+/* ---------------------------------------------------------------- download page (same look as the profile page) */
+.dlp { padding: 34px 0 100px; position: relative; }
+.dlp-banner { height: 300px; border-radius: var(--r); border: 1px solid var(--line); position: relative; overflow: hidden;
+  background: url("/assets/shots/bg-meadow.webp") center 40%/cover no-repeat, #0b0b12; }
+.dlp-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(5,5,7,.7)); }
+.dlp-grid { display: grid; grid-template-columns: 340px 1fr; gap: 22px; margin-top: -110px; position: relative; z-index: 1; padding: 0 20px; }
+.dlp-card { position: sticky; top: 90px; align-self: start; padding: 28px 26px; display: flex; flex-direction: column; gap: 4px;
+  background: radial-gradient(80% 50% at 50% 0%, rgba(185,166,255,.16), transparent 70%), rgba(12,12,18,.72); }
+.dlp-logo { width: 72px; height: 72px; border-radius: 20px; margin-bottom: 10px; filter: drop-shadow(0 0 22px rgba(255,255,255,.3)); }
+.dlp-card h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; margin: 0; }
+.dlp-card > .muted { font-size: 14px; }
+.dlp-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
+.dlp-meta span { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--glass2); border: 1px solid var(--line); color: #d8d7e2; }
+.dlp-meta span:empty { display: none; }
+.dlp-card .btn { width: 100%; justify-content: center; }
+.dlp-card .fine { margin-top: 10px; text-align: center; }
+.dlp-points { list-style: none; display: grid; gap: 9px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.dlp-points li { display: flex; gap: 10px; font-size: 14px; color: #cfcfd8; }
+.dlp-points li::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 5px; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+.dlp-info { display: grid; gap: 14px; align-content: start; min-width: 0; padding-top: 130px; }
+.dlp-head { padding: 22px 24px; }
+.dlp-head h2 { font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 8px; }
+.dlp-head p { color: #c4c3ce; font-size: 15px; }
+.dlp-vers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dlp-ver { padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 9px; }
+.dlp-ver i { grid-row: span 2; width: 9px; height: 9px; border-radius: 50%; background: #b9a6ff; box-shadow: 0 0 10px #b9a6ff; }
+.dlp-ver.v26 i { background: #7dffb0; box-shadow: 0 0 10px #7dffb0; }
+.dlp-ver.v4 i { background: #7ad7ff; box-shadow: 0 0 10px #7ad7ff; }
+.dlp-ver.pvp i { background: #ff7ab8; box-shadow: 0 0 10px #ff7ab8; }
+.dlp-ver b { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
+.dlp-ver span { color: var(--muted); font-size: 12px; }
+.dlp-box { padding: 20px 22px; }
+.dlp-box h3 { font-size: 18px; margin: 0 0 4px; letter-spacing: -.01em; }
+.dlp-box > .fine { margin-top: 14px; }
+.dlp-steps { list-style: none; counter-reset: step; display: grid; gap: 10px; margin-top: 14px; }
+.dlp-steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 2px 14px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.dlp-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: #000; font-weight: 700; }
+.dlp-steps li > b { font-size: 15px; }
+.dlp-steps li > span { color: #aeadba; font-size: 14px; }
+.dlp-steps li > span b { color: var(--text); }
+.dlp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dlp-spec { margin-top: 10px; }
+.dlp-spec div { display: grid; grid-template-columns: 118px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.dlp-spec div:first-child { border-top: 0; }
+.dlp-spec dt { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.dlp-spec dd { font-size: 14px; }
+.dlp-list { list-style: none; display: grid; gap: 8px; margin-top: 12px; }
+.dlp-list li { font-size: 14px; color: #d4d3dd; padding-left: 16px; position: relative; }
+.dlp-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dlp-help { padding: 14px 20px; color: var(--muted); font-size: 14px; }
+.dlp-help a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1020px) {
+  .dlp-grid { grid-template-columns: 1fr; margin-top: -80px; padding: 0 10px; }
+  .dlp-card { position: relative; top: 0; }
+  .dlp-info { padding-top: 0; }
+  .dlp-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .dlp-banner { height: 200px; }
+  .dlp-vers { grid-template-columns: 1fr 1fr; }
+}
