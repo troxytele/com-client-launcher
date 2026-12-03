@@ -74,8 +74,8 @@ export default function Settings({ info, reload, running }: { info: Info; reload
         {look.theme === "custom" && (
           <div className="setting">
             <div>
-              <b>Your colour</b>
-              <span>Click the Custom square for the colour picker, or type a hex code.</span>
+              <b>Your color</b>
+              <span>Click the Custom square for the color picker, or type a hex code.</span>
             </div>
             <div className="row-gap hexrow">
               <span className="hexdot" style={{ background: look.custom }} />

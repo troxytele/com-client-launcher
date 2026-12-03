@@ -89,7 +89,7 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
     version: "0.6.13",
     items: [
       ["download", "Bring your old setup", "Profiles → Import → From another launcher: pick an instance from Modrinth App, NoRisk, Lunar, Feather, Prism, CurseForge, ATLauncher, GDLauncher or the Minecraft Launcher, choose what to bring (settings, servers, worlds, packs, shaders, mods) and it becomes a new profile."],
-      ["shirt", "Ears in real fur colours", "Cat and dog ears now come in white, cream, golden, ginger, brown, dark brown, grey and black, and the cat ears' pink inside faces the right way."],
+      ["shirt", "Ears in real fur colors", "Cat and dog ears now come in white, cream, golden, ginger, brown, dark brown, grey and black, and the cat ears' pink inside faces the right way."],
     ],
   },
   {
@@ -162,7 +162,7 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
   {
     version: "0.6.1",
     items: [
-      ["terminal", "Logs window", "A separate window with the game's log (colours, filters, search), its memory and CPU, and one-click upload to mclo.gs. Turn it on in Settings, or open it from the Logs page."],
+      ["terminal", "Logs window", "A separate window with the game's log (colors, filters, search), its memory and CPU, and one-click upload to mclo.gs. Turn it on in Settings, or open it from the Logs page."],
     ],
   },
   {
@@ -186,7 +186,7 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
       ["layers", "Profiles", "A new Profiles page: names, Minecraft block or item icons (or your own picture), duplicate, export and import."],
       ["globe", "Quick join", "Pin servers to a profile. They sit next to PLAY: one click starts the game and joins."],
       ["clock", "Play time", "Total hours, time per profile, your last sessions and the past two weeks."],
-      ["sparkle", "Custom colour", "Pick any accent colour you like in Settings → Appearance."],
+      ["sparkle", "Custom color", "Pick any accent color you like in Settings → Appearance."],
       ["min", "Tray", "While you play, the launcher waits in the system tray and comes back when you quit."],
       ["volume", "Sounds", "Soft click and hover sounds, the same as in game. Switch them off in Settings."],
     ],

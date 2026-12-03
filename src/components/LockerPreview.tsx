@@ -249,7 +249,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     };
   }, [look.pet, look.petLeft]);
 
-  // the pet's colour (own colours, a tint or a rainbow), the same as in game
+  // the pet's color (own colors, a tint or a rainbow), the same as in game
   useEffect(() => {
     pet.current?.setColor(look.petColor ?? -1);
   }, [look.petColor, look.pet]);

@@ -17,7 +17,7 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Locker hat colour -> horn colour: grey/white (the default) keeps the classic red. */
+/** Locker hat color -> horn color: grey/white (the default) keeps the classic red. */
 function hornColor(hat) {
   const r = hat >> 16 & 255, g = hat >> 8 & 255, b = hat & 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -224,7 +224,7 @@ function makeFire(flameTex, fireColor, coreColor, origin) {
         size[n] = p.size * scale * 16;
         stretch[n] = p.core ? 1.4 : 1.8;
         angle[n] = p.angle;
-        // the game's colours are sRGB; the shader writes them straight to the screen
+        // the game's colors are sRGB; the shader writes them straight to the screen
         tint[n * 4] = ((c >> 16) & 255) / 255;
         tint[n * 4 + 1] = ((c >> 8) & 255) / 255;
         tint[n * 4 + 2] = (c & 255) / 255;

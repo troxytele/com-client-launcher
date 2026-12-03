@@ -198,7 +198,7 @@ pub struct Look {
     pub pet_left: bool,
     pub nametag: String,
     pub icon: String,
-    /// a name over the pet, its colour (-1 own colours, -2 rainbow, else a tint) and "others see a plain name tag"
+    /// a name over the pet, its color (-1 own colors, -2 rainbow, else a tint) and "others see a plain name tag"
     pub pet_name: String,
     pub pet_color: i64,
     pub plain_tag: bool,
@@ -458,7 +458,7 @@ mod tests {
         assert_eq!(back.back, "katana");
         assert!(back.pet_left);
         assert_eq!(back.pet_name, "Bob");
-        assert_eq!(back.halo_color, 0x112233, "colours are stored without alpha");
+        assert_eq!(back.halo_color, 0x112233, "colors are stored without alpha");
         assert_eq!(back.aura_color, 0xFF6B4A);
         let raw: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(raw["menuBlur"], json!(true), "other settings of the game stay");

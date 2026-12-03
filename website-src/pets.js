@@ -234,7 +234,7 @@ export async function loadPet(id, base, left) {
   const base0 = flies ? [side * 12.5, 8 + 5.1, -1.9] : [side * 6.4, 8, 0];
   holder.position.set(...base0);
   const wings = Object.entries(parts).filter(([n]) => n.includes("wing"));
-  // the Locker's pet colour, like Pets.java: -1 own colours, -2 rainbow, else a tint mixed 30% with white so the
+  // the Locker's pet color, like Pets.java: -1 own colors, -2 rainbow, else a tint mixed 30% with white so the
   // shading stays (multiplied straight onto the texture, like the game)
   let tint = -1;
   const mats = [];

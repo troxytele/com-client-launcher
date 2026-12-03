@@ -62,7 +62,7 @@ const trailMix = (a, b, t) => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
-/** Trail colours (Auras.java trailColor), 0xRRGGBB. c = the aura colour (-1 rainbow). */
+/** Trail colors (Auras.java trailColor), 0xRRGGBB. c = the aura color (-1 rainbow). */
 function trailRgb(style, c, t, now) {
   switch (style) {
     case "trail_snow": return 0xeef6ff;
@@ -87,7 +87,7 @@ function trailRgb(style, c, t, now) {
   }
 }
 
-/** The colour of an aura point: snow is always snow-white, trails have their own, the rest use the chosen colour. */
+/** The color of an aura point: snow is always snow-white, trails have their own, the rest use the chosen color. */
 function auraColour(style, c, t, now) {
   if (style === "snow") return new THREE.Color(0xeef6ff);
   if (style && style.startsWith("trail_")) return new THREE.Color(trailRgb(style, c, t, now));
@@ -382,7 +382,7 @@ const mixRgb = (a, b, t) => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
-/** base, light, dark, pink. Ears in the default white are their natural colour; antlers are always antler brown. */
+/** base, light, dark, pink. Ears in the default white are their natural color; antlers are always antler brown. */
 function earPalette(ear, color) {
   const c = ear.fixed || (color & 0xffffff) === 0xededed ? ear.fallback : color & 0xffffff;
   return [c, mixRgb(c, 0xffffff, 0.28), mixRgb(c, 0x000000, 0.25), 0xf6a9bd];

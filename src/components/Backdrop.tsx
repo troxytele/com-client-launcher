@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getLook, onLook } from "../theme";
 
-// The window background: black, a fine dot grid that fades out to the edges, a slow light in the theme colour and
+// The window background: black, a fine dot grid that fades out to the edges, a slow light in the theme color and
 // (unless turned off in Settings) specks of dust drifting up.
 export default function Backdrop() {
   const [moving, setMoving] = useState(getLook().stars);

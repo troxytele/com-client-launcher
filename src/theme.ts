@@ -1,4 +1,4 @@
-// Launcher colours. Black is the default; the others only change the accent + a hint of tint in the background.
+// Launcher colors. Black is the default; the others only change the accent + a hint of tint in the background.
 export type Theme = {
   id: string;
   name: string;
@@ -20,7 +20,7 @@ export const THEMES: Theme[] = [
   { id: "sunset", name: "Sunset", bg: "#0b0603", bg2: "#170d06", surface: "rgba(30, 17, 9, 0.97)", accent: "#ffa24c", accent2: "#ff6a2b", hi: "#ffc387", onAccent: "#1a0b02" },
 ];
 
-// ---------------------------------------------------------------- custom colour
+// ---------------------------------------------------------------- custom color
 
 function parse(hex: string): [number, number, number] {
   const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16) || 0;
@@ -37,7 +37,7 @@ export function isHex(v: string) {
   return /^#[0-9a-fA-F]{6}$/.test(v);
 }
 
-/** A whole theme from one colour the player picked. */
+/** A whole theme from one color the player picked. */
 export function customTheme(color: string): Theme {
   const c = parse(isHex(color) ? color : "#ff5a6a");
   const black = [0, 0, 0];
