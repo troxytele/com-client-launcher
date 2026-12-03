@@ -858,7 +858,8 @@
 "Another program (or another Minecraft) is using the port. Close it and try again.": "Un autre programme (ou un autre Minecraft) utilise le port. Ferme-le et réessaie.",
 "Com Client staff": "Équipe Com Client",
 "Report sent": "Signalement envoyé",
-"Thanks, staff will look at it.": "Merci, l'équipe va regarder."
+"Thanks, staff will look at it.": "Merci, l'équipe va regarder.",
+"Copy link": "Copier le lien"
 },
 "templates": {
 "\"{0}\" is on your desktop now: double-click it to play": "« {0} » est maintenant sur ton bureau : double-clique pour jouer",
@@ -951,6 +952,11 @@
 "Link copied: {0}": "Lien copié : {0}",
 "Door {0}": "Porte {0}",
 "Send to {0} · {1}": "Envoyer à {0} · {1}",
-"The calendar opens on {0}. Every door is a surprise!": "Le calendrier ouvre le {0}. Chaque porte est une surprise !"
+"The calendar opens on {0}. Every door is a surprise!": "Le calendrier ouvre le {0}. Chaque porte est une surprise !",
+"Link copied to your clipboard: {0}": "Lien copié dans le presse-papiers : {0}",
+"Link created and copied to your clipboard: {0} (anyone can open it for 30 days)": "Lien créé et copié dans le presse-papiers : {0} (tout le monde peut l'ouvrir pendant 30 jours)",
+"Link created and copied to your clipboard: {0}": "Lien créé et copié dans le presse-papiers : {0}",
+"Link created, but it couldn't be copied: {0}": "Lien créé, mais impossible de le copier : {0}",
+"Couldn't copy the link: {0}": "Impossible de copier le lien : {0}"
 }
 }

@@ -858,7 +858,8 @@
 "Another program (or another Minecraft) is using the port. Close it and try again.": "Ein anderes Programm (oder ein anderes Minecraft) nutzt den Port. Schließe es und versuche es erneut.",
 "Com Client staff": "Com-Client-Team",
 "Report sent": "Meldung gesendet",
-"Thanks, staff will look at it.": "Danke, das Team schaut es sich an."
+"Thanks, staff will look at it.": "Danke, das Team schaut es sich an.",
+"Copy link": "Link kopieren"
 },
 "templates": {
 "\"{0}\" is on your desktop now: double-click it to play": "„{0}“ ist jetzt auf deinem Desktop: Doppelklick zum Spielen",
@@ -951,6 +952,11 @@
 "Link copied: {0}": "Link kopiert: {0}",
 "Door {0}": "Türchen {0}",
 "Send to {0} · {1}": "An {0} senden · {1}",
-"The calendar opens on {0}. Every door is a surprise!": "Der Kalender öffnet am {0}. Jedes Türchen ist eine Überraschung!"
+"The calendar opens on {0}. Every door is a surprise!": "Der Kalender öffnet am {0}. Jedes Türchen ist eine Überraschung!",
+"Link copied to your clipboard: {0}": "Link in die Zwischenablage kopiert: {0}",
+"Link created and copied to your clipboard: {0} (anyone can open it for 30 days)": "Link erstellt und in die Zwischenablage kopiert: {0} (jeder kann ihn 30 Tage lang öffnen)",
+"Link created and copied to your clipboard: {0}": "Link erstellt und in die Zwischenablage kopiert: {0}",
+"Link created, but it couldn't be copied: {0}": "Link erstellt, aber er konnte nicht kopiert werden: {0}",
+"Couldn't copy the link: {0}": "Link konnte nicht kopiert werden: {0}"
 }
 }

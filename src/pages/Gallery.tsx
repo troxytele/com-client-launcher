@@ -3,6 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { ago, api, Clip, fmtBytes, msg, Profile, Replay, Shot } from "../api";
 import ClipPlayer, { fmtClip } from "../components/ClipPlayer";
 import { toast } from "../stores";
+import { copyText, knownLink, rememberLink } from "../shotLinks";
 import Icon from "../components/Icon";
 import { Empty, Modal, Spinner } from "../components/Ui";
 import ShotEditor from "../components/ShotEditor";
@@ -94,13 +95,27 @@ function Shots({ profiles }: { profiles: Profile[] }) {
     }
   }
   const [linking, setLinking] = useState<string | null>(null);
+  const [, setLinks] = useState(0); // re-render once a screenshot got its link
   async function link(s: Shot) {
     if (linking) return;
+    const had = knownLink(s);
+    if (had) {
+      const ok = await copyText(had);
+      toast(ok ? "Link copied to your clipboard: " + had.replace("https://", "") : "Couldn't copy the link: " + had.replace("https://", ""), ok ? "ok" : "error");
+      return;
+    }
     setLinking(s.path);
     try {
       const url = await api.shotLink(s.path);
-      await navigator.clipboard.writeText(url).catch(() => {});
-      toast("Link copied: " + url.replace("https://", "") + " (anyone can open it for 30 days)", "ok");
+      rememberLink(s.path, s.modified, url);
+      setLinks((n) => n + 1);
+      const ok = await copyText(url);
+      toast(
+        ok
+          ? "Link created and copied to your clipboard: " + url.replace("https://", "") + " (anyone can open it for 30 days)"
+          : "Link created, but it couldn't be copied: " + url.replace("https://", ""),
+        ok ? "ok" : "error",
+      );
     } catch (e) {
       toast(msg(e), "error");
     } finally {
@@ -172,7 +187,7 @@ function Shots({ profiles }: { profiles: Profile[] }) {
                 <button className="icon-btn" title="Copy picture" onClick={() => copy(s)}>
                   <Icon name="copy" size={15} />
                 </button>
-                <button className="icon-btn" title="Get a link (comclient.xyz)" disabled={linking === s.path} onClick={() => link(s)}>
+                <button className={"icon-btn" + (knownLink(s) ? " on" : "")} title={knownLink(s) ? "Copy link" : "Get a link (comclient.xyz)"} disabled={linking === s.path} onClick={() => link(s)}>
                   <Icon name="link" size={15} />
                 </button>
                 <button className="icon-btn" title="Share (copies the file, Ctrl+V in Discord)" onClick={() => share(s)}>
@@ -212,7 +227,7 @@ function Shots({ profiles }: { profiles: Profile[] }) {
               <Icon name="copy" size={14} /> Copy
             </button>
             <button className="btn small" disabled={linking === cur.path} onClick={() => link(cur)}>
-              <Icon name="link" size={14} /> {linking === cur.path ? "Uploading…" : "Get link"}
+              <Icon name="link" size={14} /> {linking === cur.path ? "Uploading…" : knownLink(cur) ? "Copy link" : "Get link"}
             </button>
             <button className="btn small" onClick={() => share(cur)}>
               <Icon name="share" size={14} /> Share

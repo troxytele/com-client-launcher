@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, msg, Shot } from "../api";
+import { copyText, knownLink, rememberLink } from "../shotLinks";
 import { toast } from "../stores";
 import { shotUrl } from "../pages/Gallery";
 import Icon from "./Icon";
@@ -336,11 +337,19 @@ export default function ShotEditor({ shot, onClose, onSaved }: { shot: Shot; onC
           {busy === "copy" ? <Spinner size={12} /> : <Icon name="copy" size={14} />} Copy
         </button>
         <button className="btn small" disabled={!img || !!busy} onClick={() => act("link", async () => {
-          const url = await api.shotLink(changed ? await save() : shot.path);
-          await navigator.clipboard.writeText(url).catch(() => {});
-          toast("Link copied: " + url.replace("https://", ""), "ok");
+          const had = changed ? null : knownLink(shot);
+          let url = had;
+          if (!url) {
+            const path = changed ? await save() : shot.path;
+            url = await api.shotLink(path);
+            rememberLink(path, changed ? 0 : shot.modified, url);
+          }
+          const ok = await copyText(url);
+          const short = url.replace("https://", "");
+          if (!ok) toast((had ? "Couldn't copy the link: " : "Link created, but it couldn't be copied: ") + short, "error");
+          else toast((had ? "Link copied to your clipboard: " : "Link created and copied to your clipboard: ") + short, "ok");
         })}>
-          {busy === "link" ? <Spinner size={12} /> : <Icon name="link" size={14} />} Get link
+          {busy === "link" ? <Spinner size={12} /> : <Icon name="link" size={14} />} {!changed && knownLink(shot) ? "Copy link" : "Get link"}
         </button>
         <button className="btn small primary" disabled={!img || !!busy} onClick={() => act("share", async () => {
           await api.shotShare(changed ? await save() : shot.path);
