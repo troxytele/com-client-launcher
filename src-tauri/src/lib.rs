@@ -1118,13 +1118,20 @@ async fn shot_save_edit(state: State<'_, AppState>, path: String, png: String) -
 /// Uploads a screenshot to the Com Client server: returns its comclient.xyz/s/<id> link.
 #[tauri::command]
 async fn shot_link(state: State<'_, AppState>, path: String) -> Res<String> {
+    // made before (here or in game) and still working: the same link again, no second upload
+    if let Some(url) = gallery::cached_link(&path) {
+        return Ok(url);
+    }
     let paths = state.paths.clone();
-    let jpg = tokio::task::spawn_blocking(move || gallery::link_jpeg(&paths, &path)).await.map_err(|e| e.to_string())?.map_err(err)?;
+    let file = path.clone();
+    let jpg = tokio::task::spawn_blocking(move || gallery::link_jpeg(&paths, &file)).await.map_err(|e| e.to_string())?.map_err(err)?;
     use base64::Engine;
     let body = serde_json::json!({ "data": base64::engine::general_purpose::STANDARD.encode(jpg) });
     let acc = store::fresh_account(&state.paths).await.map_err(err)?;
     let r = social::request(&acc, "POST", "/shots", Some(body)).await.map_err(err)?;
-    r["url"].as_str().map(String::from).ok_or_else(|| "The server sent no link".to_string())
+    let url = r["url"].as_str().map(String::from).ok_or_else(|| "The server sent no link".to_string())?;
+    gallery::remember_link(&state.paths, &path, &url);
+    Ok(url)
 }
 
 // ------------------------------------------------------------------ friends + chat (Com Client server)

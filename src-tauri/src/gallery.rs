@@ -20,6 +20,62 @@ pub struct Shot {
     pub profile_name: String,
     pub modified: i64,
     pub size: u64,
+    /// The comclient.xyz link this screenshot already has (made here or in game), while it still works.
+    pub link: Option<String>,
+}
+
+// ------------------------------------------------------------------ links made earlier
+// Every screenshots folder keeps the links of its pictures in .comclient-links.json, written by the launcher and by
+// the game (the same file and format), so a picture that already has a link gets "Copy link" in both:
+// { "<file name>": { "url": "https://comclient.xyz/s/...", "at": <unix ms>, "size": <bytes> } }
+// A link is used while it is younger than 29 days (the server keeps it 30) and the file still has the same size.
+
+const LINKS_FILE: &str = ".comclient-links.json";
+const LINK_TTL_MS: i64 = 29 * 86_400_000;
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+fn read_links(dir: &Path) -> serde_json::Map<String, serde_json::Value> {
+    std::fs::read_to_string(dir.join(LINKS_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn link_in(links: &serde_json::Map<String, serde_json::Value>, name: &str, size: u64) -> Option<String> {
+    let e = links.get(name)?;
+    let at = e["at"].as_i64()?;
+    if now_ms() - at > LINK_TTL_MS || e["size"].as_u64() != Some(size) {
+        return None;
+    }
+    e["url"].as_str().filter(|u| u.starts_with("https://")).map(String::from)
+}
+
+/// The link a screenshot already has, if it still works.
+pub fn cached_link(path: &str) -> Option<String> {
+    let p = Path::new(path);
+    let size = std::fs::metadata(p).ok()?.len();
+    link_in(&read_links(p.parent()?), &p.file_name()?.to_string_lossy(), size)
+}
+
+/// Writes down a new link next to the picture (old ones are dropped).
+pub fn remember_link(paths: &Paths, path: &str, url: &str) {
+    let p = Path::new(path);
+    if !allowed(paths, p) {
+        return;
+    }
+    let (Some(dir), Some(name), Ok(meta)) = (p.parent(), p.file_name(), std::fs::metadata(p)) else { return };
+    let mut links = read_links(dir);
+    let now = now_ms();
+    links.retain(|_, e| e["at"].as_i64().is_some_and(|at| now - at <= LINK_TTL_MS));
+    links.insert(name.to_string_lossy().to_string(), serde_json::json!({ "url": url, "at": now, "size": meta.len() }));
+    let tmp = dir.join(format!("{LINKS_FILE}.tmp"));
+    if std::fs::write(&tmp, serde_json::Value::Object(links).to_string()).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join(LINKS_FILE));
+    }
 }
 
 /// A clip (the Clips module's .avi) with how long it really is: a clip saved soon after you joined is shorter than the
@@ -94,6 +150,7 @@ pub fn screenshots(paths: &Paths) -> Vec<Shot> {
     let mut out = Vec::new();
     for (id, name, dir) in folders(paths, "screenshots") {
         let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        let links = read_links(&dir);
         for e in rd.flatten() {
             let path = e.path();
             if !matches!(ext(&path).as_str(), "png" | "jpg" | "jpeg") {
@@ -103,9 +160,11 @@ pub fn screenshots(paths: &Paths) -> Vec<Shot> {
             if !meta.is_file() {
                 continue;
             }
+            let file = e.file_name().to_string_lossy().to_string();
             out.push(Shot {
                 path: native(&path),
-                name: e.file_name().to_string_lossy().to_string(),
+                link: link_in(&links, &file, meta.len()),
+                name: file,
                 profile: id.clone(),
                 profile_name: name.clone(),
                 modified: modified(&meta),
@@ -173,6 +232,7 @@ pub fn clips(paths: &Paths) -> Vec<Clip> {
                     profile_name: name.clone(),
                     modified: modified(&meta),
                     size: meta.len(),
+                    link: None,
                 },
                 duration_ms: frames as u64 * us as u64 / 1000,
                 frames,

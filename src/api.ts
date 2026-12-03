@@ -110,7 +110,8 @@ export type Hit = { id: string; slug: string; title: string; description: string
 export type SearchResult = { hits: Hit[]; total: number };
 export type Update = { file: string; version: string; url: string; filename: string; sha1: string; size: number };
 
-export type Shot = { path: string; name: string; profile: string; profile_name: string; modified: number; size: number };
+/** link: the comclient.xyz link it already has (made in the launcher or in game), while it still works */
+export type Shot = { path: string; name: string; profile: string; profile_name: string; modified: number; size: number; link?: string | null };
 export type Clip = Shot & { duration_ms: number; frames: number; fps: number; width: number; height: number };
 export type Replay = Shot & { duration_ms: number; server: string; mc_version: string };
 

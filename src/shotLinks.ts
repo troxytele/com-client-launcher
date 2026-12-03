@@ -1,5 +1,7 @@
 // Remembers the comclient.xyz/s/... link each screenshot got, so the button turns into "Copy link" instead of
 // uploading the same picture again. Links live 30 days on the server; we forget them a little before that.
+// The launcher also writes each link into the screenshots folder (.comclient-links.json, shared with the game), and
+// the gallery list brings those back as shot.link; this local list only covers the time until the list reloads.
 import type { Shot } from "./api";
 
 const KEY = "cc-shot-links";
@@ -16,7 +18,8 @@ function all(): Record<string, Entry> {
 }
 
 /** The link this screenshot already has, if it is still valid and the file hasn't changed since. */
-export function knownLink(s: Pick<Shot, "path" | "modified">): string | null {
+export function knownLink(s: Pick<Shot, "path" | "modified" | "link">): string | null {
+  if (s.link) return s.link;
   const e = all()[s.path];
   if (!e || Date.now() - e.at > TTL) return null;
   return e.mod === 0 || e.mod === s.modified ? e.url : null;
