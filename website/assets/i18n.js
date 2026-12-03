@@ -101,7 +101,7 @@
   root.style.visibility = "hidden";
   const show = () => (root.style.visibility = "");
   const failsafe = setTimeout(show, 1500);
-  fetch("/assets/i18n/" + lang + ".json?v=18b8e9b7")
+  fetch("/assets/i18n/" + lang + ".json?v=58a966cc")
     .then((r) => r.json())
     .then((d) => {
       dict = d.exact;
