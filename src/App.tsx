@@ -344,7 +344,7 @@ export default function App() {
       )}
 
       {crash && (
-        <Modal title="Minecraft crashed" onClose={() => setCrash(null)} width={560}>
+        <Modal title="Minecraft crashed" onClose={() => setCrash(null)} width={720}>
           <CrashReason exit={crash} log={getLog()} />
           <div className="block-foot">
             <button
