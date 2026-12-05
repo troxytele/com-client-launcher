@@ -173,9 +173,9 @@
     const wood = 0x8b5a33, dark = 0x6a4224, seat = 0x9c6a3e, cushion = 0x3a3a44, top = 16;
     const l = [[-6, top + 0.6, -6, 6, top + 1.8, 3.6, seat], [-5.4, top, -5.6, 5.4, top + 0.6, 2.2, cushion],
       [-5, 21.5, -5.4, 5, 22.3, -4.8, dark], [-5, 21.5, 2.6, 5, 22.3, 3.2, dark],
-      [-5.6, 1.5, 2.2, -4.2, top + 0.6, 3.6, wood], [4.2, 1.5, 2.2, 5.6, top + 0.6, 3.6, wood], [-5.8, 0.6, 2, 5.8, 2.4, 3.8, dark]];
+      [-5.6, 6.5, 2.2, -4.2, top + 0.6, 3.6, wood], [4.2, 6.5, 2.2, 5.6, top + 0.6, 3.6, wood], [-5.8, 5.6, 2, 5.8, 7.4, 3.8, dark]];
     for (const x of [-5.3, 3.9]) l.push([x, top + 1.8, -5.8, x + 1.4, 24, -4.4, wood], [x, top + 1.8, 2.2, x + 1.4, 24, 3.6, wood]);
-    for (const y of [5, 9, 13]) l.push([-4.2, y, 2.5, 4.2, y + 1.6, 3.3, wood]);
+    for (const y of [9.5, 13]) l.push([-4.2, y, 2.5, 4.2, y + 1.6, 3.3, wood]);
     return boxes(THREE, l);
   }
   function popcornProp(THREE) {
@@ -200,6 +200,8 @@
     let prop = null;
     let player = null;
     let baseY = 0;
+    let capeY = 0;
+    let capeRot = 0;
     const anim = {
       progress: 0,
       paused: false,
@@ -209,6 +211,10 @@
         if (!player) {
           player = pl;
           baseY = pl.skin.position.y;
+          if (pl.cape) {
+            capeY = pl.cape.position.y;
+            capeRot = pl.cape.rotation.x;
+          }
           const T = THREE || threeFrom(pl);
           try {
             if (T && id === "chair") pl.add((prop = chairProp(T)));
@@ -229,11 +235,20 @@
           skin[name].rotation.set(v[0] * b, -v[1] * b, -v[2] * b);
         }
         skin.position.y = baseY - drop * b;
+        if (pl.cape) {
+          // the cape moves down with the body; on the chair it lies back over the backrest
+          pl.cape.position.y = capeY - drop * b;
+          pl.cape.rotation.x = capeRot + (id === "chair" ? (0.72 - capeRot) * b : 0);
+        }
         if (prop) prop.scale.setScalar(Math.max(0.001, b));
       },
       dispose() {
         if (prop && player) player.remove(prop);
         if (player) player.skin.position.y = baseY;
+        if (player && player.cape) {
+          player.cape.position.y = capeY;
+          player.cape.rotation.x = capeRot;
+        }
         prop = null;
       },
     };
