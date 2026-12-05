@@ -10,10 +10,14 @@ setShieldBase("/cosmetics/shields");
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
 import { Look } from "../api";
+import "../../website/assets/emote-poses.js"; // window.CCEmotes: the game's emote poses for skinview3d
+
+type EmoteAnim = { progress: number; update(player: unknown, dt: number): void; dispose(): void };
+const emotes = () => (window as unknown as { CCEmotes?: { animation(id: string, three?: unknown): EmoteAnim } }).CCEmotes;
 
 
 // A 3D player wearing the look: cape or wings on the back, halo and hat on the head, the aura around the body.
-export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean }) {
+export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null }) {
   const box_ = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
@@ -22,6 +26,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   const wingObj = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
   const lookRef = useRef(look);
   lookRef.current = look;
+  const idleRef = useRef<IdleAnimation | null>(null);
 
   useEffect(() => {
     if (!canvas.current || !box_.current) return;
@@ -35,6 +40,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     v.cameraLight.intensity = 0.7;
     const idle = new IdleAnimation();
     v.animation = idle;
+    idleRef.current = idle;
     viewer.current = v;
     // skinview3d only stops "user rotating" on a mouseup over the canvas: let go outside it and the spin stopped for good
     const letGo = () => { (v as unknown as { isUserRotating: boolean }).isUserRotating = false; };
@@ -253,6 +259,21 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   useEffect(() => {
     pet.current?.setColor(look.petColor ?? -1);
   }, [look.petColor, look.pet]);
+
+  // an emote (the Locker's Emotes tab): the player does it, seen from the front; none = back to standing idle
+  useEffect(() => {
+    const v = viewer.current;
+    const make = emotes();
+    if (!v || !emote || !make) return;
+    const anim = make.animation(emote, THREE);
+    v.animation = anim as unknown as IdleAnimation;
+    v.autoRotate = false;
+    v.playerWrapper.rotation.y = -0.45;
+    return () => {
+      anim.dispose();
+      if (idleRef.current) v.animation = idleRef.current;
+    };
+  }, [emote]);
 
   return (
     <div ref={box_} className="skin-model locker-model">

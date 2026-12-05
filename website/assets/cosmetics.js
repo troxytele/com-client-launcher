@@ -15,7 +15,7 @@
   const EAR_COLORS = [0xededed, 0xefddb8, 0xd9a55b, 0xd07a33, 0x7b4a2d, 0x4a2e1c, 0x8c8782, 0x1e1a19];
   let catalog = null;
   let prices = null; // "cape:<hash>" -> points (0 = free), from the server's shop
-  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
+  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon", emotes: "emote" };
   let seasons = new Map(); // seasonal items (Christmas, limited drops, advent): "kind:id" -> {name, start, end, only}
   let only = new Map(); // "kind:id" -> "advent" (can't be bought) or "limited"
   let deal = null; // today's deal: one item 30% off for a day
@@ -214,9 +214,59 @@
     return null;
   }
 
+  // emotes aren't worn: click one and the player does it (Steve, or the skin you tried on), like in the game's wheel
+  let emoteAnim = null;
+  let idleAnim = null;
+  let playing = null;
+  function playEmote(id) {
+    if (!viewer || !window.CCEmotes) return;
+    const v = viewer.viewer;
+    if (!idleAnim) idleAnim = v.animation;
+    if (emoteAnim && emoteAnim.dispose) emoteAnim.dispose();
+    playing = id;
+    emoteAnim = id ? window.CCEmotes.animation(id) : null;
+    v.animation = emoteAnim || idleAnim;
+    if (id) {
+      v.autoRotate = false;
+      v.playerWrapper.rotation.y = 0.45; // from the front, like the emote wheel
+    }
+  }
+
+  function renderEmotes(box) {
+    box.append(el("p", "g-emote-note", "Click one to see it. In game: hold the emote key and point at one; everyone with Com Client sees it."));
+    for (const e of catalog.emotes || []) {
+      if (newOnly && !e.new) continue;
+      const b = el("button", "g-item g-emote" + (e.new ? " is-new" : "") + (playing === e.id ? " on" : ""));
+      b.addEventListener("click", () => {
+        playEmote(playing === e.id ? null : e.id);
+        render();
+      });
+      if (e.new) b.append(el("span", "g-new", "New"));
+      b.title = e.desc || e.name;
+      let art;
+      if (e.icon) {
+        art = el("img", "art emote");
+        art.src = "/assets/cosmetics/emotes/" + e.id + ".png";
+        art.alt = "";
+        art.loading = "lazy";
+      } else {
+        art = el("span", "art emote-emoji", e.emoji || "✨");
+      }
+      b.append(art, el("small", null, e.name), el("small", "g-type", e.desc || ""));
+      const p = prices && prices.get("emote:" + e.id);
+      b.append(p ? priceTag(e.id) : el("span", "g-price free", "Free"));
+      box.append(b);
+    }
+  }
+
   function render() {
     const box = $("g-items");
     box.textContent = "";
+    $("g-colors").hidden = true;
+    if (kind === "emotes") {
+      renderEmotes(box);
+      return;
+    }
     const field = FIELD[kind];
     const none = el("button", "g-item" + (look[field] === "none" ? " on" : ""));
     none.append(el("span", "art none", "✕"), el("small", null, "None"));
@@ -296,6 +346,7 @@
     t.addEventListener("click", () => {
       document.querySelectorAll(".g-tabs .tab").forEach((x) => x.classList.toggle("on", x === t));
       kind = t.dataset.kind;
+      if (kind !== "emotes" && playing) playEmote(null);
       newOnly = false;
       syncNewFilter();
       render();

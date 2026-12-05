@@ -4,6 +4,7 @@ import { toast } from "../stores";
 import Icon from "../components/Icon";
 import Coin from "../components/Coin";
 import LockerPreview from "../components/LockerPreview";
+import EmotesPanel from "../components/EmotesPanel";
 import { AuraArt, HaloArt, WornArt } from "../components/CosmeticArt";
 import { Empty, Modal, Spinner } from "../components/Ui";
 import GiftDialog from "../components/GiftDialog";
@@ -62,7 +63,8 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
   const [earnOpen, setEarnOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [adventOpen, setAdventOpen] = useState(false);
-  const [view, setView] = useState<"shop" | "outfits">("shop");
+  const [view, setView] = useState<"shop" | "outfits" | "emotes">("shop");
+  const [emote, setEmote] = useState<string | null>(null); // the emote the 3D player is doing (Emotes tab)
 
   useEffect(() => {
     api.catalog().then(setCatalog).catch((e) => toast(msg(e), "error"));
@@ -290,7 +292,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       </div>
       <div className="locker-layout">
         <div className="locker-stage glass">
-          <LockerPreview skin={skin?.data ?? ""} slim={skin?.variant === "slim"} look={look} cape={capeTex} wings={wingTex} />
+          <LockerPreview skin={skin?.data ?? ""} slim={skin?.variant === "slim"} look={look} cape={capeTex} wings={wingTex} emote={view === "emotes" ? emote : null} />
           {(look.nametag !== "none" || look.icon !== "none") && (
             <span className="locker-nametag">
               {look.icon !== "none" && <img className="nametag-icon before" src={`/cosmetics/icons/${look.icon}.png`} alt="" />}
@@ -370,6 +372,9 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
                   {x.label}
                 </button>
               ))}
+              <button className={view === "emotes" ? "on" : ""} onClick={() => setView("emotes")}>
+                Emotes
+              </button>
             </div>
             {view === "shop" && (tab === "capes" || tab === "wings" || tab === "icons") && (
               <div className="search small">
@@ -378,7 +383,9 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               </div>
             )}
           </div>
-          {view === "outfits" ? (
+          {view === "emotes" ? (
+            <EmotesPanel shop={shop} playing={emote} onPlay={setEmote} buying={buying} onBuy={(id) => buy("emote" as unknown as ShopKind, id)} />
+          ) : view === "outfits" ? (
             <OutfitsPanel
               look={look}
               catalog={catalog}

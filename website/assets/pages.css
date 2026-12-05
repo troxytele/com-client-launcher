@@ -444,3 +444,7 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
   .dlp-banner { height: 200px; }
   .dlp-vers { grid-template-columns: 1fr 1fr; }
 }
+/* emotes: click one and the 3D player does it */
+.g-emote-note { grid-column: 1 / -1; margin: 0 0 4px; font-size: 12px; color: var(--dim); }
+.art.emote { width: 96px; height: 42px; object-fit: contain; margin: 11px 0; }
+.art.emote-emoji { font-size: 34px; line-height: 64px; height: 64px; }
