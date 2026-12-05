@@ -75,11 +75,11 @@
         p.leftArm = [0, 0, -PI / 2];
         break;
       case "chair":
-        drop = 5;
-        p.rightLeg = [-1.25 - ((t % 4) > 3 ? 0.08 * Math.abs(Math.sin(t * 18)) : 0), 0.1, 0];
-        p.leftLeg = [-1.25, -0.1, 0];
-        p.rightArm = [-0.5, -0.1, 0.05];
-        p.leftArm = [-0.5, 0.1, -0.05];
+        drop = 2;
+        p.rightLeg = [-1.41 - ((t % 4) > 3 ? 0.08 * Math.abs(Math.sin(t * 18)) : 0), 0.314, 0.07];
+        p.leftLeg = [-1.41, -0.314, -0.07];
+        p.rightArm = [-0.6, -0.08, 0.05];
+        p.leftArm = [-0.6, 0.08, -0.05];
         break;
       case "popcorn": {
         const k = popcornLift(t);
@@ -170,12 +170,12 @@
     return g;
   }
   function chairProp(THREE) {
-    const wood = 0x8b5a33, dark = 0x6a4224, seat = 0x9c6a3e, cushion = 0x3a3a44, top = 19;
-    const l = [[-6, top + 0.6, -5.5, 6, top + 1.8, 5, seat], [-5.4, top, -5, 5.4, top + 0.6, 4.4, cushion],
-      [-5, 21.5, -4.8, 5, 22.3, -4.2, dark], [-5, 21.5, 3.8, 5, 22.3, 4.4, dark],
-      [-5.6, 1.5, 3.4, -4.2, top + 0.6, 4.8, wood], [4.2, 1.5, 3.4, 5.6, top + 0.6, 4.8, wood], [-5.8, 0.6, 3.2, 5.8, 2.4, 5, dark]];
-    for (const x of [-5.3, 3.9]) l.push([x, top + 1.8, -5.2, x + 1.4, 24, -3.8, wood], [x, top + 1.8, 3.4, x + 1.4, 24, 4.8, wood]);
-    for (const y of [5, 9, 13]) l.push([-4.2, y, 3.7, 4.2, y + 1.6, 4.5, wood]);
+    const wood = 0x8b5a33, dark = 0x6a4224, seat = 0x9c6a3e, cushion = 0x3a3a44, top = 16;
+    const l = [[-6, top + 0.6, -6, 6, top + 1.8, 3.6, seat], [-5.4, top, -5.6, 5.4, top + 0.6, 2.2, cushion],
+      [-5, 21.5, -5.4, 5, 22.3, -4.8, dark], [-5, 21.5, 2.6, 5, 22.3, 3.2, dark],
+      [-5.6, 1.5, 2.2, -4.2, top + 0.6, 3.6, wood], [4.2, 1.5, 2.2, 5.6, top + 0.6, 3.6, wood], [-5.8, 0.6, 2, 5.8, 2.4, 3.8, dark]];
+    for (const x of [-5.3, 3.9]) l.push([x, top + 1.8, -5.8, x + 1.4, 24, -4.4, wood], [x, top + 1.8, 2.2, x + 1.4, 24, 3.6, wood]);
+    for (const y of [5, 9, 13]) l.push([-4.2, y, 2.5, 4.2, y + 1.6, 3.3, wood]);
     return boxes(THREE, l);
   }
   function popcornProp(THREE) {
