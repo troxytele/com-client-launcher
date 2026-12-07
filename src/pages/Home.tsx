@@ -70,12 +70,20 @@ export default function Home({ info, phase, progress, error, onPlay, onProfiles,
     setLook(null);
     if (!active) return;
     let live = true;
-    api
-      .lookGet()
-      .then((l) => live && setLook(l))
-      .catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // right after the launcher starts the account may still be refreshing and the first ask fails: keep trying
+    // (otherwise the Play tab showed the plain skin until you opened the Locker and came back)
+    const ask = (tries: number) =>
+      api
+        .lookGet()
+        .then((l) => live && setLook(l))
+        .catch(() => {
+          if (live && tries < 8) timer = setTimeout(() => ask(tries + 1), 1500 * (tries + 1));
+        });
+    ask(0);
     return () => {
       live = false;
+      if (timer) clearTimeout(timer);
     };
   }, [active?.uuid]);
   useEffect(() => {
