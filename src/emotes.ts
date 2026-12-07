@@ -166,5 +166,59 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Money Spread",
     "desc": "Fan out the cash.",
     "icon": true
+  },
+  {
+    "id": "take_the_l",
+    "name": "Take The L",
+    "desc": "Hand up, kick it out.",
+    "emoji": "🕺"
+  },
+  {
+    "id": "stretch",
+    "name": "Stretch",
+    "desc": "Something's off. Very off.",
+    "emoji": "↔️"
+  },
+  {
+    "id": "blow_kiss",
+    "name": "Blow a Kiss",
+    "desc": "Send some love (with hearts).",
+    "emoji": "😘"
+  },
+  {
+    "id": "walking_head",
+    "name": "Walking Head",
+    "desc": "Just a head on legs. Walk around.",
+    "emoji": "🦵"
+  },
+  {
+    "id": "lie_back",
+    "name": "Lie Back",
+    "desc": "Hands behind your head, sun's out.",
+    "emoji": "😎"
+  },
+  {
+    "id": "belly_flop",
+    "name": "Belly Flop",
+    "desc": "Lie on your belly and kick your feet.",
+    "emoji": "🛌"
+  },
+  {
+    "id": "cool_sit",
+    "name": "Cool Sit",
+    "desc": "Sit like you mean it.",
+    "emoji": "🪑"
+  },
+  {
+    "id": "sit_cute",
+    "name": "Sit Cute",
+    "desc": "Knees up, swaying.",
+    "emoji": "🥺"
+  },
+  {
+    "id": "pray",
+    "name": "Pray",
+    "desc": "Kneel down, hands together.",
+    "emoji": "🙏"
   }
 ];
