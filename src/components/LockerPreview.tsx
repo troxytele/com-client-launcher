@@ -215,8 +215,8 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   useEffect(() => {
     const v = viewer.current;
     if (!v) return;
-    const parts = { face: v.playerObject.skin.head, back: v.playerObject.skin.body };
-    for (const k of ["face", "back"] as const) {
+    const parts = { face: v.playerObject.skin.head, back: v.playerObject.skin.body, neck: v.playerObject.skin.body };
+    for (const k of ["face", "back", "neck"] as const) {
       const old = (extras.current as Record<string, THREE.Group | undefined>)[k];
       if (old) {
         parts[k].remove(old);
@@ -224,12 +224,12 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       }
       const id = look[k] ?? "none";
       if (id !== "none") {
-        const g = makeVoxel(id, k === "back");
+        const g = makeVoxel(id, k !== "face");
         (extras.current as Record<string, THREE.Group | undefined>)[k] = g;
         parts[k].add(g);
       }
     }
-  }, [look.face, look.back]);
+  }, [look.face, look.back, look.neck]);
 
   // the pet: the game's own mob model on (or beside) the shoulder
   useEffect(() => {

@@ -26,7 +26,7 @@ const WINGS: &[(&str, &str)] = &[
 ];
 const HALOS: &[(&str, &str)] = &[("ring", "Glowing ring"), ("double", "Double ring"), ("crown", "Spiked crown"), ("orbit", "Orbit sparks"), ("wreath", "Holly wreath")];
 const HATS: &[(&str, &str)] = &[
-    ("crown", "Crown"), ("cat_ears", "Cat ears"), ("dog_ears", "Dog ears"), ("santa", "Santa hat"), ("antlers", "Reindeer antlers"), ("bunny_hat", "Bunny hat"), ("axolotl_hat", "Axolotl hat"), ("frog_hat", "Frog hat"), ("fire_horns", "Fire horns"), ("pumpkin_hat", "Pumpkin hat"), ("headband_com", "COM headband"), ("headband_gg", "GG headband"), ("headband_pvp", "PVP headband"), ("headband_ez", "EZ headband"), ("headband_mvp", "MVP headband"), ("headband_rainbow", "Rainbow LOL headband"), ("headband_ninja", "Ninja headband"), ("bow_white", "White bow"), ("double_bow_white", "White double bow"), ("bow_pink", "Pink bow"), ("double_bow_pink", "Pink double bow"), ("bow_black", "Black bow"), ("double_bow_black", "Black double bow"), ("bow_red", "Red bow"), ("double_bow_red", "Red double bow"), ("bow_blue", "Blue bow"), ("double_bow_blue", "Blue double bow"), ("bow_purple", "Purple bow"), ("double_bow_purple", "Purple double bow"), ("koala_hat", "Koala hat"), ("bandana_fire_white", "Fire bandana (white)"), ("bandana_fire_black", "Fire bandana (black)"), ("bandana_fire_red", "Inferno bandana"), ("bandana_fire_blue", "Blue flame bandana"), ("bandana_fire_toxic", "Toxic flame bandana"), ("bandana_fire_purple", "Soulfire bandana"), ("bandana_galaxy", "Galaxy bandana"), ("bandana_stars", "Starry bandana"), ("bandana_aurora", "Aurora bandana"), ("bandana_lava", "Lava bandana"), ("bandana_ocean", "Ocean wave bandana"), ("bandana_lightning", "Thunder bandana"), ("bandana_matrix", "Code rain bandana"), ("bandana_neon", "Neon bandana"), ("bandana_sakura", "Sakura bandana"), ("bandana_frost", "Snowfall bandana"), ("bandana_gg", "GG fire bandana"), ("bandana_ez", "EZ flame bandana"), ("bandana_pvp", "PVP inferno bandana"), ("bandana_mvp", "MVP gold bandana"), ("bandana_toxic", "1V1 toxic bandana"), ("bandana_king", "KING bandana"), ("bandana_glitch", "GLITCH bandana"), ("bandana_noob", "NOOB bandana"),
+    ("crown", "Crown"), ("cat_ears", "Cat ears"), ("dog_ears", "Dog ears"), ("fox_ears", "Fox ears"), ("bunny_ears", "Bunny ears"), ("elf_ears", "Elf ears"), ("demon_ears", "Demon ears"), ("santa", "Santa hat"), ("antlers", "Reindeer antlers"), ("bunny_hat", "Bunny hat"), ("axolotl_hat", "Axolotl hat"), ("frog_hat", "Frog hat"), ("fire_horns", "Fire horns"), ("pumpkin_hat", "Pumpkin hat"), ("headband_com", "COM headband"), ("headband_gg", "GG headband"), ("headband_pvp", "PVP headband"), ("headband_ez", "EZ headband"), ("headband_mvp", "MVP headband"), ("headband_rainbow", "Rainbow LOL headband"), ("headband_ninja", "Ninja headband"), ("bow_white", "White bow"), ("double_bow_white", "White double bow"), ("bow_pink", "Pink bow"), ("double_bow_pink", "Pink double bow"), ("bow_black", "Black bow"), ("double_bow_black", "Black double bow"), ("bow_red", "Red bow"), ("double_bow_red", "Red double bow"), ("bow_blue", "Blue bow"), ("double_bow_blue", "Blue double bow"), ("bow_purple", "Purple bow"), ("double_bow_purple", "Purple double bow"), ("koala_hat", "Koala hat"), ("bandana_fire_white", "Fire bandana (white)"), ("bandana_fire_black", "Fire bandana (black)"), ("bandana_fire_red", "Inferno bandana"), ("bandana_fire_blue", "Blue flame bandana"), ("bandana_fire_toxic", "Toxic flame bandana"), ("bandana_fire_purple", "Soulfire bandana"), ("bandana_galaxy", "Galaxy bandana"), ("bandana_stars", "Starry bandana"), ("bandana_aurora", "Aurora bandana"), ("bandana_lava", "Lava bandana"), ("bandana_ocean", "Ocean wave bandana"), ("bandana_lightning", "Thunder bandana"), ("bandana_matrix", "Code rain bandana"), ("bandana_neon", "Neon bandana"), ("bandana_sakura", "Sakura bandana"), ("bandana_frost", "Snowfall bandana"), ("bandana_gg", "GG fire bandana"), ("bandana_ez", "EZ flame bandana"), ("bandana_pvp", "PVP inferno bandana"), ("bandana_mvp", "MVP gold bandana"), ("bandana_toxic", "1V1 toxic bandana"), ("bandana_king", "KING bandana"), ("bandana_glitch", "GLITCH bandana"), ("bandana_noob", "NOOB bandana"),
     ("bandana_rainbow", "Rainbow bandana"), ("bandana_camo", "Camo bandana"), ("bandana_ice", "Ice crystal bandana"), ("bandana_sunset", "Sunset bandana"), ("bandana_ender", "Ender bandana"), ("bandana_candy", "Candy stripe bandana"), ("bandana_gold", "Golden shine bandana"), ("bandana_hearts", "Hearts bandana"), ("bow_green", "Green bow"), ("double_bow_green", "Green double bow"), ("bow_yellow", "Yellow bow"), ("double_bow_yellow", "Yellow double bow"), ("bow_orange", "Orange bow"), ("double_bow_orange", "Orange double bow"), ("bow_cyan", "Cyan bow"), ("double_bow_cyan", "Cyan double bow"),
     ("bandana_checker", "Checkered bandana"), ("bandana_zebra", "Zebra bandana"), ("bandana_aqua", "Aqua wave bandana"), ("bandana_snow", "Snowy night bandana"), ("bow_gold", "Gold bow"), ("double_bow_gold", "Gold double bow"), ("bow_lavender", "Lavender bow"), ("double_bow_lavender", "Lavender double bow"), ("bow_mint", "Mint bow"), ("double_bow_mint", "Mint double bow"), ("bow_brown", "Brown bow"), ("double_bow_brown", "Brown double bow"),
     ("top_hat", "Top hat"), ("witch_hat", "Witch hat"), ("viking_helmet", "Viking helmet"), ("chef_hat", "Chef hat"), ("propeller_cap", "Propeller cap"), ("party_hat", "Party hat"), ("headphones", "Headphones"), ("flower_crown", "Flower crown"), ("cowboy_hat", "Cowboy hat"), ("grad_cap", "Graduation cap"), ("mushroom_cap", "Mushroom cap"), ("antennae", "Alien antennae"), ("star_orbit", "Orbiting stars"),
@@ -44,6 +44,8 @@ const TRAILS: &[(&str, &str)] = &[("trail_stars", "Star trail"), ("trail_petals"
     ("trail_coins", "Gold coins"), ("trail_fire", "Fire (duo)"), ("trail_ice", "Ice (duo)")];
 /// Face items (glasses, masks) and back items (swords, guitar, jetpack...): their own slots.
 const FACES: &[(&str, &str)] = &[("sunglasses", "Gold aviators"), ("heart_glasses", "Heart glasses"), ("pixel_shades", "Pixel shades"), ("ninja_mask", "Ninja mask"), ("monocle", "Monocle"), ("ski_goggles", "Ski goggles")];
+/// Necklaces: the Neck slot (worn with a back item).
+const NECKS: &[(&str, &str)] = &[("gold_chain", "Gold chain"), ("diamond_chain", "Diamond chain"), ("pendant", "Amethyst pendant"), ("dog_tag", "Dog tags")];
 const BACKS: &[(&str, &str)] = &[("katana", "Katana"), ("guitar", "Guitar"), ("jetpack", "Jetpack"), ("quiver", "Quiver"), ("backpack", "Backpack"), ("twin_swords", "Twin diamond swords")];
 const PETS: &[(&str, &str)] = &[
     ("bee", "Bee"), ("ender_dragon", "Mini Ender Dragon"), ("allay", "Allay"), ("bat", "Bat"), ("parrot", "Parrot"), ("fox", "Fox"), ("cat", "Cat"), ("frog", "Frog"), ("axolotl", "Axolotl"), ("chicken", "Chicken"), ("slime", "Slime"), ("goat", "Goat"), ("lamb", "Lamb"), ("pumpkin_cat", "Pumpkin Cat"), ("koala", "Koala"), ("duck", "Duck"), ("penguin", "Penguin"), ("coin_btc", "Bitcoin"), ("coin_eth", "Ethereum"), ("coin_ltc", "Litecoin"), ("capybara", "Capybara"), ("red_panda", "Red Panda"), ("bunny", "Bunny"), ("owl", "Owl"), ("corgi", "Corgi"), ("panda", "Panda"), ("warden", "Mini Warden"), ("sniffer", "Sniffer"), ("baby_turtle", "Baby Turtle"), ("turtle", "Sea Turtle"), ("creeper", "Mini Creeper"), ("ghast", "Mini Ghast"), ("mooshroom", "Mooshroom Calf"), ("blaze", "Mini Blaze"), ("camel", "Camel"), ("hamster", "Hamster"), ("hedgehog", "Hedgehog"), ("otter", "Otter"), ("sloth", "Sloth"), ("seal", "Seal"), ("shiba", "Shiba Inu"), ("husky", "Husky"), ("black_cat", "Black Cat"), ("white_cat", "White Cat"), ("pig", "Saddled Pig"), ("snail", "Snail"), ("jellyfish", "Jellyfish"), ("dragon_green", "Green Baby Dragon"), ("dragon_gold", "Golden Baby Dragon"), ("dragon_ice", "Ice Baby Dragon"), ("phoenix", "Phoenix"), ("ghost", "Ghost"), ("snowman", "Snowman"),
@@ -113,6 +115,7 @@ pub struct Catalog {
     pub trails: Vec<Item>,
     pub faces: Vec<Item>,
     pub backs: Vec<Item>,
+    pub necks: Vec<Item>,
     pub pets: Vec<Item>,
     pub nametags: Vec<Item>,
     pub icons: Vec<Item>,
@@ -134,6 +137,7 @@ pub async fn catalog(_paths: &Paths) -> Catalog {
         trails: items(TRAILS),
         faces: items(FACES),
         backs: items(BACKS),
+        necks: items(NECKS),
         pets: items(PETS),
         nametags: items(NAMETAGS),
         icons: items(ICONS),
@@ -209,6 +213,8 @@ pub struct Look {
     /// face item and back item, "none" = nothing
     pub face: String,
     pub back: String,
+    /// necklace, "none" = nothing
+    pub neck: String,
 }
 
 impl Default for Look {
@@ -233,6 +239,7 @@ impl Default for Look {
             trail: "none".into(),
             face: "none".into(),
             back: "none".into(),
+            neck: "none".into(),
         }
     }
 }
@@ -263,6 +270,7 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("trail".into(), json!(look.trail));
     o.insert("face".into(), json!(look.face));
     o.insert("back".into(), json!(look.back));
+    o.insert("neck".into(), json!(look.neck));
     o.insert("auraRainbow".into(), json!(look.aura_color == -1));
     // the server has this look now: nothing waiting to be sent from the game
     o.insert("lookPending".into(), json!(false));
@@ -328,6 +336,7 @@ fn sanitize(look: &Look) -> Look {
     fix(&mut l.trail, TRAILS);
     fix(&mut l.face, FACES);
     fix(&mut l.back, BACKS);
+    fix(&mut l.neck, NECKS);
     l
 }
 
@@ -388,6 +397,7 @@ fn look_from_config(cfg: &Value) -> Look {
     l.trail = st("trail", "none");
     l.face = st("face", "none");
     l.back = st("back", "none");
+    l.neck = st("neck", "none");
     l.halo_color = cfg["haloColor"].as_i64().unwrap_or(l.halo_color);
     l.hat_color = cfg["hatColor"].as_i64().unwrap_or(l.hat_color);
     l.aura_color = if cfg["auraRainbow"].as_bool().unwrap_or(false) { -1 } else { cfg["auraColor"].as_i64().unwrap_or(l.aura_color) };
@@ -513,7 +523,7 @@ mod tests {
     #[test]
     fn catalog_ids_are_unique() {
         for (name, list) in [("capes", CUSTOM_CAPES), ("wings", WINGS), ("halos", HALOS), ("hats", HATS), ("auras", AURAS),
-            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
+            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("necks", NECKS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
             ("icons", ICONS)] {
             let mut seen = std::collections::HashSet::new();
             for (id, _) in list {

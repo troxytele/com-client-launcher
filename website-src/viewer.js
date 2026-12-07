@@ -166,10 +166,13 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       const bodyPart = v.playerObject.skin.body;
       if (extras.face) head.remove(extras.face);
       if (extras.back) bodyPart.remove(extras.back);
+      if (extras.neck) bodyPart.remove(extras.neck);
       delete extras.face;
       delete extras.back;
+      delete extras.neck;
       if (look.face && look.face !== "none") head.add((extras.face = makeVoxel(look.face, false)));
       if (look.back && look.back !== "none") bodyPart.add((extras.back = makeVoxel(look.back, true)));
+      if (look.neck && look.neck !== "none") bodyPart.add((extras.neck = makeVoxel(look.neck, true)));
       // the shield, in the left hand like in game (rebuilt only when it changes)
       const sid = look.shield && look.shield !== "none" ? look.shield : "";
       if (sid !== (extras.shield ? extras.shield.userData.id : "")) {

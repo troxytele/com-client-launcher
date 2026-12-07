@@ -6,7 +6,7 @@ import { makeHat, makeVoxel, setHatBase } from "../website-src/helpers.js";
 
 setHatBase("/cosmetics/hats"); // where the launcher keeps the voxel hats
 
-export type ShotKind = "hat" | "face" | "back";
+export type ShotKind = "hat" | "face" | "back" | "neck";
 
 const SIZE = 192;
 const cache = new Map<string, string>();
@@ -61,17 +61,19 @@ export function itemShot(kind: ShotKind, id: string, color: number, skin: string
     const s = p.skin;
     for (const part of [s.leftArm, s.rightArm, s.leftLeg, s.rightLeg]) part.rotation.set(0, 0, 0);
     const back = kind === "back";
-    // only the head for hats and face items; head and body for back items
-    s.leftArm.visible = s.rightArm.visible = s.leftLeg.visible = s.rightLeg.visible = back;
-    s.body.visible = back;
-    const on = back ? s.body : s.head;
-    const g = kind === "hat" ? makeHat(id, color & 0xffffff) : makeVoxel(id, back);
+    const neck = kind === "neck";
+    // only the head for hats and face items; head and body for back items and necklaces
+    s.leftArm.visible = s.rightArm.visible = s.leftLeg.visible = s.rightLeg.visible = back || neck;
+    s.body.visible = back || neck;
+    const on = back || neck ? s.body : s.head;
+    const g = kind === "hat" ? makeHat(id, color & 0xffffff) : makeVoxel(id, back || neck);
     on.add(g);
     try {
       await loaded(g);
       p.rotation.y = back ? Math.PI + 0.45 : -0.45;
       p.updateMatrixWorld(true);
       // aim the camera at the head (or the back) with the item on it
+      // necklaces: from the front, the top of the chest with the head above it
       const box = new THREE.Box3().setFromObject(back ? s.body : s.head);
       box.union(new THREE.Box3().setFromObject(g));
       const centre = box.getCenter(new THREE.Vector3());
