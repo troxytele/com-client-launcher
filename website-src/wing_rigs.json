@@ -1,5 +1,5 @@
 {
-  "_doc": "Com Client wings v3: each wing is a few flat textured panels (2 per side), posed and animated the same in the game (WingsFeature.java), the launcher and the website (wings.js). Units: skin pixels, game model space (x out to the side, +y down, +z back); angles in degrees (yaw + = swept back, roll + = raised, pitch + = lower edge back). uv: x, y, w, h in the 256x256 texture. flap: [roll amplitude, yaw amplitude, phase (radians)]. at: where the panel's top-inner corner sits (on the body, or on its parent panel). period: ticks per beat.",
+  "_doc": "Com Client wings v3: each wing is a few flat textured panels (2 per side), posed and animated the same in the game (WingsFeature.java), the launcher and the website (wings.js). depth: [thickness, arch, curve back toward the tip (px), thinner toward the tip 0..1]: the panels are pressed out into solid shapes (WingMesh.java / wings.js). Units: skin pixels, game model space (x out to the side, +y down, +z back); angles in degrees (yaw + = swept back, roll + = raised, pitch + = lower edge back). uv: x, y, w, h in the 256x256 texture. flap: [roll amplitude, yaw amplitude, phase (radians)]. at: where the panel's top-inner corner sits (on the body, or on its parent panel). period: ticks per beat.",
   "texture": [
     256,
     256
@@ -9,6 +9,7 @@
       "label": "Feathered",
       "scale": 0.82,
       "period": 72,
+      "depth": [1.4, 1.2, 1.5, 0.45],
       "panels": [
         {
           "id": "inner",
@@ -73,6 +74,7 @@
       "label": "Dragon",
       "scale": 0.85,
       "period": 56,
+      "depth": [0.7, 1.6, 1.2, 0.3],
       "panels": [
         {
           "id": "inner",
@@ -137,6 +139,7 @@
       "label": "Butterfly",
       "scale": 0.8,
       "period": 16,
+      "depth": [0.35, 0.6, 0.8, 0.3],
       "panels": [
         {
           "id": "fore",
@@ -200,6 +203,7 @@
       "label": "Fairy",
       "scale": 0.62,
       "period": 9,
+      "depth": [0.3, 0.5, 0.6, 0.3],
       "panels": [
         {
           "id": "fore",
@@ -263,6 +267,7 @@
       "label": "Crystal",
       "scale": 0.85,
       "period": 90,
+      "depth": [2.2, 0, 0, 0.25],
       "panels": [
         {
           "id": "s1",
@@ -382,6 +387,7 @@
       "label": "Flame",
       "scale": 0.82,
       "period": 36,
+      "depth": [1.2, 1.0, 1.2, 0.4],
       "panels": [
         {
           "id": "inner",
@@ -446,6 +452,7 @@
       "label": "Leaves",
       "scale": 0.85,
       "period": 70,
+      "depth": [0.5, 1.0, 0.6, 0.3],
       "panels": [
         {
           "id": "l1",
@@ -537,6 +544,7 @@
       "label": "Fan",
       "scale": 0.8,
       "period": 60,
+      "depth": [0.9, 0.4, 0.5, 0.3],
       "panels": [
         {
           "id": "f0",
@@ -712,6 +720,7 @@
       "label": "Ribbons",
       "scale": 0.85,
       "period": 50,
+      "depth": [0.35, 0.8, 0, 0.2],
       "panels": [
         {
           "id": "r1",
@@ -775,6 +784,7 @@
       "label": "Small Feathered",
       "scale": 0.5,
       "period": 40,
+      "depth": [1.4, 1.2, 1.5, 0.45],
       "panels": [
         {
           "id": "inner",
@@ -839,6 +849,7 @@
       "label": "Grand Feathered",
       "scale": 1.18,
       "period": 96,
+      "depth": [1.4, 1.2, 1.5, 0.45],
       "panels": [
         {
           "id": "inner",
@@ -903,6 +914,7 @@
       "label": "Small Dragon",
       "scale": 0.52,
       "period": 34,
+      "depth": [0.7, 1.6, 1.2, 0.3],
       "panels": [
         {
           "id": "inner",
@@ -967,6 +979,7 @@
       "label": "Grand Dragon",
       "scale": 1.2,
       "period": 76,
+      "depth": [0.7, 1.6, 1.2, 0.3],
       "panels": [
         {
           "id": "inner",
@@ -1031,6 +1044,7 @@
       "label": "Small Butterfly",
       "scale": 0.5,
       "period": 12,
+      "depth": [0.35, 0.6, 0.8, 0.3],
       "panels": [
         {
           "id": "fore",
@@ -1094,6 +1108,7 @@
       "label": "Grand Butterfly",
       "scale": 1.15,
       "period": 22,
+      "depth": [0.35, 0.6, 0.8, 0.3],
       "panels": [
         {
           "id": "fore",
@@ -1157,6 +1172,7 @@
       "label": "Grand Flame",
       "scale": 1.2,
       "period": 44,
+      "depth": [1.2, 1.0, 1.2, 0.4],
       "panels": [
         {
           "id": "inner",
@@ -1221,6 +1237,7 @@
       "label": "Tiny Fairy",
       "scale": 0.4,
       "period": 7,
+      "depth": [0.3, 0.5, 0.6, 0.3],
       "panels": [
         {
           "id": "fore",
@@ -1284,6 +1301,7 @@
       "label": "Grand Fairy",
       "scale": 0.95,
       "period": 12,
+      "depth": [0.3, 0.5, 0.6, 0.3],
       "panels": [
         {
           "id": "fore",
