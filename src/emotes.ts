@@ -250,5 +250,11 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Gangnam Style",
     "desc": "The full dance.",
     "emoji": "🕺"
+  },
+  {
+    "id": "orange_justice",
+    "name": "Orange Justice",
+    "desc": "Hit the beat.",
+    "emoji": "🍊"
   }
 ];
