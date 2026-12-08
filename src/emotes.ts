@@ -258,6 +258,12 @@ export const EMOTES: EmoteInfo[] = [
     "emoji": "🍊"
   },
   {
+    "id": "billy_bounce",
+    "name": "Billy Bounce",
+    "desc": "Bounce, kick back, punch it out.",
+    "emoji": "🥊"
+  },
+  {
     "id": "floss",
     "name": "Floss",
     "desc": "Floss like a pro.",

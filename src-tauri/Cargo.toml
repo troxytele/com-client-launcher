@@ -1,6 +1,6 @@
 [package]
 name = "com-client-launcher"
-version = "0.7.3"
+version = "0.7.4"
 description = "Com Client Launcher"
 authors = ["Com Client"]
 edition = "2021"
