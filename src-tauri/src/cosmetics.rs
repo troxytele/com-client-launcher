@@ -215,6 +215,11 @@ pub struct Look {
     pub back: String,
     /// necklace, "none" = nothing
     pub neck: String,
+    /// where the face item was fitted to the skin's eyes in game: pixels down (+) / up (-), to the left (+) / right (-),
+    /// and mirrored to the other eye (dropping these showed it at the default spot in the launcher)
+    pub face_y: i64,
+    pub face_x: i64,
+    pub face_flip: bool,
 }
 
 impl Default for Look {
@@ -240,6 +245,9 @@ impl Default for Look {
             face: "none".into(),
             back: "none".into(),
             neck: "none".into(),
+            face_y: 0,
+            face_x: 0,
+            face_flip: false,
         }
     }
 }
@@ -271,6 +279,9 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("face".into(), json!(look.face));
     o.insert("back".into(), json!(look.back));
     o.insert("neck".into(), json!(look.neck));
+    o.insert("faceY".into(), json!(look.face_y.clamp(-4, 4)));
+    o.insert("faceX".into(), json!(look.face_x.clamp(-4, 4)));
+    o.insert("faceFlip".into(), json!(look.face_flip));
     o.insert("auraRainbow".into(), json!(look.aura_color == -1));
     // the server has this look now: nothing waiting to be sent from the game
     o.insert("lookPending".into(), json!(false));
@@ -337,6 +348,8 @@ fn sanitize(look: &Look) -> Look {
     fix(&mut l.face, FACES);
     fix(&mut l.back, BACKS);
     fix(&mut l.neck, NECKS);
+    l.face_y = l.face_y.clamp(-4, 4);
+    l.face_x = l.face_x.clamp(-4, 4);
     l
 }
 
@@ -398,6 +411,9 @@ fn look_from_config(cfg: &Value) -> Look {
     l.face = st("face", "none");
     l.back = st("back", "none");
     l.neck = st("neck", "none");
+    l.face_y = cfg["faceY"].as_i64().unwrap_or(0).clamp(-4, 4);
+    l.face_x = cfg["faceX"].as_i64().unwrap_or(0).clamp(-4, 4);
+    l.face_flip = cfg["faceFlip"].as_bool().unwrap_or(false);
     l.halo_color = cfg["haloColor"].as_i64().unwrap_or(l.halo_color);
     l.hat_color = cfg["hatColor"].as_i64().unwrap_or(l.hat_color);
     l.aura_color = if cfg["auraRainbow"].as_bool().unwrap_or(false) { -1 } else { cfg["auraColor"].as_i64().unwrap_or(l.aura_color) };
