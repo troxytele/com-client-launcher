@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 // the halo, hat and aura shapes are shared with the website's 3D viewer, so both look like the game
-import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
+import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
 import { loadPet } from "../../website-src/pets.js";
 import { makeWings } from "../../website-src/wings.js";
 
@@ -225,11 +225,12 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       const id = look[k] ?? "none";
       if (id !== "none") {
         const g = makeVoxel(id, k !== "face");
+        if (k === "face") fitFace(g, look); // where it was fitted to the skin's eyes in game
         (extras.current as Record<string, THREE.Group | undefined>)[k] = g;
         parts[k].add(g);
       }
     }
-  }, [look.face, look.back, look.neck]);
+  }, [look.face, look.back, look.neck, look.faceX, look.faceY, look.faceFlip]);
 
   // the pet: the game's own mob model on (or beside) the shoulder
   useEffect(() => {

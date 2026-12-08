@@ -434,6 +434,17 @@ function makeVoxel(id, onBody) {
   return g;
 }
 
+/** Moves a face item to where it was fitted in game (Locker > Fit): faceX + = the player's left, faceY + = down (in
+ * pixels, like WingsFeature), faceFlip mirrors it onto the other eye. */
+function fitFace(g, look) {
+  if (!g) return g;
+  const x = Number(look?.faceX) || 0, y = Number(look?.faceY) || 0;
+  g.position.x = x;
+  g.position.y = -y;
+  g.scale.x = look?.faceFlip ? -1 : 1;
+  return g;
+}
+
 /** Blocky hats, like the mod's. */
 function makeHat(style, color) {
   const g = new THREE.Group();
@@ -525,7 +536,7 @@ function playCape(viewer, img, id, backEquipment = "cape") {
   return () => clearInterval(t);
 }
 
-export { makeVoxel, VOXEL_HATS, setHatBase, CUSTOM_CAPES, EARS, earPalette, SANTA, capeFrames, playCape, auraColour, auraPoints, trailRgb, colourAt, glow, makeHalo, makeHat };
+export { fitFace, makeVoxel, VOXEL_HATS, setHatBase, CUSTOM_CAPES, EARS, earPalette, SANTA, capeFrames, playCape, auraColour, auraPoints, trailRgb, colourAt, glow, makeHalo, makeHat };
 
 // ---- shields: the shield cosmetic held in the left hand, its front from the (animated) shield art
 

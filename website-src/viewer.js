@@ -2,7 +2,7 @@
 // Built into website/assets/viewer.js with:  npm run build:web
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
-import { CUSTOM_CAPES, auraColour, auraPoints, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
+import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { makeWings } from "./wings.js";
 
@@ -170,7 +170,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       delete extras.face;
       delete extras.back;
       delete extras.neck;
-      if (look.face && look.face !== "none") head.add((extras.face = makeVoxel(look.face, false)));
+      if (look.face && look.face !== "none") head.add((extras.face = fitFace(makeVoxel(look.face, false), look)));
       if (look.back && look.back !== "none") bodyPart.add((extras.back = makeVoxel(look.back, true)));
       if (look.neck && look.neck !== "none") bodyPart.add((extras.neck = makeVoxel(look.neck, true)));
       // the shield, in the left hand like in game (rebuilt only when it changes)

@@ -164,7 +164,7 @@ export type ShopSet = {
   full_price: number; price: number; off: number; owned: boolean; why: string | null;
   colors?: { haloColor?: number; hatColor?: number; auraColor?: number };
 };
-export type Look = { cape: string; wings: string; halo: string; haloColor: number; hat: string; hatColor: number; aura: string; auraColor: number; pet: string; petLeft: boolean; nametag: string; icon: string; petName?: string; petColor?: number; plainTag?: boolean; shield?: string; trail?: string; face?: string; back?: string; neck?: string };
+export type Look = { cape: string; wings: string; halo: string; haloColor: number; hat: string; hatColor: number; aura: string; auraColor: number; pet: string; petLeft: boolean; nametag: string; icon: string; petName?: string; petColor?: number; plainTag?: boolean; shield?: string; trail?: string; face?: string; back?: string; neck?: string; faceX?: number; faceY?: number; faceFlip?: boolean };
 
 export type OptimisePlan = {
   ram_total_mb: number; cpu: string; cores: number; gpu: string; gpu_kind: "dedicated" | "integrated" | "unknown";

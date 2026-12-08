@@ -11,6 +11,7 @@ export function playCape(viewer: { loadCape: (src: HTMLCanvasElement, o?: { back
 export function auraColour(style: string, c: number, t: number, now: number): THREE.Color;
 export function auraPoints(style: string, now: number, out: (x: number, y: number, z: number, size: number, bright: number, t: number) => void): void;
 export function makeVoxel(id: string, onBody: boolean): any;
+export function fitFace(g: any, look: { faceX?: number; faceY?: number; faceFlip?: boolean } | null | undefined): any;
 export function trailRgb(style: string, c: number, t: number, now: number): number;
 export function colourAt(c: number, t: number, now: number): THREE.Color;
 export function glow(color: number, opacity?: number): THREE.MeshBasicMaterial;
