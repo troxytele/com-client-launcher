@@ -256,5 +256,11 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Orange Justice",
     "desc": "Hit the beat.",
     "emoji": "🍊"
+  ,
+  {
+    "id": "floss",
+    "name": "Floss",
+    "desc": "Floss like a pro.",
+    "emoji": "🦷"
   }
 ];
