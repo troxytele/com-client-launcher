@@ -250,23 +250,5 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Gangnam Style",
     "desc": "The full dance.",
     "emoji": "🕺"
-  },
-  {
-    "id": "orange_justice",
-    "name": "Orange Justice",
-    "desc": "Hit the beat.",
-    "emoji": "🍊"
-  },
-  {
-    "id": "billy_bounce",
-    "name": "Billy Bounce",
-    "desc": "Bounce, kick back, punch it out.",
-    "emoji": "🥊"
-  },
-  {
-    "id": "floss",
-    "name": "Floss",
-    "desc": "Floss like a pro.",
-    "emoji": "🦷"
   }
 ];
