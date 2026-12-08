@@ -220,5 +220,35 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Pray",
     "desc": "Kneel down, hands together.",
     "emoji": "🙏"
+  },
+  {
+    "id": "breakdance_flare",
+    "name": "Breakdance Flare",
+    "desc": "Spin on your hands, legs flying.",
+    "emoji": "🌀"
+  },
+  {
+    "id": "sobbing",
+    "name": "Sobbing",
+    "desc": "Feeling small, face in your hands.",
+    "emoji": "😭"
+  },
+  {
+    "id": "love",
+    "name": "Love",
+    "desc": "Hearts everywhere.",
+    "emoji": "💕"
+  },
+  {
+    "id": "apologize",
+    "name": "Apologize",
+    "desc": "On your knees: please forgive me!",
+    "emoji": "🙇"
+  },
+  {
+    "id": "gangnam_style",
+    "name": "Gangnam Style",
+    "desc": "The full dance.",
+    "emoji": "🕺"
   }
 ];
