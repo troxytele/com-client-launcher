@@ -1,9 +1,9 @@
-// Shoes, hands, tails, hip items, overlays and orbits: one voxel model each, its top parts named after the body part they go
+// Overlays and orbits: one voxel model each, its top parts named after the body part they go
 // with ("b_right_leg"), like the game's Wear / WingsFeature.renderWear. Also the "Mini You" models in the player's own skin.
 import * as THREE from "three";
 import { buildPart, modelAndTex } from "./pets.js";
 
-export const WEAR_SLOTS = ["shoes", "hands", "tail", "hip", "overlay", "orbit"];
+export const WEAR_SLOTS = ["overlay", "orbit"];
 const jsons = {};
 export const loadModelFile = (base) => (jsons[base] ||= fetch(`${base}/models.json`).then((r) => r.json()));
 
@@ -21,7 +21,7 @@ export function animateParts(parts, age) {
       if (num[1] === "orbit") p.rotation.y = r.yaw + (k % 2 ? -1 : 1) * age * (0.035 + (k % 3) * 0.006);
       else if (num[1] === "turn") p.rotation.y = r.yaw + age * 0.12 + k * 1.3;
       else p.position.y = r.y + Math.sin(age * 0.08 + k * 1.9) * 1.4;
-    } else if (n === "tail") p.rotation.y = r.yaw + Math.sin(age * 0.3) * 0.4;
+    }
     else if (n === "spin") p.rotation.y = r.yaw + age * 0.12;
     else if (n === "wheel") p.rotation.z = r.roll + age * 0.05;
     else if (n === "sway") p.rotation.z = r.roll + Math.sin(age * 0.05) * 0.06;

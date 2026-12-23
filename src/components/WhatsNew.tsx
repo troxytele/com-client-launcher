@@ -10,8 +10,8 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
     items: [
       ["sparkle", "Pets that follow you", "36 pets walk behind you in game: penguin, corgi, capybara, a reindeer with a glowing nose and many more."],
       ["shirt", "Buddies", "The small pets on your shoulder are called Buddies now. You keep everything you own."],
-      ["sparkle", "Six new categories", "Shoes, hands, tails, hip, overlays and orbits: sneakers, sheathed swords, glints over your whole body and things that circle you."],
-      ["sparkle", "Mini You", "A small you in your own skin: it walks behind you, sits on your shoulder or head, hugs your arm or hangs from a chain."],
+      ["sparkle", "New: overlays and orbits", "Glints, flames or frost over your whole body, and hearts, planets or snowflakes that circle you."],
+      ["sparkle", "Mini You", "A small you in your own skin: it walks behind you, sits on your shoulder or head, or hangs from a chain."],
       ["play", "New emotes, auras and trails", "18 emotes, 20 auras and 10 trails, each with its own preview."],
       ["sparkle", "Sharper name icons", "All name icons are redrawn with more detail."],
     ],

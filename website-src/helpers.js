@@ -554,7 +554,7 @@ export function setShieldBase(base) {
 }
 
 // shields with a shape of their own: voxel models (models.json and tex/ in the shield folder), like the game's Shields.SHAPED
-export const SHAPED_SHIELDS = new Set(["viking", "sun_disc", "knight", "kite", "tower", "hex_core", "crystal", "big_heart", "turtle_shell", "dragon_guard", "crescent", "clockwork", "cookie", "sunflower"]);
+export const SHAPED_SHIELDS = new Set(["viking", "sun_disc", "knight", "kite", "tower", "hex_core", "crystal", "big_heart", "turtle_shell", "dragon_guard", "crescent", "clockwork", "cookie", "sunflower", "nordic_mitten", "spell_book", "peppermint", "dragon_egg", "pizza_shield", "record_player", "treasure_lid", "royal_mirror", "scallop", "snowflake_shield", "snow_globe_shield"]);
 let shieldModels = null;
 
 async function shapedShield(id, mat) {

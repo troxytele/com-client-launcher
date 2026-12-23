@@ -3,8 +3,8 @@
 (() => {
   const { API, el, get } = window.CC;
   const $ = (id) => document.getElementById(id);
-  const look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", shoes: "none", hands: "none", tail: "none", hip: "none", overlay: "none", orbit: "none", follower: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
-  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", shoes: "shoes", hands: "hands", tails: "tail", hips: "hip", overlays: "overlay", orbits: "orbit", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
+  const look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", overlay: "none", orbit: "none", follower: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
+  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", overlays: "overlay", orbits: "orbit", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
   // wing types (WingsFeature.Shape): which design is which
   const wingType = (id) => (["monarch", "morpho", "celestial"].includes(id) ? "Butterfly" : id === "pixie" || id.endsWith("_fairy") ? "Fairy"
     : ["dragon", "devil", "blue_dragon", "bat", "emerald"].includes(id) ? "Dragon" : "Feathered");
@@ -13,10 +13,10 @@
   const SWATCHES = [0xffe07a, 0xffffff, 0xff6fae, 0xb9a6ff, 0x5aa9ff, 0x4fe3a0, 0xff5a5a, 0xff9f43, 0x1a1a1a];
   // cat and dog ears come in real fur colours: white, cream, golden, ginger, brown, dark brown, grey, black
   const EAR_COLORS = [0xededed, 0xefddb8, 0xd9a55b, 0xd07a33, 0x7b4a2d, 0x4a2e1c, 0x8c8782, 0x1e1a19];
-  const WEAR = new Set(["shoes", "hands", "tails", "hips", "overlays", "orbits"]); // worn on any part of the body
+  const WEAR = new Set(["overlays", "orbits"]); // worn on any part of the body
   let catalog = null;
   let prices = null; // "cape:<hash>" -> points (0 = free), from the server's shop
-  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", shoes: "shoes", hands: "hands", tails: "tail", hips: "hip", overlays: "overlay", orbits: "orbit", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon", emotes: "emote" };
+  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", overlays: "overlay", orbits: "orbit", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon", emotes: "emote" };
   let seasons = new Map(); // seasonal items (Christmas, limited drops, advent): "kind:id" -> {name, start, end, only}
   let only = new Map(); // "kind:id" -> "advent" (can't be bought) or "limited"
   let deal = null; // today's deal: one item 30% off for a day
@@ -472,10 +472,6 @@
     look.face = maybe("faces", 0.3);
     look.neck = maybe("necks", 0.25);
     look.follower = maybe("followers", 0.6);
-    look.shoes = maybe("shoes", 0.7);
-    look.hands = maybe("hands", 0.3);
-    look.hip = maybe("hips", 0.3);
-    if (behind === "backs") look.tail = maybe("tails", 0.4);
     look.overlay = maybe("overlays", 0.12);
     look.orbit = maybe("orbits", 0.2);
     look.pet = maybe("pets", 0.4);

@@ -20,7 +20,7 @@
     { biome: "mushroom", name: "Mushroom Fields", look: { wings: "koi_fins", hat: "mushroom_cap", pet: "mushroom" }, side: 2.55 },
     { biome: "desert", name: "Desert", look: { hat: "sombrero", back: "katana", pet: "cactus_pal" }, emote: "popcorn", side: -0.4 },
   ];
-  const NONE = { cape: "none", wings: "none", halo: "none", hat: "none", aura: "none", trail: "none", face: "none", back: "none", neck: "none", follower: "none", shoes: "none", hands: "none", tail: "none", hip: "none", overlay: "none", orbit: "none", pet: "none", shield: "none", nametag: "none", icon: "none", hatColor: 0x2a2a33 };
+  const NONE = { cape: "none", wings: "none", halo: "none", hat: "none", aura: "none", trail: "none", face: "none", back: "none", neck: "none", follower: "none", overlay: "none", orbit: "none", pet: "none", shield: "none", nametag: "none", icon: "none", hatColor: 0x2a2a33 };
   const HOLD = 11000;
 
   function hero() {

@@ -378,7 +378,7 @@
         };
         pts.append(stat(p.shop.points, "points"), stat(p.shop.earned, "earned in total"));
         box.append(pts);
-        const NAMES = { cape: "Cape", wings: "Wings", halo: "Halo", hat: "Hat", aura: "Aura", emote: "Emote", pet: "Buddy", follower: "Pet", shoes: "Shoes", hands: "Hands", tail: "Tail", hip: "Hip", overlay: "Overlay", orbit: "Orbit", nametag: "Name tag", icon: "Name icon" };
+        const NAMES = { cape: "Cape", wings: "Wings", halo: "Halo", hat: "Hat", aura: "Aura", emote: "Emote", pet: "Buddy", follower: "Pet", overlay: "Overlay", orbit: "Orbit", nametag: "Name tag", icon: "Name icon" };
         if (p.shop.everything) box.append(el("p", "muted", "Has every cosmetic unlocked (Com Client team)."));
         else if (p.shop.owned.length) {
           box.append(el("h3", null, `Unlocked (${p.shop.owned.length})`));

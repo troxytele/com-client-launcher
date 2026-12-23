@@ -1452,7 +1452,7 @@
       ]
     }
   },
-  "designs": {
+  "designs": { "monstera_bloom": "leaves", "origami_wings": "feather_grand", "clock_hands": "feather_grand", "thundercloud": "feather_grand", "coral_reef": "feather_grand", "candy_glass": "butterfly", "moon_phases": "feather_grand", "stitched_leather": "membrane", "holo_foil": "fairy_grand", "snow_lace": "fairy_grand", "opal_glass": "butterfly_grand", "icy_dragon": "membrane_grand", "snowstorm_wings": "feather_grand", "golden_angel": "feather_grand", "ruby_glass": "feather_grand", "void_wyvern": "membrane_grand",
     "paper_plane": "feather",
     "rose_fairy": "fairy",
     "lilac_fairy": "fairy",
@@ -1572,7 +1572,7 @@
     "thorn_wings": "feather_grand",
     "rune_shards": "shards"
   },
-  "animated": {
+  "animated": { "holo_foil": {"frames": 8, "ms": 110}, "snowstorm_wings": {"frames": 8, "ms": 90},
     "glow_pixie": {
       "frames": 8,
       "ms": 110

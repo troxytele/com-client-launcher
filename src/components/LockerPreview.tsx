@@ -148,7 +148,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     } else v.loadSkin(null);
   }, [skin, slim]);
 
-  // shoes, hands, tail, hip, overlay, orbit
+  // overlay, orbit
   useEffect(() => {
     wears.current?.set(look, slim);
   }, [look, slim, skin]);
