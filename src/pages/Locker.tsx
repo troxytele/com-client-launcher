@@ -276,6 +276,11 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               <Icon name="share" size={15} /> Invite
             </button>
           )}
+          {shop?.wallet.quests && !shop.wallet.everything && (
+            <button className="points-pill" onClick={() => setEarnOpen(true)} title="This week's tasks">
+              <Icon name="check" size={14} /> {`Tasks ${shop.wallet.quests.tasks.filter((q) => q.done).length} / ${shop.wallet.quests.tasks.length}`}
+            </button>
+          )}
           {shop && (
             <button className="points-pill" onClick={() => setEarnOpen(true)} title="How to earn points">
               <Coin size={17} />
@@ -692,6 +697,27 @@ function EarnPoints({ wallet: w, onWallet, onClose }: { wallet: Wallet; onWallet
             )}
           </div>
         </div>
+        {w.quests && (
+          <div className="earn-row">
+            <Icon name="check" size={17} />
+            <div>
+              <b>This week's tasks</b>
+              <p className="muted small">New ones every Monday. Finished tasks pay by themselves.</p>
+              {w.quests.tasks.map((q) => (
+                <div key={q.id} className={"quest" + (q.done ? " done" : "")}>
+                  <span className="quest-text">{q.text}</span>
+                  <span className="quest-points">{q.done ? <Icon name="check" size={13} /> : `+${q.points}`}</span>
+                  <div className="earn-bar">
+                    <span style={{ width: `${Math.min(100, (q.have / q.need) * 100)}%` }} />
+                  </div>
+                  <small className="muted">
+                    {q.unit === "time" ? `${Math.floor(q.have / 60)} / ${q.need / 60} min` : `${q.have} / ${q.need}`}
+                  </small>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="earn-row">
           <Icon name="users" size={17} />
           <div>

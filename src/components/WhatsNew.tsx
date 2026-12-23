@@ -10,6 +10,7 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
     items: [
       ["image", "Minecraft worlds behind you", "Locker → Background: stand in a meadow, a cherry grove, the Nether and six more places, built from your own Minecraft's blocks. Drag to look around, up and down."],
       ["play", "Emotes you can see", "Every emote card shows your own skin doing it, with its props. Point at one and it moves."],
+      ["check", "Weekly tasks", "Three tasks every week for extra points, like playing on a server with a friend: Locker → your points."],
       ["sparkle", "Sunglasses", "The old gold sunglasses are back."],
     ],
   },

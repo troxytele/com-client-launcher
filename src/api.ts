@@ -133,7 +133,9 @@ export type GiftFriend = { uuid: string; name: string; username: string; avatar:
 export type Deal = { kind: ShopKind; id: string; name: string; price: number; full_price: number; off: number; ends: number };
 export type CalendarDay = { day: number; points: number; claimed: boolean; today: boolean };
 export type Calendar = { streak: number; best: number; claimed_today: boolean; today_reward: number; week: number; days: CalendarDay[]; next_at: number };
+export type Quest = { id: string; text: string; have: number; need: number; unit: "time" | "count"; points: number; done: boolean };
 export type Wallet = {
+  quests?: { ends: number; tasks: Quest[] }; // this week's tasks; missing on an older server
   points: number;
   everything: boolean;
   today: number;

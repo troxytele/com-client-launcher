@@ -1,5 +1,18 @@
 {
 "exact": {
+"This week's tasks": "Tâches de la semaine",
+"New ones every Monday. Finished tasks pay by themselves.": "De nouvelles chaque lundi. Les tâches finies sont payées toutes seules.",
+"Play for 3 hours": "Joue 3 heures",
+"Play for 5 hours": "Joue 5 heures",
+"Play on 4 different days": "Joue 4 jours différents",
+"Play on 6 different days": "Joue 6 jours différents",
+"Play 2 hours on servers": "Joue 2 heures sur des serveurs",
+"Play 30 minutes on the same server as a friend": "Joue 30 minutes sur le même serveur qu'un ami",
+"Play an hour on the same server as a friend": "Joue une heure sur le même serveur qu'un ami",
+"Claim your daily reward 4 times": "Récupère ta récompense quotidienne 4 fois",
+"Share a screenshot": "Partage une capture d'écran",
+"Weekly tasks": "Tâches hebdomadaires",
+"Three tasks every week for extra points, like playing on a server with a friend: Locker \u2192 your points.": "Trois tâches chaque semaine pour des points en plus, comme jouer sur un serveur avec un ami : Locker → tes points.",
 "Minecraft worlds behind you": "Des mondes Minecraft derrière toi",
 "Locker → Background: stand in a meadow, a cherry grove, the Nether and six more places, built from your own Minecraft's blocks. Drag to look around, up and down.": "Locker → Décor : place-toi dans une prairie, un bosquet de cerisiers, le Nether et six autres lieux, faits avec les blocs de ton propre Minecraft. Glisse pour regarder autour, en haut et en bas.",
 "Emotes you can see": "Des emotes visibles",
@@ -896,6 +909,9 @@
 "Copy link": "Copier le lien"
 },
 "templates": {
+"Tasks {0} / {1}": "Tâches {0} / {1}",
+"Weekly task: {0}": "Tâche de la semaine : {0}",
+"Weekly task done: {0}. +{1} points": "Tâche de la semaine terminée : {0}. +{1} points",
 "\"{0}\" is on your desktop now: double-click it to play": "« {0} » est maintenant sur ton bureau : double-clique pour jouer",
 "A gift from {0}": "Un cadeau de {0}",
 "A limited drop: in the shop until {0}": "Édition limitée : dans la boutique jusqu'au {0}",

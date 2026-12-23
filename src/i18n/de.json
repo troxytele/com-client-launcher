@@ -1,5 +1,18 @@
 {
 "exact": {
+"This week's tasks": "Aufgaben dieser Woche",
+"New ones every Monday. Finished tasks pay by themselves.": "Jeden Montag neue. Fertige Aufgaben zahlen sich von selbst aus.",
+"Play for 3 hours": "Spiel 3 Stunden",
+"Play for 5 hours": "Spiel 5 Stunden",
+"Play on 4 different days": "Spiel an 4 verschiedenen Tagen",
+"Play on 6 different days": "Spiel an 6 verschiedenen Tagen",
+"Play 2 hours on servers": "Spiel 2 Stunden auf Servern",
+"Play 30 minutes on the same server as a friend": "Spiel 30 Minuten auf demselben Server wie ein Freund",
+"Play an hour on the same server as a friend": "Spiel eine Stunde auf demselben Server wie ein Freund",
+"Claim your daily reward 4 times": "Hol dir 4-mal die tägliche Belohnung",
+"Share a screenshot": "Teile einen Screenshot",
+"Weekly tasks": "Wochenaufgaben",
+"Three tasks every week for extra points, like playing on a server with a friend: Locker \u2192 your points.": "Jede Woche drei Aufgaben für Extra-Punkte, zum Beispiel mit einem Freund auf einem Server spielen: Locker → deine Punkte.",
 "Minecraft worlds behind you": "Minecraft-Welten hinter dir",
 "Locker → Background: stand in a meadow, a cherry grove, the Nether and six more places, built from your own Minecraft's blocks. Drag to look around, up and down.": "Locker → Hintergrund: Steh auf einer Wiese, im Kirschhain, im Nether und an sechs weiteren Orten, gebaut aus den Blöcken deines eigenen Minecraft. Ziehen, um dich umzusehen, auch nach oben und unten.",
 "Emotes you can see": "Emotes zum Ansehen",
@@ -896,6 +909,9 @@
 "Copy link": "Link kopieren"
 },
 "templates": {
+"Tasks {0} / {1}": "Aufgaben {0} / {1}",
+"Weekly task: {0}": "Wochenaufgabe: {0}",
+"Weekly task done: {0}. +{1} points": "Wochenaufgabe geschafft: {0}. +{1} Punkte",
 "\"{0}\" is on your desktop now: double-click it to play": "„{0}“ ist jetzt auf deinem Desktop: Doppelklick zum Spielen",
 "A gift from {0}": "Ein Geschenk von {0}",
 "A limited drop: in the shop until {0}": "Limitiert: im Shop bis {0}",
