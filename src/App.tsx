@@ -215,7 +215,7 @@ export default function App() {
   };
 
   return (
-    <div className={"app" + (introOver ? " entered" : " waiting")}>
+    <div className={"app" + (introOver ? " entered" : " waiting")} data-page={page}>
       <Backdrop />
       <SideRail
         tabs={tabs}

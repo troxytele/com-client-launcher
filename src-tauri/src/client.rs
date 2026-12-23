@@ -119,7 +119,7 @@ pub async fn ensure(paths: &Paths, mc: &str, custom: Option<&str>, replay: bool,
         wanted.push(("replaymod", "ReplayMod"));
     }
     if perf && !config::is_legacy(mc) {
-        wanted.extend([("sodium", "Sodium"), ("lithium", "Lithium"), ("ferrite-core", "FerriteCore"), ("entityculling", "EntityCulling")]);
+        wanted.extend([("sodium", "Sodium"), ("lithium", "Lithium"), ("ferrite-core", "FerriteCore"), ("entityculling", "EntityCulling"), ("immediatelyfast", "ImmediatelyFast")]);
     }
     for (slug, title) in wanted {
         if let Some(p) = optional(paths, &mut state, slug, title, mc, rep).await {

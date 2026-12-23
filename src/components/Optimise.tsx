@@ -98,7 +98,7 @@ export default function Optimise({ profile, onClose, onDone }: { profile: Profil
               </b>
             </div>
             <div className="opt-row">
-              <span>Performance mods (Sodium, Lithium, FerriteCore, EntityCulling)</span>
+              <span>Performance mods (Sodium, Lithium, FerriteCore, EntityCulling, ImmediatelyFast)</span>
               <b>{profile.performance_mods ? "On (stays on)" : "Off → On"}</b>
             </div>
             <div className="opt-row head">

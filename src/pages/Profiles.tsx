@@ -569,7 +569,7 @@ export default function Profiles({
             <div className="setting">
               <div>
                 <b>Performance mods</b>
-                <span>Sodium, Lithium, FerriteCore and EntityCulling for a lot more FPS. Hidden from your mods folder.</span>
+                <span>Sodium, Lithium, FerriteCore, EntityCulling and ImmediatelyFast for a lot more FPS. Hidden from your mods folder.</span>
               </div>
               <Switch on={p.performance_mods !== false} onChange={(v) => setP({ ...p, performance_mods: v })} />
             </div>

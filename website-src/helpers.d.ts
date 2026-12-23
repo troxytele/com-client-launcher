@@ -21,3 +21,4 @@ export const VOXEL_HATS: Set<string>;
 export function setHatBase(base: string): void;
 export function setShieldBase(base: string): void;
 export function makeShield(id: string): THREE.Group;
+export const SHAPED_SHIELDS: Set<string>;

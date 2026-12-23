@@ -5322,3 +5322,34 @@ html.festive .fairy-lights {
 .shop-card .new-badge { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: linear-gradient(90deg, #ff6fd8, #a77bff); color: #fff; }
 .buy-emote { cursor: pointer; }
 .shop-card { position: relative; }
+
+/* ---- menu backgrounds (Settings → Menu background): the game's rendered block worlds ---- */
+.scene, .scene img, .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene img { object-fit: cover; transform: scale(1.17); }
+.scene canvas { opacity: 0; transition: opacity 0.5s; }
+.scene canvas.on { opacity: 1; }
+.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.38) 30%, rgba(0, 0, 0, 0.55)); }
+.block-sub { display: flex; flex-direction: column; gap: 3px; margin: 18px 0 10px; }
+.block-sub b { font-size: 14px; }
+.block-sub span { font-size: 12.5px; color: var(--muted); }
+.scene-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.scene-card { position: relative; padding: 0; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+.scene-card:hover { transform: translateY(-2px); border-color: var(--line-hi); }
+.scene-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.scene-card img, .scene-card .plain { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene-card .plain { background: radial-gradient(circle at 30% 35%, rgba(var(--accent-rgb), 0.55) 0 1.5px, transparent 2.5px), radial-gradient(circle at 70% 60%, rgba(var(--accent-rgb), 0.7) 0 1.5px, transparent 2.5px), radial-gradient(circle at 48% 78%, rgba(var(--accent-rgb), 0.4) 0 1px, transparent 2px), radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.16), transparent 70%); }
+.scene-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 10px 7px; text-align: left; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.8)); }
+/* with a scene: the Play tab's banner opens onto it, everything you read gets a darker glass */
+.with-scene .rail { background: linear-gradient(180deg, rgba(8, 8, 10, 0.72), rgba(8, 8, 10, 0.6)); }
+.with-scene .rail button { color: rgba(255, 255, 255, 0.72); }
+.with-scene .rail button.on { color: #fff; }
+.with-scene .glass, .with-scene .launchbar { background: linear-gradient(180deg, rgba(12, 12, 15, 0.72), rgba(8, 8, 10, 0.66)); backdrop-filter: blur(12px); }
+.with-scene .banner { background: none; box-shadow: none; }
+.with-scene .banner::before { background: none; }
+html.with-scene .banner .banner-art { background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), transparent 60%), linear-gradient(0deg, rgba(0, 0, 0, 0.55), transparent 55%); }
+.with-scene .banner-grid, .with-scene .banner-mark, .with-scene .banner-glow { display: none; }
+.with-scene .page-head, .with-scene .strip-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.with-scene .page-head .muted { color: rgba(255, 255, 255, 0.78); }
+/* the pages full of cards: the scene steps back so everything stays easy to read */
+.scene::after { transition: background-color 0.35s; }
+.app:not([data-page="home"]) .scene::after { background-color: rgba(4, 4, 6, 0.62); }

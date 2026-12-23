@@ -1,15 +1,41 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { startScene } from "../scenes";
 import { getLook, onLook } from "../theme";
+
+// One of the game's rendered menu backgrounds; its small picture stands in until it is ready (or if WebGL is missing).
+function Scene({ file, moving }: { file: string; moving: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    startScene(ref.current!, file, moving, () => !gone && setOn(true))
+      .then((s) => (gone ? s() : (stop = s)))
+      .catch((e) => console.warn("menu background", e));
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [file, moving]);
+  return (
+    <div className="scene">
+      <img src={`/scenes/${file}.webp`} alt="" />
+      <canvas ref={ref} className={on ? "on" : ""} />
+    </div>
+  );
+}
 
 // The window background: black, a fine dot grid that fades out to the edges, a slow light in the theme color and
 // (unless turned off in Settings) specks of dust drifting up.
 export default function Backdrop() {
   const [moving, setMoving] = useState(getLook().stars);
+  const [scene, setScene] = useState(getLook().scene);
   const [festive, setFestive] = useState(getLook().festive);
   useEffect(
     () =>
       onLook((l) => {
         setMoving(l.stars);
+        setScene(l.scene);
         setFestive(l.festive);
       }),
     [],
@@ -44,9 +70,15 @@ export default function Backdrop() {
 
   return (
     <div className="backdrop">
-      <div className="dots" />
-      <div className="sweep" />
-      {festive && moving && (
+      {scene ? (
+        <Scene key={scene + moving} file={scene} moving={moving} />
+      ) : (
+        <>
+          <div className="dots" />
+          <div className="sweep" />
+        </>
+      )}
+      {festive && moving && scene !== "village" && (
         <div className="snow">
           {snow.map((p, i) => (
             <i
@@ -68,7 +100,7 @@ export default function Backdrop() {
         </div>
       )}
       {festive && <div className="frost" />}
-      {moving && !festive && (
+      {moving && !festive && !scene && (
         <div className="dust">
           {dust.map((p, i) => (
             <i

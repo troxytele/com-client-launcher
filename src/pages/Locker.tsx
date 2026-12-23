@@ -11,6 +11,7 @@ import GiftDialog from "../components/GiftDialog";
 import NameTag from "../components/NameTag";
 import { CUSTOM_CAPES } from "../../website-src/helpers.js";
 import { WING_SHAPES, wingShape } from "../../website-src/wings.js";
+import { SHAPED_SHIELDS } from "../../website-src/helpers.js";
 import { groupOf, isExtraColor, titleOf, shownColor, idsOf } from "../../website-src/variants.js";
 
 // Com Client's own voxel pets and hats (the card picture is a rendered PNG)
@@ -183,7 +184,10 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
   const items: CosmeticItem[] = useMemo(() => {
     // advent calendar items only show once they're yours
     const owned = (id: string) => !!shop?.items.find((x) => x.kind === t.field && x.id === id && x.owned);
+    // things the server doesn't sell yet (this launcher can be newer) stay out of the list
+    const sold = new Set(shop?.items.filter((x) => x.kind === t.field).map((x) => x.id));
     const list = (catalog?.[tab] ?? [])
+      .filter((i) => !sold.size || sold.has(i.id))
       .filter((i) => !ADVENT_ITEMS.has(t.field + ":" + i.id) || owned(i.id))
       .filter((i) => !isExtraColor(t.field, i.id))
       .map((i) => ({ ...i, name: titleOf(t.field, i.id, i.name) }));
@@ -220,7 +224,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       case "pet":
         return <img className="voxel-art" src={`/cosmetics/pets/${id}.png`} alt="" />;
       case "shield":
-        return <img className="voxel-art" src={`/cosmetics/shields/${id}.webp`} alt="" />; // animated, like in game
+        return <img className="voxel-art" src={`/cosmetics/shields/${id}.${SHAPED_SHIELDS.has(id) ? "png" : "webp"}`} alt="" />; // animated, like in game
       case "nametag":
         return <NameTag style={id} name={skin?.name || "Name"} className="nametag-art" />;
       case "icon":

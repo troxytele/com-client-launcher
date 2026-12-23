@@ -1,4 +1,7 @@
-// Launcher colors. Black is the default; the others only change the accent + a hint of tint in the background.
+import { SCENES } from "./scenes";
+
+// Launcher colors: the same themes as the game's menus (Theme.java). Black is the default; the others tint the
+// background and panels and change the accent.
 export type Theme = {
   id: string;
   name: string;
@@ -11,14 +14,6 @@ export type Theme = {
   onAccent: string;
 };
 
-export const THEMES: Theme[] = [
-  { id: "black", name: "Black", bg: "#000000", bg2: "#0a0a0b", surface: "rgba(14, 14, 16, 0.97)", accent: "#ffffff", accent2: "#bfbfc4", hi: "#ffffff", onAccent: "#050505" },
-  { id: "violet", name: "Violet", bg: "#06040b", bg2: "#0d0a16", surface: "rgba(18, 13, 30, 0.97)", accent: "#a77bff", accent2: "#7c4dff", hi: "#c4a6ff", onAccent: "#ffffff" },
-  { id: "ocean", name: "Ocean", bg: "#02060c", bg2: "#081120", surface: "rgba(10, 18, 32, 0.97)", accent: "#5aa9ff", accent2: "#2f6fff", hi: "#93c8ff", onAccent: "#ffffff" },
-  { id: "rose", name: "Rose", bg: "#0a0408", bg2: "#160912", surface: "rgba(28, 12, 22, 0.97)", accent: "#ff6fae", accent2: "#e8357f", hi: "#ffa3cb", onAccent: "#ffffff" },
-  { id: "emerald", name: "Emerald", bg: "#020906", bg2: "#07150f", surface: "rgba(10, 26, 19, 0.97)", accent: "#4fe3a0", accent2: "#17a86b", hi: "#93f2c6", onAccent: "#03140c" },
-  { id: "sunset", name: "Sunset", bg: "#0b0603", bg2: "#170d06", surface: "rgba(30, 17, 9, 0.97)", accent: "#ffa24c", accent2: "#ff6a2b", hi: "#ffc387", onAccent: "#1a0b02" },
-];
 
 // ---------------------------------------------------------------- custom color
 
@@ -37,18 +32,18 @@ export function isHex(v: string) {
   return /^#[0-9a-fA-F]{6}$/.test(v);
 }
 
-/** A whole theme from one color the player picked. */
-export function customTheme(color: string): Theme {
+/** A whole theme from one color. */
+export function customTheme(color: string, id = "custom", name = "Custom"): Theme {
   const c = parse(isHex(color) ? color : "#ff5a6a");
   const black = [0, 0, 0];
   const white = [255, 255, 255];
   const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
-  const s = mix(black, c, 0.11);
+  const s = mix([11, 11, 14], c, 0.12);
   return {
-    id: "custom",
-    name: "Custom",
-    bg: hex(mix(black, c, 0.035)),
-    bg2: hex(mix(black, c, 0.075)),
+    id,
+    name,
+    bg: hex(mix([4, 4, 5], c, 0.05)),
+    bg2: hex(mix([6, 6, 7], c, 0.09)),
     surface: `rgba(${s.map(Math.round).join(", ")}, 0.97)`,
     accent: hex(c),
     accent2: hex(mix(c, black, 0.22)),
@@ -57,7 +52,22 @@ export function customTheme(color: string): Theme {
   };
 }
 
-export type Look = { theme: string; stars: boolean; custom: string; festive: boolean };
+export const THEMES: Theme[] = [
+  { id: "black", name: "Black", bg: "#000000", bg2: "#0a0a0b", surface: "rgba(14, 14, 16, 0.97)", accent: "#ffffff", accent2: "#bfbfc4", hi: "#ffffff", onAccent: "#050505" },
+  customTheme("#3a5bff", "midnight", "Midnight"),
+  customTheme("#8a4dff", "violet", "Violet"),
+  customTheme("#ff3a4a", "crimson", "Crimson"),
+  customTheme("#3acf6a", "forest", "Forest"),
+  customTheme("#22b8d8", "ocean", "Ocean"),
+  customTheme("#ff5ca8", "rose", "Rose"),
+  customTheme("#ffa42a", "amber", "Amber"),
+];
+
+/** Themes from before, under their names now. */
+const RENAMED: Record<string, string> = { emerald: "forest", sunset: "amber" };
+
+/** scene: the menu background, "" for the dust or a file in public/scenes. */
+export type Look = { theme: string; scene: string; stars: boolean; custom: string; festive: boolean };
 
 /** The Christmas look is on by default from November 1 to Twelfth Night (Jan 6). */
 export function festiveSeason(d = new Date()) {
@@ -70,10 +80,10 @@ const KEY = "look";
 export function getLook(): Look {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    const theme = v.theme === "crimson" ? "custom" : typeof v.theme === "string" ? v.theme : "black";
-    return { theme, stars: v.stars !== false, custom: isHex(v.custom) ? v.custom : "#ff5a6a", festive: typeof v.festive === "boolean" ? v.festive : festiveSeason() };
+    const theme = typeof v.theme === "string" ? (RENAMED[v.theme] ?? v.theme) : "black";
+    return { theme, scene: SCENES.some((x) => x.file === v.scene) ? v.scene : "", stars: v.stars !== false, custom: isHex(v.custom) ? v.custom : "#ff5a6a", festive: typeof v.festive === "boolean" ? v.festive : festiveSeason() };
   } catch {
-    return { theme: "black", stars: true, custom: "#ff5a6a", festive: festiveSeason() };
+    return { theme: "black", scene: "", stars: true, custom: "#ff5a6a", festive: festiveSeason() };
   }
 }
 
@@ -114,5 +124,6 @@ export function applyLook(l: Look = getLook()) {
   r.setProperty("--accent2-rgb", rgb(t.accent2));
   r.setProperty("--on-accent", t.onAccent);
   document.documentElement.dataset.theme = t.id;
+  document.documentElement.classList.toggle("with-scene", !!l.scene);
   document.documentElement.classList.toggle("festive", l.festive);
 }

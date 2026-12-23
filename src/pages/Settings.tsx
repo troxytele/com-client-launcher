@@ -6,6 +6,7 @@ import { api, Info, msg, Settings as S } from "../api";
 import { toast } from "../stores";
 import Icon from "../components/Icon";
 import { Spinner, Switch } from "../components/Ui";
+import { SCENES } from "../scenes";
 import { getLook, isHex, Look, onLook, setLook, THEMES } from "../theme";
 import { getSounds, setSounds, sfx, SoundPrefs } from "../sounds";
 import { ImportProgress, ImportSource, ago } from "../api";
@@ -83,6 +84,18 @@ export default function Settings({ info, reload, running }: { info: Info; reload
             </div>
           </div>
         )}
+        <div className="block-sub">
+          <b>Menu background</b>
+          <span>The same block worlds as in the game's menus, with animals and a slow camera flight. They stand still while you play, so they cost no FPS.</span>
+        </div>
+        <div className="scene-cards">
+          {[{ name: "Particles", file: "" }, ...SCENES].map((s) => (
+            <button key={s.name} className={"scene-card" + (look.scene === s.file ? " on" : "")} onClick={() => setLook({ ...look, scene: s.file })}>
+              {s.file ? <img src={`/scenes/${s.file}_small.webp`} alt="" /> : <i className="plain" />}
+              <span>{s.name}</span>
+            </button>
+          ))}
+        </div>
         <div className="setting">
           <div>
             <b>Language</b>
@@ -99,7 +112,7 @@ export default function Settings({ info, reload, running }: { info: Info; reload
         <div className="setting">
           <div>
             <b>Moving background</b>
-            <span>Specks of light drifting slowly behind everything. Turn off for a still background.</span>
+            <span>Drifting specks of light, or the life in a menu background. Turn off for a still picture.</span>
           </div>
           <Switch on={look.stars} onChange={(v) => setLook({ ...look, stars: v })} />
         </div>

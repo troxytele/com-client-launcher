@@ -97,6 +97,7 @@ const PETS = {
   crystal_golem: [false, 0.55],
   space_whale: [true, 0.5],
   bonsai: [false, 0.55],
+  raccoon: [false, 0.55], lion: [false, 0.52], unicorn: [false, 0.55], elephant: [false, 0.50], monkey: [false, 0.55], crab: [false, 0.50], shark: [true, 0.55], toucan: [false, 0.55], cactus_pal: [false, 0.52], boba_pal: [false, 0.55], mini_planet: [true, 0.50], sushi_pal: [false, 0.52],
 };
 // every pet is Com Client's own chibi voxel model now
 const OWN = new Set(Object.keys(PETS));
@@ -285,6 +286,7 @@ export async function loadPet(id, base, left) {
             const [f, c] = n.slice(4).split("_").map(Number);
             g.visible = Math.floor(age / 2) % c === f;
           } else if (n === "waddle") g.rotation.z = r.roll + Math.sin(age * 0.22) * 0.08;
+          else if (n === "wheel") g.rotation.z = r.roll + age * 0.05;
           else if (n === "sway") g.rotation.z = r.roll + Math.sin(age * 0.05) * 0.06;
           else if (n === "sniff") g.rotation.x = r.pitch + Math.max(0, Math.sin(age * 0.9)) * Math.max(0, Math.sin(age * 0.08)) * 0.25;
           else if (n.startsWith("tentacle")) g.rotation.x = r.pitch + Math.sin(age * 0.15 + n.length) * 0.18;

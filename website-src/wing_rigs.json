@@ -9,7 +9,12 @@
       "label": "Feathered",
       "scale": 0.82,
       "period": 72,
-      "depth": [1.4, 1.2, 1.5, 0.45],
+      "depth": [
+        1.4,
+        1.2,
+        1.5,
+        0.45
+      ],
       "panels": [
         {
           "id": "inner",
@@ -74,7 +79,12 @@
       "label": "Dragon",
       "scale": 0.85,
       "period": 56,
-      "depth": [0.7, 1.6, 1.2, 0.3],
+      "depth": [
+        0.7,
+        1.6,
+        1.2,
+        0.3
+      ],
       "panels": [
         {
           "id": "inner",
@@ -139,7 +149,12 @@
       "label": "Butterfly",
       "scale": 0.8,
       "period": 16,
-      "depth": [0.35, 0.6, 0.8, 0.3],
+      "depth": [
+        0.35,
+        0.6,
+        0.8,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -203,7 +218,12 @@
       "label": "Fairy",
       "scale": 0.62,
       "period": 9,
-      "depth": [0.3, 0.5, 0.6, 0.3],
+      "depth": [
+        0.3,
+        0.5,
+        0.6,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -267,7 +287,12 @@
       "label": "Crystal",
       "scale": 0.85,
       "period": 90,
-      "depth": [2.2, 0, 0, 0.25],
+      "depth": [
+        2.2,
+        0,
+        0,
+        0.25
+      ],
       "panels": [
         {
           "id": "s1",
@@ -387,7 +412,12 @@
       "label": "Flame",
       "scale": 0.82,
       "period": 36,
-      "depth": [1.2, 1.0, 1.2, 0.4],
+      "depth": [
+        1.2,
+        1.0,
+        1.2,
+        0.4
+      ],
       "panels": [
         {
           "id": "inner",
@@ -452,7 +482,12 @@
       "label": "Leaves",
       "scale": 0.85,
       "period": 70,
-      "depth": [0.5, 1.0, 0.6, 0.3],
+      "depth": [
+        0.5,
+        1.0,
+        0.6,
+        0.3
+      ],
       "panels": [
         {
           "id": "l1",
@@ -544,7 +579,12 @@
       "label": "Fan",
       "scale": 0.8,
       "period": 60,
-      "depth": [0.9, 0.4, 0.5, 0.3],
+      "depth": [
+        0.9,
+        0.4,
+        0.5,
+        0.3
+      ],
       "panels": [
         {
           "id": "f0",
@@ -720,7 +760,12 @@
       "label": "Ribbons",
       "scale": 0.85,
       "period": 50,
-      "depth": [0.35, 0.8, 0, 0.2],
+      "depth": [
+        0.35,
+        0.8,
+        0,
+        0.2
+      ],
       "panels": [
         {
           "id": "r1",
@@ -784,7 +829,12 @@
       "label": "Small Feathered",
       "scale": 0.5,
       "period": 40,
-      "depth": [1.4, 1.2, 1.5, 0.45],
+      "depth": [
+        1.4,
+        1.2,
+        1.5,
+        0.45
+      ],
       "panels": [
         {
           "id": "inner",
@@ -849,7 +899,12 @@
       "label": "Grand Feathered",
       "scale": 1.18,
       "period": 96,
-      "depth": [1.4, 1.2, 1.5, 0.45],
+      "depth": [
+        1.4,
+        1.2,
+        1.5,
+        0.45
+      ],
       "panels": [
         {
           "id": "inner",
@@ -914,7 +969,12 @@
       "label": "Small Dragon",
       "scale": 0.52,
       "period": 34,
-      "depth": [0.7, 1.6, 1.2, 0.3],
+      "depth": [
+        0.7,
+        1.6,
+        1.2,
+        0.3
+      ],
       "panels": [
         {
           "id": "inner",
@@ -979,7 +1039,12 @@
       "label": "Grand Dragon",
       "scale": 1.2,
       "period": 76,
-      "depth": [0.7, 1.6, 1.2, 0.3],
+      "depth": [
+        0.7,
+        1.6,
+        1.2,
+        0.3
+      ],
       "panels": [
         {
           "id": "inner",
@@ -1044,7 +1109,12 @@
       "label": "Small Butterfly",
       "scale": 0.5,
       "period": 12,
-      "depth": [0.35, 0.6, 0.8, 0.3],
+      "depth": [
+        0.35,
+        0.6,
+        0.8,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -1108,7 +1178,12 @@
       "label": "Grand Butterfly",
       "scale": 1.15,
       "period": 22,
-      "depth": [0.35, 0.6, 0.8, 0.3],
+      "depth": [
+        0.35,
+        0.6,
+        0.8,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -1172,7 +1247,12 @@
       "label": "Grand Flame",
       "scale": 1.2,
       "period": 44,
-      "depth": [1.2, 1.0, 1.2, 0.4],
+      "depth": [
+        1.2,
+        1.0,
+        1.2,
+        0.4
+      ],
       "panels": [
         {
           "id": "inner",
@@ -1237,7 +1317,12 @@
       "label": "Tiny Fairy",
       "scale": 0.4,
       "period": 7,
-      "depth": [0.3, 0.5, 0.6, 0.3],
+      "depth": [
+        0.3,
+        0.5,
+        0.6,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -1301,7 +1386,12 @@
       "label": "Grand Fairy",
       "scale": 0.95,
       "period": 12,
-      "depth": [0.3, 0.5, 0.6, 0.3],
+      "depth": [
+        0.3,
+        0.5,
+        0.6,
+        0.3
+      ],
       "panels": [
         {
           "id": "fore",
@@ -1458,7 +1548,29 @@
     "solar_flare": "feather",
     "starborn": "feather_grand",
     "void_monarch": "butterfly_grand",
-    "thunder_drake": "membrane_grand"
+    "thunder_drake": "membrane_grand",
+    "pearl_dragon": "membrane_grand",
+    "blossom_drake": "membrane",
+    "clockwork_drake": "membrane",
+    "magma_shards": "shards",
+    "midnight_lace": "butterfly",
+    "shadow_wings": "feather_grand",
+    "watcher_wings": "membrane_grand",
+    "plasma_wings": "membrane_grand",
+    "kraken_wings": "feather_grand",
+    "reaper_wings": "membrane_grand",
+    "blade_wings": "feather_grand",
+    "mecha_wings": "feather_grand",
+    "blood_wings": "feather_grand",
+    "bolt_wings": "feather_grand",
+    "bone_hands": "feather_grand",
+    "eclipse_wings": "feather_grand",
+    "spider_wings": "feather_grand",
+    "glitch_wings": "feather_grand",
+    "koi_fins": "feather_grand",
+    "neon_feathers": "feather_grand",
+    "thorn_wings": "feather_grand",
+    "rune_shards": "shards"
   },
   "animated": {
     "glow_pixie": {
@@ -1516,6 +1628,30 @@
     "thunder_drake": {
       "frames": 8,
       "ms": 110
+    },
+    "mecha_wings": {
+      "frames": 8,
+      "ms": 110
+    },
+    "bolt_wings": {
+      "frames": 8,
+      "ms": 80
+    },
+    "eclipse_wings": {
+      "frames": 8,
+      "ms": 110
+    },
+    "glitch_wings": {
+      "frames": 8,
+      "ms": 100
+    },
+    "neon_feathers": {
+      "frames": 8,
+      "ms": 100
+    },
+    "rune_shards": {
+      "frames": 8,
+      "ms": 120
     }
   }
 }

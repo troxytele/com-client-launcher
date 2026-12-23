@@ -586,7 +586,7 @@ pub struct Parts {
 /// Mods Com Client brings itself: never copied (two copies of the same mod stop the game).
 const OWN_MODS: &[&str] = &["fabric-api", "fabric", "comclient", "replaymod", "fabricloader", "java", "minecraft"];
 /// Speed mods the launcher can add: when the instance brings its own, the profile uses those instead.
-const SPEED_MODS: &[&str] = &["sodium", "lithium", "ferritecore", "entityculling"];
+const SPEED_MODS: &[&str] = &["sodium", "lithium", "ferritecore", "entityculling", "immediatelyfast"];
 
 /// Makes a new profile out of another launcher's instance. Returns the new profile's id.
 pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &str, parts: Parts, progress: &dyn Fn(u64, u64, &str))

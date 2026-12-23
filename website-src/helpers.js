@@ -3,7 +3,7 @@ import { buildPart, loadTex } from "./pets.js";
 import { fireHorns } from "./horns.js";
 
 // hats made of voxels (voxels.py): the same models and textures as the mod, loaded from HAT_BASE
-const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown", "fox_ears", "bunny_ears", "elf_ears", "demon_ears"]);
+const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "pumpkin_hat", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown", "fox_ears", "bunny_ears", "elf_ears", "demon_ears", "backpack", "bell_collar", "cat_headphones", "detective_hat", "diamond_chain", "dog_tag", "eye_patch", "ghost_balloon", "glasses_3d", "gold_chain", "guitar", "heart_balloon", "heart_glasses", "jester_hat", "jetpack", "katana", "kitsune_mask", "laurel_wreath", "magic_staff", "medal", "monocle", "ninja_mask", "oni_mask", "pendant", "pixel_shades", "quiver", "ram_horns", "red_scarf", "rubber_duck", "samurai_helmet", "scythe", "shadow_shards", "shark_hat", "ski_goggles", "skull_mask", "sombrero", "star_balloon", "star_glasses", "sunglasses", "surfboard", "teddy_backpack", "twin_swords", "ufo_balloon", "unicorn_horn", "vr_headset", "windup_key"]);
 let HAT_BASE = "/assets/cosmetics/hats";
 let hatModels = null;
 function setHatBase(b) {
@@ -24,7 +24,7 @@ function voxelHat(style, g) {
       g.add(flip);
       // animated hats (like the game's VoxelModels.animate): frame-by-frame bandanas, swaying ribbons, ears
       const anim = Object.entries(parts);
-      if (anim.some(([n]) => n.startsWith("anim") || n.startsWith("ribbon") || n.endsWith("_ear") || n === "float")) {
+      if (anim.some(([n]) => n.startsWith("anim") || n.startsWith("ribbon") || n.endsWith("_ear") || ["float", "spin", "wheel", "sway"].includes(n))) {
         g.userData.tick = (now) => {
           const age = now / 50;
           for (const [n, p] of anim) {
@@ -38,6 +38,12 @@ function voxelHat(style, g) {
               // floating things (the halo candle) bob and turn a little, like VoxelModels.animate
               p.position.y = r.y + Math.sin(age * 0.07) * 1.2;
               p.rotation.y = r.yaw + Math.sin(age * 0.025) * 0.35;
+            } else if (n === "spin") {
+              p.rotation.y = r.yaw + age * 0.12;
+            } else if (n === "wheel") {
+              p.rotation.z = r.roll + age * 0.05;
+            } else if (n === "sway") {
+              p.rotation.z = r.roll + Math.sin(age * 0.05) * 0.06;
             } else if (n.endsWith("_ear")) {
               p.rotation.z = r.roll + (n.startsWith("left") ? 1 : -1) * Math.max(0, Math.sin(age * 0.155)) * 0.25;
             }
@@ -502,6 +508,7 @@ const CUSTOM_CAPES = {
   cc_fireworks: [32, 90], cc_equalizer: [16, 90], cc_clouds: [16, 140], cc_fish_tank: [16, 120], cc_spiral: [16, 110], cc_hourglass: [32, 150],
   cc_xmas_tree: [16, 140], cc_snow_village: [16, 140], cc_gingerbread: [24, 120], cc_sleigh_ride: [16, 160], cc_fireplace: [16, 100], cc_ugly_sweater: [16, 120],
   cc_neon_rain: [16, 90], cc_plasma: [16, 90], cc_portal: [16, 90], cc_heartbeat: [24, 70], cc_meteor_shower: [24, 90], cc_jellyfish: [16, 120], cc_butterflies: [24, 100], cc_new_year: [24, 100], cc_valentine: [24, 100],
+  cc_dragon_flight: [16, 100], cc_wolf_moon: [16, 140], cc_lighthouse: [24, 110], cc_castle: [16, 140], cc_balloons: [24, 130], cc_autumn: [16, 120], cc_vinyl: [16, 90], cc_clockwork: [16, 110], cc_phoenix_rise: [16, 100], cc_mushroom_glade: [16, 130], cc_cozy_cat: [16, 130], cc_pixel_run: [16, 110], cc_oni_mask: [16, 100], cc_katanas: [16, 90], cc_storm_kanji: [16, 90], cc_flame_kanji: [16, 90], cc_soul_skull: [16, 90], cc_watcher_eyes: [24, 100], cc_red_strike: [16, 80], cc_eclipse: [16, 120], cc_blood_moon: [16, 120], cc_reaper: [16, 120], cc_energy_core: [16, 80], cc_neon_serpent: [24, 80], cc_infinity_flow: [16, 90], cc_shadow_cat: [24, 110],
 };
 
 /** Cuts a cape strip into one canvas per frame. */
@@ -545,14 +552,33 @@ export function setShieldBase(base) {
   shieldBase = base;
 }
 
-// The art is 96 x 96 with the 12 x 22 shield front drawn 4x at (24, 4); every frame of the animated webp, cut out.
+// shields with a shape of their own: voxel models (models.json and tex/ in the shield folder), like the game's Shields.SHAPED
+export const SHAPED_SHIELDS = new Set(["viking", "sun_disc", "knight", "kite", "tower", "hex_core", "crystal", "big_heart", "turtle_shell", "dragon_guard", "crescent", "clockwork", "cookie", "sunflower"]);
+let shieldModels = null;
+
+async function shapedShield(id, mat) {
+  shieldModels ||= fetch(`${shieldBase}/models.json`).then((r) => r.json());
+  const [ms, tex] = await Promise.all([shieldModels, loadTex(`${shieldBase}/tex/${id}.png`)]);
+  const m = ms[id];
+  if (!m || !tex) return null;
+  mat.map = tex;
+  const flip = new THREE.Group();
+  flip.rotation.x = Math.PI;
+  const parts = {};
+  flip.add(buildPart(m.root, m.w, m.h, mat, parts));
+  return { flip, parts };
+}
+
+// The art is square (96 or 192) with the 12 x 22 shield front in it, its corner at a quarter and a 24th; every frame of the
+// animated webp, cut out.
 async function shieldFrames(id) {
   const url = `${shieldBase}/${id}.webp`;
   const cut = (src) => {
     const c = document.createElement("canvas");
-    c.width = 48;
-    c.height = 88;
-    c.getContext("2d").drawImage(src, 24, 4, 48, 88, 0, 0, 48, 88);
+    const k = (src.displayWidth || src.naturalWidth || src.width) / 96;
+    c.width = 48 * k;
+    c.height = 88 * k;
+    c.getContext("2d").drawImage(src, 24 * k, 4 * k, 48 * k, 88 * k, 0, 0, 48 * k, 88 * k);
     return c;
   };
   if (typeof ImageDecoder !== "undefined") {
@@ -598,7 +624,17 @@ export function makeShield(id) {
   mesh.visible = false;
   g.add(mesh);
   g.scale.setScalar(0.8);
-  shieldFrames(id)
+  let shape = null;
+  const shapeMat = new THREE.MeshLambertMaterial({ alphaTest: 0.1, side: THREE.DoubleSide });
+  if (SHAPED_SHIELDS.has(id))
+    shapedShield(id, shapeMat)
+      .then((x) => {
+        if (gone || !x) return;
+        shape = x;
+        g.add(x.flip);
+      })
+      .catch(() => {});
+  else shieldFrames(id)
     .then((f) => {
       if (gone || !f.length) return;
       frames = f;
@@ -625,6 +661,16 @@ export function makeShield(id) {
     g.position.set(mix(DOWN.x, UP.x) + sway, mix(DOWN.y, UP.y), mix(DOWN.z, UP.z));
     g.rotation.y = mix(DOWN.ry, UP.ry);
     if (arm) arm.rotation.x = mix(DOWN.arm, UP.arm);
+    if (shape) {
+      const age = now / 50;
+      for (const [n, p] of Object.entries(shape.parts)) {
+        const r = p.userData.rest;
+        if (n === "wheel") p.rotation.z = r.roll + age * 0.05;
+        else if (n === "spin") p.rotation.y = r.yaw + age * 0.12;
+        else if (n === "sway") p.rotation.z = r.roll + Math.sin(age * 0.05) * 0.06;
+        else if (n === "float") p.position.y = r.y + Math.sin(age * 0.07) * 1.2;
+      }
+    }
     if (frames.length < 2) return;
     const i = Math.floor(now / 90) % frames.length; // ~11 fps, like the art
     if (i === shown) return;
@@ -636,6 +682,8 @@ export function makeShield(id) {
   g.userData.dispose = () => {
     gone = true;
     mesh.geometry.dispose();
+    shape?.flip.traverse((o) => o.geometry?.dispose());
+    shapeMat.dispose();
     tex.dispose();
     front.dispose();
     back.dispose();

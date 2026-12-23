@@ -6,6 +6,15 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.0",
+    items: [
+      ["image", "Menu backgrounds", "The game's rendered block worlds are in the launcher now, with moving animals and a slow camera flight: Settings → Menu background."],
+      ["sparkle", "New themes", "Midnight, Violet, Crimson, Forest, Ocean, Rose and Amber, the same colors as in the game's menus."],
+      ["sparkle", "Cosmetics in HD", "All capes, wings, hats, pets and shields in the Locker look like in the game now."],
+      ["play", "More FPS", "ImmediatelyFast joins the performance mods, and the launcher rests while you play."],
+    ],
+  },
+  {
     version: "0.6.45",
     items: [
       ["globe", "Deutsch, Español, Français", "The launcher speaks German, Spanish and French now. Pick your language in Settings → Appearance."],
