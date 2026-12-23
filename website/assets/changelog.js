@@ -24,6 +24,12 @@
     t.scrollIntoView({ block: "start" });
     t.classList.add("picked");
   };
+  // small updates ("Fixes and improvements") take one line, so the real news stand out
+  const quiet = () => list.querySelectorAll(".release").forEach((r) => {
+    const li = r.querySelectorAll("li");
+    r.classList.toggle("quiet", li.length === 1 && !li[0].querySelector("b") && li[0].textContent.trim().length < 48);
+  });
+  quiet();
   show();
   fetch("https://api.github.com/repos/troxytele/com-client-launcher/releases?per_page=30", { headers: { Accept: "application/vnd.github+json" } })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -54,6 +60,7 @@
         a.append(h, ul);
         list.insertBefore(a, list.children[i]);
       });
+      quiet();
       show();
     })
     .catch(() => {});

@@ -1888,7 +1888,7 @@ html[data-theme="black"] .banner-art {
 }
 .banner-canvas {
   position: absolute !important;
-  inset: 34px 0 -18px 0;
+  inset: 34px -60px -18px -130px; /* wider than its column: big wings aren't cut off */
   cursor: grab;
 }
 .skin-model {

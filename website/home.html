@@ -16,20 +16,23 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/style.css?v=8e095484">
-  <link rel="stylesheet" href="/assets/pages.css?v=f84e8264">
-  <script src="/assets/i18n.js?v=6e79dcf4"></script>
+  <link rel="stylesheet" href="/assets/style.css?v=a383e448">
+  <link rel="stylesheet" href="/assets/home.css?v=dec9d355">
+  <link rel="stylesheet" href="/assets/pages.css?v=69a26f42">
+  <script src="/assets/i18n.js?v=440b08b4"></script>
   <script src="/assets/main.js?v=4d2a617e" defer></script>
-  <script src="/assets/site.js?v=a573816e" defer></script>
-  <script src="/assets/viewer.js?v=71bde9ff" defer></script>
+  <script src="/assets/site.js?v=4714bf27" defer></script>
+  <script src="/assets/viewer.js?v=ad595741" defer></script>
   <script src="/assets/clickgui.js?v=593131e2" defer></script>
-  <script src="/assets/home.js?v=919a7186" defer></script>
+  <script src="/assets/hero.js?v=4a02a095" defer></script>
+  <script src="/assets/home.js?v=97f6ee7b" defer></script>
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
-  <div class="page-bg" aria-hidden="true"></div>
+  <!-- the live world behind the headline: a still picture until the 3D one is ready -->
+  <div class="hero-world" id="hero-world"><canvas aria-label="A player in a block world, wearing Com Client cosmetics. Drag to look around."></canvas></div>
 
-  <div class="topbar" role="region" aria-label="News"><b>NEW</b> <span>Com Client runs on Minecraft 26.3, animated wings are here, and 450+ cosmetics are in the shop.</span> <a href="/changelog">What's new</a><button class="topbar-x" type="button" aria-label="Close">×</button></div>
+  <div class="topbar" role="region" aria-label="News"><b>NEW</b> <span>New wings, capes, pets and shields, real emote previews and block worlds behind your player.</span> <a href="/changelog">What's new</a><button class="topbar-x" type="button" aria-label="Close">×</button></div>
   <header class="nav">
     <a class="brand" href="/"><img src="/assets/logo.png" alt=""><span>Com Client</span></a>
     <nav>
@@ -46,78 +49,102 @@
 
   <main>
     <!-- ============================================================ hero -->
-    <section class="hero">
-      <div class="hero-top">
+    <section class="hero hero-live">
+      <div class="hero-text">
         <h1>Minecraft,<br>but beautiful.</h1>
-        <div class="hero-side">
-          <p class="lead">A free Minecraft client for 26.3, 1.21.11, 1.21.4 and 1.8.9 PvP that turns the game into black and white glass. 60+ modules, cosmetics other players see, friends and chat built in, and a launcher that sets it all up.</p>
-          <div class="cta">
-            <a class="btn primary big" href="/download" data-download>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM11.5 4.3 21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zM11.5 12.6H21V21l-9.5-1.3z"/></svg>
-              Download for Windows
-           </a>
-            <a class="btn ghost big" href="/download#how">How it works</a>
-          </div>
-          <div class="ver-pills"><span class="ver-pill v26"><i></i>26.3 <em>Newest</em></span><span class="ver-pill"><i></i>1.21.11 <em>Modern</em></span><span class="ver-pill v4"><i></i>1.21.4 <em>Servers</em></span><span class="ver-pill pvp"><i></i>1.8.9 <em>PvP</em></span></div>
-          <p class="fine"><span data-version>Launcher</span> for Windows 10 and 11. No Java or Minecraft install needed.</p>
-          <p class="live-pill" id="live-pill" hidden><i></i><span></span></p>
+        <p class="lead">A free client with a glass interface, living skies, wings, pets and dances your friends can see. The launcher sets it all up.</p>
+        <div class="cta">
+          <a class="btn primary big" href="/download" data-download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM11.5 4.3 21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zM11.5 12.6H21V21l-9.5-1.3z"/></svg>
+            Download for Windows
+         </a>
+          <a class="btn ghost big" href="/cosmetics">Try on the cosmetics</a>
         </div>
+        <p class="fine"><span data-version>Launcher</span> for Windows 10 and 11 · Minecraft 26.3, 1.21.11, 1.21.4 and 1.8.9</p>
+        <p class="live-pill" id="live-pill" hidden><i></i><span></span></p>
       </div>
-
-      <!-- the one big thing: the game itself, cycling through real screenshots -->
-      <div class="stage" id="stage">
-        <div class="stage-screen">
-          <img class="shot on" data-shot="menu" src="/assets/shots/menu.webp" srcset="/assets/shots/menu-sm.webp 960w, /assets/shots/menu.webp 1920w" sizes="(max-width: 1240px) 100vw, 1180px" width="1920" height="1057" fetchpriority="high" alt="The Com Client main menu with the player's skin, wings, halo and aura">
-          <div class="shot cg" data-shot="gui" data-clickgui="RENDER" role="region" aria-label="Try the Click GUI: click modules to switch them"></div>
-          <img class="shot" data-shot="sky" src="/assets/shots/sky-planet.webp" srcset="/assets/shots/sky-planet-sm.webp 960w, /assets/shots/sky-planet.webp 1915w" sizes="(max-width: 1240px) 100vw, 1180px" width="1915" height="1051" loading="lazy" alt="Custom Sky: a ringed planet and stars over a frozen landscape">
-          <img class="shot" data-shot="social" src="/assets/shots/feed.webp" srcset="/assets/shots/feed-sm.webp 960w, /assets/shots/feed.webp 1920w" sizes="(max-width: 1240px) 100vw, 1180px" width="1920" height="1057" loading="lazy" alt="The Social tab with a 24-hour feed, chats and pages">
-          <img class="shot" data-shot="emote" src="/assets/shots/emote-wave.webp" srcset="/assets/shots/emote-wave-sm.webp 960w, /assets/shots/emote-wave.webp 1913w" sizes="(max-width: 1240px) 100vw, 1180px" width="1913" height="1053" loading="lazy" alt="A player waving on a snowy peak under an aurora and a black hole">
-        </div>
-        <div class="stage-tabs" role="tablist" aria-label="Screens">
-          <button role="tab" class="on" data-tab="menu" aria-selected="true"><b>Main menu</b><span>Your skin and cosmetics, front and centre</span><i></i></button>
-          <button role="tab" data-tab="gui" aria-selected="false"><b>Click GUI</b><span>Live: click the modules</span><i></i></button>
-          <button role="tab" data-tab="sky" aria-selected="false"><b>Custom sky</b><span>Planets, galaxies, auroras</span><i></i></button>
-          <button role="tab" data-tab="social" aria-selected="false"><b>Social</b><span>Feed, chats and pages</span><i></i></button>
-          <button role="tab" data-tab="emote" aria-selected="false"><b>Emotes</b><span>Wave, dance, sit: others see it</span><i></i></button>
-        </div>
-      </div>
+      <div class="hero-pick"><span id="hero-now">Cherry Grove</span><div id="hero-biomes" role="group" aria-label="Worlds"></div></div>
     </section>
 
     <!-- ============================================================ numbers -->
     <section class="stats" aria-label="Com Client in numbers">
+      <div class="stat"><b data-count="600" data-suffix="+">600+</b><span>cosmetics</span></div>
+      <div class="stat"><b data-count="41" data-n="emotes">41</b><span>emotes</span></div>
+      <div class="stat"><b data-count="35">35</b><span>skies</span></div>
       <div class="stat"><b data-count="60" data-suffix="+">60+</b><span>modules</span></div>
-      <div class="stat"><b data-count="450" data-suffix="+">450+</b><span>cosmetics</span></div>
-      <div class="stat"><b data-count="93">93</b><span>pets</span></div>
-      <div class="stat"><b data-count="4">4</b><span>versions: 26.3, 1.21.11, 1.21.4 and 1.8.9</span></div>
       <div class="stat" id="stat-players" hidden><b data-count="0">0</b><span>players</span></div>
+    </section>
+
+    <!-- ============================================================ cosmetics -->
+    <section class="section glow-violet" id="cosmetics">
+      <div class="sec-head">
+        <h2>Dress up. Everyone sees it.</h2>
+        <p>Every other Com Client player sees what you wear. Unlock it with points you earn by playing.</p>
+      </div>
+      <div class="cos-grid">
+        <a class="cos c-wings" href="/cosmetics#wings"><div class="cos-art"><img src="/assets/shots/wings-wall.webp" width="1100" height="620" loading="lazy" alt="Dragon, butterfly, feather and blade wings"></div><b>Wings</b><span data-n="wings">116</span></a>
+        <a class="cos c-capes" href="/cosmetics#capes"><div class="cos-art capes"><i class="cp cp1"></i><i class="cp cp2"></i><i class="cp cp3"></i><i class="cp cp4"></i></div><b>Animated capes</b><span data-n="capes">91</span></a>
+        <a class="cos" href="/cosmetics#pets"><div class="cos-art trio"><img src="/assets/cosmetics/pets/lion.png" alt="" loading="lazy"><img src="/assets/cosmetics/pets/space_whale.png" alt="" loading="lazy"><img src="/assets/cosmetics/pets/dragon_red.png" alt="" loading="lazy"></div><b>Pets</b><span data-n="pets">105</span></a>
+        <a class="cos" href="/cosmetics#hats"><div class="cos-art trio"><img src="/assets/cosmetics/hats/samurai_helmet.png" alt="" loading="lazy"><img src="/assets/cosmetics/hats/ice_crown.png" alt="" loading="lazy"><img src="/assets/cosmetics/hats/shark_hat.png" alt="" loading="lazy"></div><b>Hats</b><span data-n="hats">124</span></a>
+        <a class="cos" href="/cosmetics#shields"><div class="cos-art trio"><img src="/assets/cosmetics/shields/dragon_guard.png" alt="" loading="lazy"><img src="/assets/cosmetics/shields/crescent.png" alt="" loading="lazy"><img src="/assets/cosmetics/shields/hex_core.png" alt="" loading="lazy"></div><b>Shields</b><span data-n="shields">45</span></a>
+        <a class="cos" href="/cosmetics#backs"><div class="cos-art trio"><img src="/assets/cosmetics/faces/oni_mask.png" alt="" loading="lazy"><img src="/assets/cosmetics/backs/scythe.png" alt="" loading="lazy"><img src="/assets/cosmetics/backs/teddy_backpack.png" alt="" loading="lazy"></div><b>Masks and back items</b><span data-n="faces+backs+necks">36</span></a>
+      </div>
+      <a class="btn ghost big" href="/cosmetics">Try them all on in 3D</a>
+    </section>
+
+    <!-- ============================================================ emotes -->
+    <section class="section" id="emotes">
+      <div class="sec-head">
+        <h2>Say it with a dance</h2>
+        <p>Hold the emote key, point at one, done. With cake, champagne, falling money and a car.</p>
+      </div>
+      <div class="emote-wall" id="emote-wall"></div>
+    </section>
+
+    <!-- ============================================================ skies -->
+    <section class="section" id="skies">
+      <div class="sec-head">
+        <h2>A sky for every mood</h2>
+        <p>35 animated skies all around you, up, down and behind. They only change how your game looks.</p>
+      </div>
+      <figure class="sky-big" id="sky-big"><img class="on" src="/assets/skies/aurora.webp" width="1280" height="720" loading="lazy" alt="Aurora"><img alt="" width="1280" height="720"><figcaption>Aurora</figcaption></figure>
+      <div class="sky-strip" id="sky-strip">
+        <button type="button" data-sky="aurora" title="Aurora" class="on"><img src="/assets/skies/aurora-sm.webp" width="320" height="180" loading="lazy" alt="Aurora"></button>
+        <button type="button" data-sky="sakura" title="Sakura"><img src="/assets/skies/sakura-sm.webp" width="320" height="180" loading="lazy" alt="Sakura"></button>
+        <button type="button" data-sky="blackhole" title="Black Hole"><img src="/assets/skies/blackhole-sm.webp" width="320" height="180" loading="lazy" alt="Black Hole"></button>
+        <button type="button" data-sky="golden" title="Golden Hour"><img src="/assets/skies/golden-sm.webp" width="320" height="180" loading="lazy" alt="Golden Hour"></button>
+        <button type="button" data-sky="nebula" title="Nebula"><img src="/assets/skies/nebula-sm.webp" width="320" height="180" loading="lazy" alt="Nebula"></button>
+        <button type="button" data-sky="bloodmoon" title="Blood Moon"><img src="/assets/skies/bloodmoon-sm.webp" width="320" height="180" loading="lazy" alt="Blood Moon"></button>
+        <button type="button" data-sky="jellyfish" title="Jellyfish"><img src="/assets/skies/jellyfish-sm.webp" width="320" height="180" loading="lazy" alt="Jellyfish"></button>
+        <button type="button" data-sky="swirl" title="Swirling Night"><img src="/assets/skies/swirl-sm.webp" width="320" height="180" loading="lazy" alt="Swirling Night"></button>
+        <button type="button" data-sky="underwater" title="Underwater"><img src="/assets/skies/underwater-sm.webp" width="320" height="180" loading="lazy" alt="Underwater"></button>
+        <button type="button" data-sky="galaxy" title="Galaxy"><img src="/assets/skies/galaxy-sm.webp" width="320" height="180" loading="lazy" alt="Galaxy"></button>
+        <button type="button" data-sky="anime" title="Anime"><img src="/assets/skies/anime-sm.webp" width="320" height="180" loading="lazy" alt="Anime"></button>
+        <button type="button" data-sky="comet" title="Comet"><img src="/assets/skies/comet-sm.webp" width="320" height="180" loading="lazy" alt="Comet"></button>
+      </div>
     </section>
 
     <!-- ============================================================ features (bento) -->
     <section id="features" class="section glow-violet">
-      <div class="sec-head left">
+      <div class="sec-head">
         <h2>Everything you want.<br>Nothing you don't.</h2>
-        <p>Visual and quality-of-life modules only. No cheats, so it's safe on every server.</p>
+        <p>Visual and quality-of-life modules only. No cheats, no unfair advantages.</p>
       </div>
       <div class="bento">
         <article class="tile t-hud">
           <div class="tile-text">
             <h3>A HUD you arrange yourself</h3>
-            <p>FPS, keystrokes, armor, potions, ping, coordinates, clock, Spotify and more, in glass. Drag each one where you want it.</p>
+            <p>FPS, keystrokes, armor, potions, ping, coordinates, clock, Spotify and more. This menu is live: switch some modules on.</p>
           </div>
           <div class="cg cg-tile" data-clickgui="HUD" role="region" aria-label="HUD modules in the Click GUI, try switching them"></div>
         </article>
 
-        <article class="tile t-cos" id="cosmetics">
+        <article class="tile t-look">
+          <img src="/assets/shots/menu-sm.webp" width="960" height="528" loading="lazy" alt="The Com Client main menu with your skin and cosmetics">
           <div class="tile-text">
-            <h3>Cosmetics everyone sees</h3>
-            <p>Every Mojang cape, wings, halos, hats and auras. Free, in any color.</p>
+            <h3>Your colors, your background</h3>
+            <p>Black glass, or violet, ocean, rose and more, or your own color. Moving Minecraft scenes behind the menus.</p>
           </div>
-          <figure class="live3d" id="live3d">
-            <div class="sk-3d" aria-hidden="true"></div>
-            <canvas aria-label="A 3D player trying on Com Client cosmetics"></canvas>
-            <figcaption id="live3d-name">Live preview</figcaption>
-          </figure>
-          <a class="tile-link" href="/cosmetics">Try them all on</a>
         </article>
 
         <article class="tile t-friends">
@@ -139,7 +166,7 @@
         <article class="tile t-mods">
           <h3>Modules</h3>
           <ul class="chips" aria-label="Some of the modules">
-            <li>Glass Hotbar</li><li>Glass Chat</li><li>Bloom</li><li>Motion Blur</li><li>Custom Sky</li><li>Custom Fog</li>
+            <li>Item Search</li><li>Totem Pop</li><li>Waving Plants</li><li>Clear Lava</li><li>Smooth GUI</li><li>Glass Hotbar</li><li>Glass Chat</li><li>Bloom</li><li>Motion Blur</li><li>Custom Sky</li><li>Custom Fog</li>
             <li>Item Physics</li><li>Hit Splash</li><li>Death Animations</li><li>Glint Color</li><li>Freelook</li>
             <li>Zoom</li><li>Waypoints</li><li>Keystrokes</li><li>Armor HUD</li><li>Potion HUD</li><li>Auto Reconnect</li>
             <li>Chunk Borders</li><li>Hitboxes</li><li>Spotify</li><li>Discord Presence</li><li>Emotes</li><li>17 fonts</li>
@@ -194,9 +221,9 @@
         <p>It installs Minecraft, Fabric, Java and Com Client by itself and keeps them up to date.</p>
       </div>
       <div class="launcher-shots">
-        <figure class="lshot main"><img src="/assets/shots/launcher-home.webp" srcset="/assets/shots/launcher-home-sm.webp 960w, /assets/shots/launcher-home.webp 1169w" sizes="(max-width: 860px) 100vw, 760px" width="1169" height="719" loading="lazy" alt="The launcher's Play page with news and a big Sign in button"><figcaption>Play</figcaption></figure>
-        <figure class="lshot"><img src="/assets/shots/launcher-mods-sm.webp" width="960" height="577" loading="lazy" alt="The Mods page searching Modrinth"><figcaption>Mods &amp; packs</figcaption></figure>
-        <figure class="lshot"><img src="/assets/shots/launcher-locker-sm.webp" width="960" height="583" loading="lazy" alt="The Locker with capes and a 3D preview"><figcaption>Locker</figcaption></figure>
+        <figure class="lshot main"><img src="/assets/shots/launcher-home.webp" srcset="/assets/shots/launcher-home-sm.webp 960w, /assets/shots/launcher-home.webp 1652w" sizes="(max-width: 860px) 100vw, 760px" width="1652" height="1036" loading="lazy" alt="The launcher's Play page with your skin and cosmetics"><figcaption>Play</figcaption></figure>
+        <figure class="lshot"><img src="/assets/shots/launcher-locker-sm.webp" width="960" height="602" loading="lazy" alt="The Locker with wings and a 3D preview in a cherry grove"><figcaption>Locker</figcaption></figure>
+        <figure class="lshot"><img src="/assets/shots/launcher-emotes-sm.webp" width="960" height="602" loading="lazy" alt="The emotes in the Locker, played by your own skin"><figcaption>Emotes</figcaption></figure>
       </div>
       <div class="launcher-list">
         <div><b>Several accounts</b><span>Microsoft sign-in, switch in one click</span></div>
@@ -260,7 +287,7 @@
         <h2>Good to know</h2>
       </div>
       <div class="faq-grid">
-      <details class="glass"><summary>Is Com Client free?</summary><p>Yes. The client, the launcher and the cosmetics are free.</p></details>
+      <details class="glass"><summary>Is Com Client free?</summary><p>Yes. The client and the launcher are free, and you unlock cosmetics with points you earn by playing, not with money.</p></details>
       <details class="glass"><summary>Can I get banned for using it?</summary><p>Com Client only has visual and quality-of-life modules: no cheats, no unfair advantages. Some servers have their own rules about client mods, so check the rules of the server you play on.</p></details>
       <details class="glass"><summary>Which Minecraft version?</summary><p>Minecraft Java Edition 26.3, 1.21.11 and 1.21.4 (Fabric) and 1.8.9 for PvP (Legacy Fabric). Pick the version per profile in the launcher. You need a Minecraft Java account (Microsoft sign-in).</p></details>
       <details class="glass"><summary>Do I need to install Java or Fabric?</summary><p>No. The launcher downloads Minecraft, Java, Fabric and Com Client by itself and keeps them up to date.</p></details>

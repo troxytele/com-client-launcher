@@ -3,12 +3,12 @@
 (() => {
   const { API, el, get } = window.CC;
   const $ = (id) => document.getElementById(id);
-  const look = { cape: "none", wings: "heaven", halo: "ring", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "sparkles", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
+  const look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
   const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
   // wing types (WingsFeature.Shape): which design is which
   const wingType = (id) => (["monarch", "morpho", "celestial"].includes(id) ? "Butterfly" : id === "pixie" || id.endsWith("_fairy") ? "Fairy"
     : ["dragon", "devil", "blue_dragon", "bat", "emerald"].includes(id) ? "Dragon" : "Feathered");
-  let skinName = "Steve"; // the name shown with a name tag style
+  let skinName = "Player"; // the name shown with a name tag style
   const COLOR = { halos: "haloColor", hats: "hatColor", auras: "auraColor" };
   const SWATCHES = [0xffe07a, 0xffffff, 0xff6fae, 0xb9a6ff, 0x5aa9ff, 0x4fe3a0, 0xff5a5a, 0xff9f43, 0x1a1a1a];
   // cat and dog ears come in real fur colours: white, cream, golden, ginger, brown, dark brown, grey, black
@@ -74,13 +74,17 @@
   let viewer = null;
 
   // Com Client's own capes come with the website (an animated strip; the first frame is the picture)
+  let find = ""; // the search field
+  const hit = (i) => !find || i.name.toLowerCase().includes(find);
+  // shields with their own shape have a still picture, the others an animated one
+  const SHAPED = new Set(["viking", "sun_disc", "knight", "kite", "tower", "hex_core", "crystal", "big_heart", "turtle_shell", "dragon_guard", "crescent", "clockwork", "cookie", "sunflower"]);
   const capeUrl = (h) => (h.startsWith("cc_") ? `/assets/cosmetics/capes/${h.slice(3)}.png` : `${API}/public/cape/${h}`);
   const hex = (n) => "#" + (n & 0xffffff).toString(16).padStart(6, "0");
 
   function apply() {
     if (!viewer) return;
     const cape = look.cape !== "none" ? capeUrl(look.cape) : null;
-    const wings = look.wings !== "none" ? `/assets/cosmetics/${look.wings}.png` : null;
+    const wings = look.wings !== "none" ? `/assets/cosmetics/wings/${look.wings}.png` : null;
     viewer.setLook(look, cape, wings);
     showNametag();
     showPet();
@@ -100,28 +104,19 @@
     }
   }
 
-  /** The front of a cape (10x16 pixels at 1,1 of its 64x32 texture). */
+  /** The front of a cape: its first frame, small (the animation plays on the player). */
   function capeArt(hash) {
-    const c = el("canvas", "art cape");
-    c.width = 10;
-    c.height = 16;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const s = img.width / 64;
-      c.width = 10 * s; // full detail for the sharper capes
-      c.height = 16 * s;
-      const g = c.getContext("2d");
-      g.imageSmoothingEnabled = false;
-      g.drawImage(img, 1 * s, 1 * s, 10 * s, 16 * s, 0, 0, 10 * s, 16 * s);
-    };
-    img.src = capeUrl(hash);
-    return c;
+    const img = el("img", "art cape");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = `/assets/cosmetics/capes_card/${hash.slice(3)}.png`;
+    return img;
   }
 
   /** The wings' card picture: a 3D render of the pair. */
   function wingArt(id) {
     const img = el("img", "art voxel");
+    img.loading = "lazy";
     img.src = `/assets/cosmetics/wings_card/${id}.png`;
     img.alt = "";
     return img;
@@ -145,18 +140,21 @@
   }
   function iconImg(id, cls, dir = "icons") {
     const img = el("img", cls);
+    img.loading = "lazy";
     img.src = `/assets/cosmetics/${dir}/${id}.png`;
     img.alt = "";
     return img;
   }
   function shieldArt(id) {
     const img = el("img", "art voxel");
-    img.src = `/assets/cosmetics/shields/${id}.webp`; // animated, like in game
+    img.loading = "lazy";
+    img.src = `/assets/cosmetics/shields/${id}.${SHAPED.has(id) ? "png" : "webp"}`; // animated, like in game
     img.alt = "";
     return img;
   }
   function petArt(id) {
     const img = el("img", "art voxel");
+    img.loading = "lazy";
     img.src = `/assets/cosmetics/pets/${id}.png`;
     img.alt = "";
     return img;
@@ -215,52 +213,64 @@
   }
 
   // emotes aren't worn: click one and the player does it (Steve, or the skin you tried on), like in the game's wheel
-  let emoteAnim = null;
-  let idleAnim = null;
   let playing = null;
+  let skinNow = [window.CC.HOUSE[0], false]; // the skin on the player, for the emote cards
+  let stopCard = null;
   function playEmote(id) {
-    if (!viewer || !window.CCEmotes) return;
-    const v = viewer.viewer;
-    if (!idleAnim) idleAnim = v.animation;
-    if (emoteAnim && emoteAnim.dispose) emoteAnim.dispose();
     playing = id;
-    emoteAnim = id ? window.CCEmotes.animation(id) : null;
-    v.animation = emoteAnim || idleAnim;
-    if (id) {
-      v.autoRotate = false;
-      v.playerWrapper.rotation.y = 0.45; // from the front, like the emote wheel
-    }
+    viewer?.emote(id);
   }
 
+  /** Each card shows this skin doing the emote; it plays when you point at it. */
   function renderEmotes(box) {
-    box.append(el("p", "g-emote-note", "Click one to see it. In game: hold the emote key and point at one; everyone with Com Client sees it."));
+    box.append(el("p", "g-emote-note", "Point at one to see it, click to play it on the big player. In game: hold the emote key and point at one."));
+    const seen = new IntersectionObserver((list) => {
+      for (const e of list) {
+        if (!e.isIntersecting) continue;
+        seen.unobserve(e.target);
+        const [url, slim] = skinNow;
+        window.CCViewer?.emotePicture(e.target.dataset.id, url, slim, () => e.target.isConnected)
+          .then((u) => { if (u) e.target.querySelector("img").src = u; }).catch(() => {});
+      }
+    }, { root: null, rootMargin: "200px" });
     for (const e of catalog.emotes || []) {
-      if (newOnly && !e.new) continue;
+      if ((newOnly && !e.new) || !hit(e)) continue;
       const b = el("button", "g-item g-emote" + (e.new ? " is-new" : "") + (playing === e.id ? " on" : ""));
+      b.dataset.id = e.id;
       b.addEventListener("click", () => {
         playEmote(playing === e.id ? null : e.id);
-        render();
+        box.querySelectorAll(".g-emote").forEach((x) => x.classList.toggle("on", x.dataset.id === playing));
       });
       if (e.new) b.append(el("span", "g-new", "New"));
       b.title = e.desc || e.name;
-      let art;
-      if (e.icon) {
-        art = el("img", "art emote");
-        art.src = "/assets/cosmetics/emotes/" + e.id + ".png";
-        art.alt = "";
-        art.loading = "lazy";
-      } else {
-        art = el("span", "art emote-emoji", e.emoji || "✨");
-      }
+      const art = el("span", "art emote-live");
+      const img = el("img");
+      img.alt = "";
+      const cv = el("canvas");
+      art.append(img, cv);
+      const start = () => {
+        if (!window.CCViewer) return;
+        stopCard = window.CCViewer.emotePlay(cv, e.id, skinNow[0], skinNow[1], () => b.classList.add("playing"));
+      };
+      const stop = () => {
+        stopCard?.();
+        stopCard = null;
+        b.classList.remove("playing");
+      };
+      b.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") start(); });
+      b.addEventListener("pointerleave", stop);
       b.append(art, el("small", null, e.name), el("small", "g-type", e.desc || ""));
       const p = prices && prices.get("emote:" + e.id);
-      b.append(p ? priceTag(e.id) : el("span", "g-price free", "Free"));
+      if (p) b.append(priceTag(e.id));
       box.append(b);
+      seen.observe(b);
     }
   }
 
   function render() {
     const box = $("g-items");
+    stopCard?.();
+    stopCard = null;
     box.textContent = "";
     $("g-colors").hidden = true;
     if (kind === "emotes") {
@@ -271,11 +281,12 @@
     const none = el("button", "g-item" + (look[field] === "none" ? " on" : ""));
     none.append(el("span", "art none", "✕"), el("small", null, "None"));
     none.addEventListener("click", () => pick("none"));
-    box.append(none);
+    if (!find) box.append(none);
     for (const main of catalog[kind]) {
       if (newOnly && !main.new) continue;
       const group = groupOf(kind, main.id);
       if (group && group.id !== main.id) continue; // shown as a colour on its item's card
+      if (!hit(main) && !(group && hit(group))) continue;
       const shown = group && group.colors.some((c) => c.id === look[field]) ? look[field] : main.id;
       const item = { ...main, id: shown, name: group ? group.name : main.name };
       const b = el("button", "g-item" + (look[field] === item.id ? " on" : "") + (item.new ? " is-new" : ""));
@@ -306,6 +317,7 @@
       b.addEventListener("click", () => pick(item.id));
       box.append(b);
     }
+    if (box.children.length === 0) box.append(el("p", "g-emote-note", "Nothing found."));
     // colours for halos, hats (not the gold crown) and auras
     const cbox = $("g-colors");
     cbox.textContent = "";
@@ -347,6 +359,8 @@
       document.querySelectorAll(".g-tabs .tab").forEach((x) => x.classList.toggle("on", x === t));
       kind = t.dataset.kind;
       if (kind !== "emotes" && playing) playEmote(null);
+      find = $("g-search").value = "";
+      if (location.hash.slice(1) !== kind) history.replaceState(null, "", location.pathname + location.search + "#" + kind);
       newOnly = false;
       syncNewFilter();
       render();
@@ -359,8 +373,10 @@
     const input = $("g-skin-name");
     const name = input.value.trim().replace(/^@/, "");
     if (!name) {
-      viewer.setSkin(window.CC.STEVE, false);
-      skinName = "Steve";
+      viewer.setSkin(window.CC.HOUSE, false);
+      skinNow = [window.CC.HOUSE[0], false];
+      if (kind === "emotes") render();
+      skinName = "Player";
       showNametag();
       return;
     }
@@ -370,6 +386,8 @@
     get("/public/mc/" + encodeURIComponent(name))
       .then((p) => {
         viewer.setSkin([p.skin, ...window.CC.STEVE], p.model === "slim");
+        skinNow = [p.skin, p.model === "slim"];
+        if (kind === "emotes") render();
         input.value = p.name;
         skinName = p.name;
         showNametag();
@@ -426,6 +444,53 @@
     box.hidden = false;
   }).catch(() => {});
 
+  // ---- search, a random outfit, a link to this look
+  $("g-search").addEventListener("input", (e) => {
+    find = e.target.value.trim().toLowerCase();
+    if (catalog) render();
+  });
+  const refresh = () => {
+    apply();
+    render();
+  };
+  $("g-clear").addEventListener("click", () => {
+    if (!catalog) return;
+    for (const f of Object.values(FIELD)) look[f] = "none";
+    playEmote(null);
+    refresh();
+  });
+  $("g-random").addEventListener("click", () => {
+    if (!catalog) return;
+    const any = (k) => catalog[k][Math.floor(Math.random() * catalog[k].length)].id;
+    const maybe = (k, chance) => (Math.random() < chance ? any(k) : "none");
+    for (const f of Object.values(FIELD)) look[f] = "none";
+    // wings, a cape or something on the back: together they'd cover each other
+    const behind = ["wings", "wings", "capes", "backs"][Math.floor(Math.random() * 4)];
+    look[FIELD[behind]] = any(behind);
+    look.hat = maybe("hats", 0.85);
+    look.face = maybe("faces", 0.3);
+    look.neck = maybe("necks", 0.25);
+    look.pet = maybe("pets", 0.8);
+    look.shield = maybe("shields", 0.25);
+    if (look.hat === "none") look.halo = maybe("halos", 0.7);
+    look.aura = maybe("auras", 0.2);
+    refresh();
+  });
+  $("g-share").addEventListener("click", (e) => {
+    const q = new URLSearchParams();
+    for (const f of Object.values(FIELD)) if (look[f] !== "none") q.set(f, look[f]);
+    const url = `${location.origin}/cosmetics?${q}`;
+    const b = e.currentTarget;
+    const say = (t) => {
+      b.textContent = t;
+      setTimeout(() => { b.textContent = "Copy link to this look"; }, 1800);
+    };
+    navigator.clipboard.writeText(url).then(() => say("Copied"), () => {
+      history.replaceState(null, "", "/cosmetics?" + q);
+      say("It's in the address bar");
+    });
+  });
+
   // ---- what's new: a dot on tabs with new items, a "New only" filter, and the strip of new things at the top
   const newBtn = $("g-new-only");
   function syncNewFilter() {
@@ -442,34 +507,35 @@
   function markNewTabs() {
     document.querySelectorAll(".g-tabs .tab").forEach((t) => t.classList.toggle("has-new", catalog[t.dataset.kind]?.some((i) => i.new)));
     syncNewFilter();
-    const count = (k) => catalog[k].filter((i) => i.new).length;
-    document.querySelectorAll("[data-new-count]").forEach((n) => { n.textContent = String(count(n.dataset.newCount)); });
   }
-  document.querySelectorAll(".wn-card[data-go]").forEach((c) =>
-    c.addEventListener("click", () => {
-      document.querySelector(`.g-tabs .tab[data-kind="${c.dataset.go}"]`)?.click();
-      newOnly = true;
-      syncNewFilter();
-      if (catalog) render();
-      if (c.dataset.pick && catalog) pick(c.dataset.pick);
-      document.querySelector(".gallery").scrollIntoView({ behavior: "smooth", block: "start" });
-    }),
-  );
-
   fetch("/assets/cosmetics/catalog.json")
     .then((r) => r.json())
     .then((c) => {
       catalog = c;
-      look.cape = c.capes[0]?.id ?? "none";
+      // a shared look (?wings=...), or something to start with
+      const q = new URLSearchParams(location.search);
+      let shared = false;
+      for (const [k, f] of Object.entries(FIELD)) {
+        const id = q.get(f);
+        if (id && c[k].some((i) => i.id === id)) {
+          look[f] = id;
+          shared = true;
+        }
+      }
+      if (!shared) Object.assign(look, { wings: "blossom_drake", hat: "ice_crown", pet: "snow_fox" });
+      const tab = document.querySelector(`.g-tabs .tab[data-kind="${CSS.escape(location.hash.slice(1))}"]`);
+      if (tab) {
+        document.querySelectorAll(".g-tabs .tab").forEach((x) => x.classList.toggle("on", x === tab));
+        kind = tab.dataset.kind;
+      }
       const canvas = $("g-canvas");
       const box = canvas.parentElement;
       if (window.CCViewer) {
-        viewer = window.CCViewer.create(canvas, { width: box.clientWidth, height: box.clientHeight });
+        viewer = window.CCViewer.create(canvas, { width: box.clientWidth, height: box.clientHeight, zoom: 0.62 });
         new ResizeObserver(() => viewer.setSize(box.clientWidth, box.clientHeight)).observe(box);
-        viewer.setSkin(window.CC.STEVE, false);
+        viewer.setSkin(window.CC.HOUSE, false);
         viewer.worlds?.(box);
       }
-      look.wings = "none";
       markNewTabs();
       apply();
       render();

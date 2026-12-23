@@ -181,5 +181,8 @@ window.CC = (() => {
     return () => cancelAnimationFrame(frame);
   }
 
-  return { STEVE, API, NEWS, el, get, hours, ROLES, roleBadges, face, avatarUrl, profileUrl, coin, coins, NAME_STYLES, styleName };
+  /** Com Client's own player, for the pages that show somebody without asking who. */
+  const HOUSE = ["/assets/house-skin.png", ...STEVE];
+
+  return { HOUSE, STEVE, API, NEWS, el, get, hours, ROLES, roleBadges, face, avatarUrl, profileUrl, coin, coins, NAME_STYLES, styleName };
 })();

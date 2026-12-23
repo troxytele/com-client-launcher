@@ -5,7 +5,11 @@ import { IdleAnimation, SkinViewer } from "skinview3d";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { makeWings } from "./wings.js";
-import { worldPicker } from "./world.js";
+import { worldPicker, worldSwitch } from "./world.js";
+import { emoteYaw, loadEmote, playEmote, setEmoteBase } from "./emotes.js";
+import { emotePicture, emotePlay } from "../src/emoteShots"; // the emote cards, the same as in the launcher
+
+setEmoteBase("/assets/emotes");
 
 const loadImage = (url, ms) =>
   new Promise((resolve) => {
@@ -23,8 +27,8 @@ const loadImage = (url, ms) =>
     img.src = url;
   });
 
-function create(canvas, { width = 320, height = 420, rotate = true, fromBehind = true } = {}) {
-  const v = new SkinViewer({ canvas, width, height, zoom: 0.78, fov: 40 });
+function create(canvas, { width = 320, height = 420, rotate = true, fromBehind = true, zoom = 0.78 } = {}) {
+  const v = new SkinViewer({ canvas, width, height, zoom, fov: 40 });
   v.controls.enableZoom = false;
   v.controls.enablePan = false;
   v.autoRotate = rotate;
@@ -63,6 +67,9 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   v.playerObject.add(aura);
 
   let world = null; // the block worlds around the player (worlds())
+  let act = null; // the emote being played
+  let actCall = 0;
+  const idle = v.animation;
   let frame = 0;
   const tick = () => {
     frame = requestAnimationFrame(tick);
@@ -84,6 +91,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     for (; i < dots.length; i++) dots[i].visible = false;
     if (wings) wings.tick(now);
     if (world) world.tick(now);
+    if (act) act.p.at((now - act.start) / 1000);
     const halo = extras.halo;
     if (pet) pet.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
@@ -107,6 +115,26 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     /** Adds the background button (off until it's pressed) to the box around the canvas. */
     worlds(box) {
       world ||= worldPicker(box, v);
+    },
+    /** One of the block worlds without the button (the home page): a biome's id, or "none". */
+    world(id) {
+      world ||= worldSwitch(v);
+      return world.set(id);
+    },
+    /** Plays an emote until the next one; null = back to standing. */
+    async emote(id, turn = true) {
+      const mine = ++actCall;
+      const e = id ? await loadEmote(id).catch((err) => console.warn("emote", id, err)) : null;
+      if (mine !== actCall) return;
+      act?.p.dispose();
+      act = null;
+      v.animation = e ? null : idle;
+      if (!e) return;
+      if (turn) {
+        v.autoRotate = false;
+        v.playerWrapper.rotation.y = emoteYaw(id);
+      }
+      act = { p: playEmote(v.playerObject, id, e), start: performance.now() };
     },
     /** Shows the first skin of `urls` that loads (each gets a few seconds), so a slow server never leaves the
      *  player blank. A newer setSkin call always wins over an older one that finishes late. */
@@ -223,6 +251,8 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       window.removeEventListener("blur", letGo);
       canvas.removeEventListener("pointerdown", grab);
       cancelAnimationFrame(frame);
+      actCall++;
+      act?.p.dispose();
       if (stopCape) stopCape();
       if (wings) wings.dispose();
       if (world) world.dispose();
@@ -233,4 +263,4 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
 
 // where pets' models and textures are (the launcher sets its own before creating a viewer)
 let PET_BASE = "/assets/cosmetics/pets";
-window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b) };
+window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b), emotePicture, emotePlay };

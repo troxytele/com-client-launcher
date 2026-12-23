@@ -93,61 +93,6 @@
     });
   }
 
-  // ---- a 3D player that keeps trying on different cosmetics
-  const live = document.getElementById("live3d");
-  const fallback3d = () => {
-    if (!live || live.classList.contains("fallback")) return;
-    live.classList.add("fallback");
-    live.querySelector(".sk-3d")?.remove();
-    const img = el("img", "live3d-still");
-    img.src = "/assets/cosmetics/wings_card/heaven.png";
-    img.alt = "Heaven wings";
-    live.prepend(img);
-    document.getElementById("live3d-name").textContent = "Heaven wings";
-  };
-  if (live && !window.CCViewer) fallback3d();
-  if (live && window.CCViewer) {
-    const canvas = live.querySelector("canvas");
-    let viewer = null;
-    const LOOKS = [
-      ["Heaven wings + ring halo", { wings: "heaven", halo: "ring", haloColor: 0xffe07a, hat: "none", aura: "sparkles", auraColor: 0xffe07a }],
-      ["Devil wings + crown", { wings: "devil", halo: "crown", haloColor: 0xff4d5e, hat: "none", aura: "embers", auraColor: 0xff8a3d }],
-      ["Purple wings + cat ears", { wings: "purple", halo: "none", hat: "cat_ears", hatColor: 0x2a2a33, aura: "helix", auraColor: 0xb9a6ff }],
-      ["Blue dragon + orbit halo", { wings: "blue_dragon", halo: "orbit", haloColor: 0x5aa9ff, hat: "none", aura: "sparkles", auraColor: -1 }],
-      ["Gold crown + rainbow aura", { wings: "none", halo: "double", haloColor: 0xffffff, hat: "crown", aura: "helix", auraColor: -1 }],
-    ];
-    let i = 0;
-    const show = () => {
-      const [name, look] = LOOKS[i++ % LOOKS.length];
-      viewer.setLook({ cape: "none", ...look }, null, look.wings !== "none" ? `/assets/cosmetics/${look.wings}.png` : null);
-      document.getElementById("live3d-name").textContent = name;
-    };
-    const start = () => {
-      if (viewer) return;
-      try {
-        viewer = window.CCViewer.create(canvas, { width: live.clientWidth, height: live.clientHeight });
-      } catch {
-        fallback3d(); // no WebGL: a still picture instead of an empty box
-        return;
-      }
-      setTimeout(() => live.classList.add("ready"), 600);
-      new ResizeObserver(() => viewer.setSize(live.clientWidth, live.clientHeight)).observe(live);
-      viewer.setSkin(window.CC.STEVE, false);
-      show();
-      setInterval(show, 4500);
-    };
-    // only build the 3D scene once it scrolls into view
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((e) => {
-        if (e[0].isIntersecting) {
-          io.disconnect();
-          start();
-        }
-      }, { rootMargin: "200px" });
-      io.observe(live);
-    } else start();
-  }
-
   // ---- live: how many people play right now
   const pill = document.getElementById("live-pill");
   if (pill) {

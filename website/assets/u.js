@@ -405,7 +405,7 @@
         new ResizeObserver(() => v.setSize(box.clientWidth, box.clientHeight)).observe(box);
         v.setSkin([`${API}/public/skin/${p.uuid}`, ...window.CC.STEVE], p.model === "slim");
         const cape = look.cape && look.cape !== "none" ? `/assets/cosmetics/capes/${look.cape.slice(3)}.png` : null;
-        const wings = look.wings && look.wings !== "none" ? `/assets/cosmetics/${look.wings}.png` : null;
+        const wings = look.wings && look.wings !== "none" ? `/assets/cosmetics/wings/${look.wings}.png` : null;
         v.setLook(look, cape, wings);
         v.worlds?.(box);
       }
