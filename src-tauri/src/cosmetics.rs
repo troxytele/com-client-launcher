@@ -55,6 +55,10 @@ const NECKS: &[(&str, &str)] = &[("gold_chain", "Gold chain"), ("diamond_chain",
 const BACKS: &[(&str, &str)] = &[("katana", "Katana"), ("guitar", "Guitar"), ("jetpack", "Jetpack"), ("quiver", "Quiver"), ("backpack", "Backpack"), ("twin_swords", "Twin diamond swords"),
     ("scythe", "Scythe"), ("magic_staff", "Magic staff"), ("surfboard", "Surfboard"), ("teddy_backpack", "Teddy backpack"), ("windup_key", "Wind-up key"), ("ufo_balloon", "UFO balloon"), ("heart_balloon", "Heart balloon"), ("star_balloon", "Star balloon"), ("ghost_balloon", "Ghost balloon"), ("shadow_shards", "Shadow shards"),
 ];
+/// Pets that walk behind you. (PETS below are the Buddies on the shoulder: the server's kind "pet".)
+const FOLLOWERS: &[(&str, &str)] = &[
+    ("penguin", "Penguin"), ("duckling", "Duckling"), ("corgi", "Corgi"), ("fox", "Fox"), ("calico_cat", "Calico cat"), ("wolf_pup", "Wolf pup"), ("bunny", "Bunny"), ("frog", "Frog"), ("capybara", "Capybara"), ("red_panda", "Red panda"), ("panda_cub", "Panda cub"), ("robo_pup", "Robo pup"), ("dino", "Dino"), ("dragon", "Baby dragon"),
+];
 const PETS: &[(&str, &str)] = &[
     ("bee", "Bee"), ("ender_dragon", "Mini Ender Dragon"), ("allay", "Allay"), ("bat", "Bat"), ("parrot", "Parrot"), ("fox", "Fox"), ("cat", "Cat"), ("frog", "Frog"), ("axolotl", "Axolotl"), ("chicken", "Chicken"), ("slime", "Slime"), ("goat", "Goat"), ("lamb", "Lamb"), ("pumpkin_cat", "Pumpkin Cat"), ("koala", "Koala"), ("duck", "Duck"), ("penguin", "Penguin"), ("coin_btc", "Bitcoin"), ("coin_eth", "Ethereum"), ("coin_ltc", "Litecoin"), ("capybara", "Capybara"), ("red_panda", "Red Panda"), ("bunny", "Bunny"), ("owl", "Owl"), ("corgi", "Corgi"), ("panda", "Panda"), ("warden", "Mini Warden"), ("sniffer", "Sniffer"), ("baby_turtle", "Baby Turtle"), ("turtle", "Sea Turtle"), ("creeper", "Mini Creeper"), ("ghast", "Mini Ghast"), ("mooshroom", "Mooshroom Calf"), ("blaze", "Mini Blaze"), ("camel", "Camel"), ("hamster", "Hamster"), ("hedgehog", "Hedgehog"), ("otter", "Otter"), ("sloth", "Sloth"), ("seal", "Seal"), ("shiba", "Shiba Inu"), ("husky", "Husky"), ("black_cat", "Black Cat"), ("white_cat", "White Cat"), ("pig", "Saddled Pig"), ("snail", "Snail"), ("jellyfish", "Jellyfish"), ("dragon_green", "Green Baby Dragon"), ("dragon_gold", "Golden Baby Dragon"), ("dragon_ice", "Ice Baby Dragon"), ("phoenix", "Phoenix"), ("ghost", "Ghost"), ("snowman", "Snowman"),
     ("dragon_red", "Red Baby Dragon"), ("dragon_purple", "Purple Baby Dragon"), ("dragon_shadow", "Shadow Baby Dragon"), ("phoenix_ice", "Ice Phoenix"), ("phoenix_void", "Void Phoenix"), ("jellyfish_blue", "Blue Jellyfish"), ("ghost_pink", "Pink Ghost"), ("ghost_mint", "Mint Ghost"), ("ginger_cat", "Ginger Cat"), ("choco_bunny", "Chocolate Bunny"), ("golden_duck", "Golden Duck"), ("owl_snowy", "Snowy Owl"),
@@ -127,6 +131,7 @@ pub struct Catalog {
     pub faces: Vec<Item>,
     pub backs: Vec<Item>,
     pub necks: Vec<Item>,
+    pub followers: Vec<Item>,
     pub pets: Vec<Item>,
     pub nametags: Vec<Item>,
     pub icons: Vec<Item>,
@@ -149,6 +154,7 @@ pub async fn catalog(_paths: &Paths) -> Catalog {
         faces: items(FACES),
         backs: items(BACKS),
         necks: items(NECKS),
+        followers: items(FOLLOWERS),
         pets: items(PETS),
         nametags: items(NAMETAGS),
         icons: items(ICONS),
@@ -226,6 +232,8 @@ pub struct Look {
     pub back: String,
     /// necklace, "none" = nothing
     pub neck: String,
+    /// the pet that walks behind you, "none" = nobody
+    pub follower: String,
     /// where the face item was fitted to the skin's eyes in game: pixels down (+) / up (-), to the left (+) / right (-),
     /// and mirrored to the other eye (dropping these showed it at the default spot in the launcher)
     pub face_y: i64,
@@ -256,6 +264,7 @@ impl Default for Look {
             face: "none".into(),
             back: "none".into(),
             neck: "none".into(),
+            follower: "none".into(),
             face_y: 0,
             face_x: 0,
             face_flip: false,
@@ -290,6 +299,7 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("face".into(), json!(look.face));
     o.insert("back".into(), json!(look.back));
     o.insert("neck".into(), json!(look.neck));
+    o.insert("follower".into(), json!(look.follower));
     o.insert("faceY".into(), json!(look.face_y.clamp(-4, 4)));
     o.insert("faceX".into(), json!(look.face_x.clamp(-4, 4)));
     o.insert("faceFlip".into(), json!(look.face_flip));
@@ -359,6 +369,7 @@ fn sanitize(look: &Look) -> Look {
     fix(&mut l.face, FACES);
     fix(&mut l.back, BACKS);
     fix(&mut l.neck, NECKS);
+    fix(&mut l.follower, FOLLOWERS);
     l.face_y = l.face_y.clamp(-4, 4);
     l.face_x = l.face_x.clamp(-4, 4);
     l
@@ -422,6 +433,7 @@ fn look_from_config(cfg: &Value) -> Look {
     l.face = st("face", "none");
     l.back = st("back", "none");
     l.neck = st("neck", "none");
+    l.follower = st("follower", "none");
     l.face_y = cfg["faceY"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_x = cfg["faceX"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_flip = cfg["faceFlip"].as_bool().unwrap_or(false);
@@ -550,7 +562,7 @@ mod tests {
     #[test]
     fn catalog_ids_are_unique() {
         for (name, list) in [("capes", CUSTOM_CAPES), ("wings", WINGS), ("halos", HALOS), ("hats", HATS), ("auras", AURAS),
-            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("necks", NECKS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
+            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("necks", NECKS), ("followers", FOLLOWERS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
             ("icons", ICONS)] {
             let mut seen = std::collections::HashSet::new();
             for (id, _) in list {

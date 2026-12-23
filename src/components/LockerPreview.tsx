@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 // the halo, hat and aura shapes are shared with the website's 3D viewer, so both look like the game
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
+import { loadFollower } from "../../website-src/followers.js";
 import { loadPet } from "../../website-src/pets.js";
 import { makeWings } from "../../website-src/wings.js";
 import { setGameTextures, setWorldBase, worldPicker } from "../../website-src/world.js";
@@ -27,6 +28,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
   const extras = useRef<{ halo?: THREE.Group; hat?: THREE.Group; aura?: THREE.Group; shield?: THREE.Group }>({});
+  const follower = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
   const pet = useRef<{ group: THREE.Group; tick(now: number): void; setColor(c: number): void; dispose(): void } | null>(null);
   const wingObj = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
   const lookRef = useRef(look);
@@ -78,6 +80,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       const now = performance.now();
       const l = lookRef.current;
       pet.current?.tick(now);
+      follower.current?.tick(now);
       world?.tick(now);
       acting.current?.(now);
       // feet of the model: skinview3d's player is 32 units tall, centred on 0
@@ -243,7 +246,31 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     }
   }, [look.face, look.back, look.neck, look.faceX, look.faceY, look.faceFlip]);
 
-  // the pet: the game's own mob model on (or beside) the shoulder
+  // the pet that walks behind you: here it stands beside your feet
+  useEffect(() => {
+    const v = viewer.current;
+    const id = look.follower ?? "none";
+    if (!v || id === "none") return;
+    let gone = false;
+    let mine: typeof follower.current = null;
+    loadFollower(id, "/cosmetics/followers").then((p) => {
+      if (!p) return;
+      if (gone) return p.dispose();
+      mine = p;
+      follower.current = p;
+      v.playerObject.add(p.group);
+    });
+    return () => {
+      gone = true;
+      if (mine) {
+        v.playerObject.remove(mine.group);
+        mine.dispose();
+        if (follower.current === mine) follower.current = null;
+      }
+    };
+  }, [look.follower]);
+
+  // the buddy on (or beside) the shoulder
   useEffect(() => {
     const v = viewer.current;
     if (!v || look.pet === "none") return;

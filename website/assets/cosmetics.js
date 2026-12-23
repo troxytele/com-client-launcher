@@ -3,8 +3,8 @@
 (() => {
   const { API, el, get } = window.CC;
   const $ = (id) => document.getElementById(id);
-  const look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
-  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
+  const look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, trail: "none", face: "none", back: "none", neck: "none", follower: "none", pet: "none", shield: "none", nametag: "none", icon: "none" };
+  const FIELD = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon" };
   // wing types (WingsFeature.Shape): which design is which
   const wingType = (id) => (["monarch", "morpho", "celestial"].includes(id) ? "Butterfly" : id === "pixie" || id.endsWith("_fairy") ? "Fairy"
     : ["dragon", "devil", "blue_dragon", "bat", "emerald"].includes(id) ? "Dragon" : "Feathered");
@@ -15,7 +15,7 @@
   const EAR_COLORS = [0xededed, 0xefddb8, 0xd9a55b, 0xd07a33, 0x7b4a2d, 0x4a2e1c, 0x8c8782, 0x1e1a19];
   let catalog = null;
   let prices = null; // "cape:<hash>" -> points (0 = free), from the server's shop
-  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon", emotes: "emote" };
+  const SHOP_KIND = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", followers: "follower", auras: "aura", trails: "trail", pets: "pet", shields: "shield", nametags: "nametag", icons: "icon", emotes: "emote" };
   let seasons = new Map(); // seasonal items (Christmas, limited drops, advent): "kind:id" -> {name, start, end, only}
   let only = new Map(); // "kind:id" -> "advent" (can't be bought) or "limited"
   let deal = null; // today's deal: one item 30% off for a day
@@ -93,7 +93,7 @@
     for (const [k, f] of Object.entries(FIELD)) {
       if (look[f] === "none") continue;
       const item = catalog[k].find((i) => i.id === look[f]);
-      const chip = el("button", "chip", (item ? item.name : look[f]) + (k === "pets" ? " (pet)" : k === "nametags" ? " (name tag)" : k === "icons" ? " (icon)" : "") + " ✕");
+      const chip = el("button", "chip", (item ? item.name : look[f]) + (k === "followers" ? " (pet)" : k === "pets" ? " (buddy)" : k === "nametags" ? " (name tag)" : k === "icons" ? " (icon)" : "") + " ✕");
       chip.title = "Take it off";
       chip.addEventListener("click", () => {
         look[f] = "none";
@@ -152,10 +152,10 @@
     img.alt = "";
     return img;
   }
-  function petArt(id) {
+  function petArt(id, dir) {
     const img = el("img", "art voxel");
     img.loading = "lazy";
-    img.src = `/assets/cosmetics/pets/${id}.png`;
+    img.src = `/assets/cosmetics/${dir}/${id}.png`;
     img.alt = "";
     return img;
   }
@@ -292,7 +292,7 @@
       const b = el("button", "g-item" + (look[field] === item.id ? " on" : "") + (item.new ? " is-new" : ""));
       if (item.new) b.append(el("span", "g-new", "New"));
       b.title = item.name;
-      const art = kind === "capes" ? capeArt(item.id) : kind === "wings" ? wingArt(item.id) : kind === "pets" ? petArt(item.id)
+      const art = kind === "capes" ? capeArt(item.id) : kind === "wings" ? wingArt(item.id) : kind === "pets" || kind === "followers" ? petArt(item.id, kind)
         : kind === "shields" ? shieldArt(item.id)
         : kind === "hats" || kind === "faces" || kind === "backs" || kind === "necks" ? iconImg(item.id, "art voxel", kind)
         : kind === "nametags" ? nametagArt(item) : kind === "icons" ? iconImg(item.id, "art nameicon") : iconArt(kind, item.id);
@@ -470,7 +470,8 @@
     look.hat = maybe("hats", 0.85);
     look.face = maybe("faces", 0.3);
     look.neck = maybe("necks", 0.25);
-    look.pet = maybe("pets", 0.8);
+    look.follower = maybe("followers", 0.6);
+    look.pet = maybe("pets", 0.4);
     look.shield = maybe("shields", 0.25);
     if (look.hat === "none") look.halo = maybe("halos", 0.7);
     look.aura = maybe("auras", 0.2);

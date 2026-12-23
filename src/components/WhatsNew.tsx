@@ -6,6 +6,14 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.3",
+    items: [
+      ["sparkle", "Pets that follow you", "A new Locker category: penguin, corgi, capybara, baby dragon and ten more walk behind you in game."],
+      ["shirt", "Buddies", "The small pets on your shoulder are called Buddies now. You keep everything you own."],
+      ["star", "Sharper name icons", "All name icons are redrawn with more detail."],
+    ],
+  },
+  {
     version: "0.8.2",
     items: [["sparkle", "Pixel shades", "The black pixel shades look like before again."]],
   },

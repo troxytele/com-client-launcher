@@ -329,7 +329,8 @@
       if (look.halo && look.halo !== "none") worn.push("Halo: " + look.halo);
       if (look.hat && look.hat !== "none") worn.push("Hat: " + look.hat.replace(/_/g, " "));
       if (look.aura && look.aura !== "none") worn.push("Aura: " + look.aura);
-      if (look.pet && look.pet !== "none") worn.push("Pet: " + look.pet.replace(/_/g, " "));
+      if (look.follower && look.follower !== "none") worn.push("Pet: " + look.follower.replace(/_/g, " "));
+      if (look.pet && look.pet !== "none") worn.push("Buddy: " + look.pet.replace(/_/g, " "));
       if (look.nametag && look.nametag !== "none") worn.push("Name tag: " + (window.CC.NAME_STYLES[look.nametag]?.name || look.nametag));
       if (look.icon && look.icon !== "none") worn.push("Name icon: " + nice(look.icon));
       // their name in their name tag style
@@ -377,7 +378,7 @@
         };
         pts.append(stat(p.shop.points, "points"), stat(p.shop.earned, "earned in total"));
         box.append(pts);
-        const NAMES = { cape: "Cape", wings: "Wings", halo: "Halo", hat: "Hat", aura: "Aura", emote: "Emote", pet: "Pet", nametag: "Name tag", icon: "Name icon" };
+        const NAMES = { cape: "Cape", wings: "Wings", halo: "Halo", hat: "Hat", aura: "Aura", emote: "Emote", pet: "Buddy", follower: "Pet", nametag: "Name tag", icon: "Name icon" };
         if (p.shop.everything) box.append(el("p", "muted", "Has every cosmetic unlocked (Com Client team)."));
         else if (p.shop.owned.length) {
           box.append(el("h3", null, `Unlocked (${p.shop.owned.length})`));

@@ -13,7 +13,7 @@ rs = (app / "src-tauri/src/cosmetics.rs").read_text(encoding="utf-8")
 old = json.loads((out / "catalog.json").read_text(encoding="utf-8"))
 fresh = "--new" in sys.argv
 
-NAMES = dict(capes="CUSTOM_CAPES", wings="WINGS", halos="HALOS", hats="HATS", faces="FACES", backs="BACKS", necks="NECKS",
+NAMES = dict(capes="CUSTOM_CAPES", wings="WINGS", halos="HALOS", hats="HATS", faces="FACES", backs="BACKS", necks="NECKS", followers="FOLLOWERS",
              auras="AURAS", trails="TRAILS", pets="PETS", shields="SHIELDS", nametags="NAMETAGS", icons="ICONS")
 
 
@@ -25,7 +25,7 @@ def listed(const):
 
 cat = {}
 for key, const in NAMES.items():
-    before = {i["id"]: i for i in old[key]}
+    before = {i["id"]: i for i in old.get(key, [])}
     items = []
     for id, name in listed(const):
         if key == "auras" and id.startswith("trail_"):
@@ -58,7 +58,7 @@ def mirror(a, b):
         p.unlink()
 
 
-for d in ("capes", "hats", "faces", "backs", "necks", "pets", "shields", "icons", "wings", "wings_card"):
+for d in ("capes", "hats", "faces", "backs", "necks", "followers", "pets", "shields", "icons", "wings", "wings_card"):
     mirror(src / d, out / d)
 for d in ("anim", "fx", "tex"):
     mirror(app / "public/emotes" / d, root / "assets/emotes" / d)
@@ -79,6 +79,6 @@ for page in root.glob("*.html"):
     if new != html:
         page.write_text(new, encoding="utf-8")
 print({k: (len(v), sum(1 for i in v if i.get("new"))) for k, v in cat.items() if k != "variants"})
-missing = [f"{k}/{i['id']}" for k, d in dict(hats="hats", faces="faces", backs="backs", necks="necks", pets="pets", icons="icons", wings="wings_card").items() for i in cat[k] if not (out / d / f"{i['id']}.png").exists()]
+missing = [f"{k}/{i['id']}" for k, d in dict(hats="hats", faces="faces", backs="backs", necks="necks", followers="followers", pets="pets", icons="icons", wings="wings_card").items() for i in cat[k] if not (out / d / f"{i['id']}.png").exists()]
 missing += [f"shields/{i['id']}" for i in cat["shields"] if not list((out / "shields").glob(i["id"] + ".*"))]
 print("missing:", missing or "none")

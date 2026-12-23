@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
+import { loadFollower } from "./followers.js";
 import { makeWings } from "./wings.js";
 import { worldPicker, worldSwitch } from "./world.js";
 import { emoteYaw, loadEmote, playEmote, setEmoteBase } from "./emotes.js";
@@ -52,6 +53,9 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   let capeCall = 0;
   let pet = null;
   let petKey = "";
+  let follower = null; // the pet beside your feet
+  let followerKey = "";
+  let followerCall = 0;
   let petCall = 0;
   let stopCape = null;
   let wings = null;
@@ -94,6 +98,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     if (act) act.p.at((now - act.start) / 1000);
     const halo = extras.halo;
     if (pet) pet.tick(now);
+    if (follower) follower.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
     if (extras.shield) extras.shield.userData.tick(now, v.playerObject.skin.leftArm); // animated, blocks now and then
     if (halo) {
@@ -224,7 +229,24 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
           skin.add(extras.shield);
         }
       }
-      // the pet: the game's own mob model on (or beside) the shoulder
+      const fkey = look.follower && look.follower !== "none" ? look.follower : "";
+      if (fkey !== followerKey) {
+        followerKey = fkey;
+        const mine3 = ++followerCall;
+        if (follower) {
+          v.playerObject.remove(follower.group);
+          follower.dispose();
+          follower = null;
+        }
+        if (fkey)
+          loadFollower(fkey, PET_BASE.replace(/pets$/, "followers")).then((p) => {
+            if (!p) return;
+            if (mine3 !== followerCall) return p.dispose();
+            follower = p;
+            v.playerObject.add(p.group);
+          });
+      }
+      // the buddy on (or beside) the shoulder
       const key = look.pet && look.pet !== "none" ? look.pet + (look.petLeft ? ":left" : "") : "";
       if (pet) pet.setColor(look.petColor ?? -1);
       if (key !== petKey) {
