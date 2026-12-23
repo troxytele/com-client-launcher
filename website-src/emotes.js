@@ -138,7 +138,22 @@ function box(x0, y0, z0, w, h, d, u, v, r0, r1, grow, top, bottom) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(T, 2));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  // the corners at the elbow, knee or waist (+1: this half ends there, -1: it starts there), see bendCut()
+  const at = [];
+  for (let i = 0; i < P.length; i += 3) {
+    if (r1 !== h && P[i + 1] === y2) at.push([i, y2, -P[i + 2]]);
+    if (r0 !== 0 && P[i + 1] === y1) at.push([i, y1, P[i + 2]]);
+  }
+  g.userData.joint = at;
   return g;
+}
+/** Cuts a half along the middle of the bend's angle: both halves end in the same points, so no gap opens. */
+function bendCut(g, tan) {
+  if (g.userData.tan === tan) return;
+  g.userData.tan = tan;
+  const p = g.attributes.position;
+  for (const [i, y, z] of g.userData.joint) p.array[i + 1] = y + z * tan;
+  p.needsUpdate = true;
 }
 
 const M = () => new THREE.Matrix4();
@@ -180,7 +195,7 @@ function makeRig(player) {
       root.add(o);
       return o;
     };
-    made[p] = p === "head" ? [half(0, 8, true, true)] : [half(0, 6, true, true), half(6, 12, true, true)];
+    made[p] = p === "head" ? [half(0, 8, true, true)] : [half(0, 6, true, false), half(6, 12, false, true)];
   }
   const upper = M(); // what the torso's fold does to the head and the arms
   return {
@@ -201,6 +216,8 @@ function makeRig(player) {
         const [a, b] = made[p];
         a.matrix.copy(top);
         if (b) b.matrix.copy(p === "body" ? body : top.clone().multiply(fold(p.endsWith("Arm") ? 4 : 6, s.bend[p] || 0)));
+        const tan = b ? Math.tan((s.bend[p] || 0) / 2) * (p === "body" ? -1 : 1) : 0;
+        if (b) for (const o of [...a.children, ...b.children]) bendCut(o.geometry, tan);
         const show = !hidden.includes(p);
         a.visible = show;
         if (b) b.visible = show;
