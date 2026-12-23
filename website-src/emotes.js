@@ -436,8 +436,32 @@ function makeCake(rig) {
   };
 }
 
+// the mug of Hot Cocoa and the ball of Snowball Throw (EmoteProps.java): the emote's own prop track moves them
+const THINGS = {
+  hot_cocoa: [[-1.6, -1.8, -1.6, 1.6, 2, 1.6, 0xd2453e], [-1.75, -2.2, -1.75, 1.75, -1.7, 1.75, 0xf4efe6], [-1.7, 0, -1.7, 1.7, 0.7, 1.7, 0xf4efe6], [-1.25, -2.35, -1.25, 1.25, -2.1, 1.25, 0x5a3420],
+    [-0.9, -2.85, -0.7, 0.1, -2.2, 0.3, 0xfff6ee], [0, -2.75, -0.1, 0.9, -2.2, 0.8, 0xffffff], [-0.4, -1, -2.8, 0.4, -0.4, -1.6, 0xd2453e], [-0.4, 0.8, -2.8, 0.4, 1.4, -1.6, 0xd2453e], [-0.4, -1, -3, 0.4, 1.4, -2.4, 0xd2453e]],
+  snowball_throw: [[-1.5, -1, -1, 1.5, 1, 1, 0xf2f8ff], [-1, -1.5, -1, 1, 1.5, 1, 0xffffff], [-1, -1, -1.5, 1, 1, 1.5, 0xe3eefb]],
+};
+function makeThing(id) {
+  const made = [];
+  const group = pixelBoxes(THINGS[id], made);
+  return {
+    group,
+    show(s) {
+      const [x, y, z, pitch, , , size] = s.prop;
+      const k = size * s.weight;
+      group.visible = k > 0.02;
+      group.position.set(x, y, z);
+      group.rotation.set(pitch, 0, 0);
+      group.scale.setScalar(Math.max(0.001, k));
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+
 // ---------------------------------------------------------------- loading
-const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style"]);
+const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
+  "air_guitar", "grand_bow", "tantrum", "crowd_clap", "bobblehead", "robot_moves", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "victory_spin", "moon_hop", "conductor", "drama_faint", "brrr", "snowball_throw", "hot_cocoa"]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {
@@ -475,7 +499,7 @@ export function playEmote(player, id, emote) {
   const old = { auto: player.matrixAutoUpdate, m: player.matrix.clone() };
   const extra = [];
   const add = (x, to = player) => (to.add(x.group), extra.push(x), x);
-  let fx = null, sprites = null, car = null, fans = null, own = null, cake = null;
+  let fx = null, sprites = null, car = null, fans = null, own = null, cake = null, thing = null;
   if (emote.kind === "flex") {
     fx = add(flexProps(emote.fx));
     if (id === "make_it_rain") sprites = add(rain());
@@ -485,6 +509,7 @@ export function playEmote(player, id, emote) {
     if (love.length) sprites = add(hearts(love, id === "love"), player.parent || player);
     if (id === "maybach_bounce") car = add(makeCar(emote.props));
     if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
+    if (THINGS[id]) thing = add(makeThing(id), rig.root);
   } else if (id === "cake") cake = add(makeCake(rig), rig.root);
   else if (poses().prop) {
     own = poses().prop(id, THREE);
@@ -515,6 +540,7 @@ export function playEmote(player, id, emote) {
         else sprites?.show(L.loopFrom < 0 || t < L.loopFrom + L.loopLen ? t : L.loopFrom + ((t - L.loopFrom) % L.loopLen));
         car?.show(s, player);
         fans?.show(s);
+        thing?.show(s);
         return;
       }
       const s = { parts: {}, bend: {} };

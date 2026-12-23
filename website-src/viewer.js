@@ -2,7 +2,7 @@
 // Built into website/assets/viewer.js with:  npm run build:web
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
-import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
+import { CUSTOM_CAPES, auraColour, auraPoints, ownColour, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { loadFollower } from "./followers.js";
 import { makeWings } from "./wings.js";
@@ -285,4 +285,4 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
 
 // where pets' models and textures are (the launcher sets its own before creating a viewer)
 let PET_BASE = "/assets/cosmetics/pets";
-window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b), emotePicture, emotePlay };
+window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b), ownColour, emotePicture, emotePlay };

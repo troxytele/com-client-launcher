@@ -9,7 +9,7 @@ import { AuraArt, HaloArt, WornArt } from "../components/CosmeticArt";
 import { Empty, Modal, Spinner } from "../components/Ui";
 import GiftDialog from "../components/GiftDialog";
 import NameTag from "../components/NameTag";
-import { CUSTOM_CAPES } from "../../website-src/helpers.js";
+import { CUSTOM_CAPES, ownColour } from "../../website-src/helpers.js";
 import { WING_SHAPES, wingShape } from "../../website-src/wings.js";
 import { SHAPED_SHIELDS } from "../../website-src/helpers.js";
 import { groupOf, isExtraColor, titleOf, shownColor, idsOf } from "../../website-src/variants.js";
@@ -449,7 +449,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               </span>
             </label>
           )}
-          {((tab === "halos" && look.halo !== "wreath" && look.halo !== "thorns") || (tab === "hats" && !["crown", "santa", "antlers"].includes(look.hat) && !VOXEL_HATS.has(look.hat)) || (tab === "auras" && look.aura !== "snow")) && (
+          {((tab === "halos" && look.halo !== "wreath" && look.halo !== "thorns") || (tab === "hats" && !["crown", "santa", "antlers"].includes(look.hat) && !VOXEL_HATS.has(look.hat)) || (tab === "auras" && !ownColour(look.aura))) && (
             <ColourBar
               colors={tab === "halos" ? HALO_COLORS : tab === "hats" ? HAT_COLORS : AURA_COLORS}
               value={tab === "halos" ? look.haloColor : tab === "hats" ? look.hatColor : look.auraColor}

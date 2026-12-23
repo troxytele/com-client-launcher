@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SHAPE_AURAS, SHAPE_TRAILS, shapeColor, shapePoints, shapeTrail, tinted } from "./auraShapes.js";
 import { buildPart, loadTex } from "./pets.js";
 import { fireHorns } from "./horns.js";
 
@@ -70,6 +71,7 @@ const trailMix = (a, b, t) => {
 
 /** Trail colors (Auras.java trailColor), 0xRRGGBB. c = the aura color (-1 rainbow). */
 function trailRgb(style, c, t, now) {
+  if (SHAPE_TRAILS.has(style)) return shapeColor(style, t, now / 1000, 0xffffff);
   switch (style) {
     case "trail_snow": return 0xeef6ff;
     case "trail_hearts": return t < 0.5 ? 0xff4f86 : 0xff8fb0;
@@ -93,9 +95,20 @@ function trailRgb(style, c, t, now) {
   }
 }
 
+/** True if this aura always has its own colors (no color to choose). */
+const ownColour = (style) => style === "snow" || (SHAPE_AURAS.has(style) && !tinted(style));
+/** 0xRRGGBB of an aura or trail point (c = the chosen color, -1 rainbow). */
+function auraRgb(style, c, t, now) {
+  if (style === "snow") return 0xeef6ff;
+  if (style && style.startsWith("trail_")) return trailRgb(style, c, t, now);
+  const chosen = c === -1 ? hueRgb(t * 0.6 + now / 4000) : c & 0xffffff;
+  return SHAPE_AURAS.has(style) ? shapeColor(style, t, now / 1000, chosen) : chosen;
+}
+
 /** The color of an aura point: snow is always snow-white, trails have their own, the rest use the chosen color. */
 function auraColour(style, c, t, now) {
   if (style === "snow") return new THREE.Color(0xeef6ff);
+  if (SHAPE_AURAS.has(style)) return new THREE.Color(auraRgb(style, c, t, now));
   if (style && style.startsWith("trail_")) return new THREE.Color(trailRgb(style, c, t, now));
   return colourAt(c, t, now);
 }
@@ -124,7 +137,11 @@ function trailPoints(style, time, out) {
     const y = 0.15 + age * 0.1;
     const fade = Math.pow(1 - age, 1.4);
     const h = hash01(i);
-    const px = Math.cos(a), pz = Math.sin(a); // sideways, for footprints
+    const px = -Math.cos(a), pz = -Math.sin(a); // sideways, for footprints
+    if (SHAPE_TRAILS.has(style)) {
+      shapeTrail(style, x, -0.15, z, age, i, time, px, pz, out); // on the ground, like in game
+      continue;
+    }
     if (style === "trail_stars") out(x + (h - 0.5) * 0.25, y + 0.2 + h * 0.6, z + (hash01(i + 7) - 0.5) * 0.25, 0.05 + h * 0.04, fade * (0.6 + 0.4 * Math.sin(time * 9 + i * 1.7)), h);
     else if (style === "trail_petals") out(x + (h - 0.5) * 0.3, y + 0.6 + h * 0.8 - age * 0.9, z + (hash01(i + 3) - 0.5) * 0.3, 0.05, fade, h);
     else if (style === "trail_snow") out(x + (h - 0.5) * 0.35, y + 0.3 + h * 1.2 - age * 0.6, z + (hash01(i + 5) - 0.5) * 0.35, i % 4 === 0 ? 0.055 : 0.04, fade, h);
@@ -202,6 +219,7 @@ function trailPoints(style, time, out) {
 function auraPoints(style, now, out) {
   const time = now / 1000;
   if (style && style.startsWith("trail_")) return trailPoints(style, time, out);
+  if (SHAPE_AURAS.has(style)) return shapePoints(style, time, out);
   if (style === "sparkles") {
     for (let ring = 0; ring < 3; ring++) {
       const h = 0.45 + ring * 0.5;
@@ -543,7 +561,7 @@ function playCape(viewer, img, id, backEquipment = "cape") {
   return () => clearInterval(t);
 }
 
-export { fitFace, makeVoxel, VOXEL_HATS, setHatBase, CUSTOM_CAPES, EARS, earPalette, SANTA, capeFrames, playCape, auraColour, auraPoints, trailRgb, colourAt, glow, makeHalo, makeHat };
+export { fitFace, makeVoxel, VOXEL_HATS, setHatBase, CUSTOM_CAPES, EARS, earPalette, SANTA, capeFrames, playCape, auraColour, auraPoints, auraRgb, ownColour, trailRgb, colourAt, glow, makeHalo, makeHat };
 
 // ---- shields: the shield cosmetic held in the left hand, its front from the (animated) shield art
 

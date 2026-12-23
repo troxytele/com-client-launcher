@@ -36,6 +36,11 @@ const HATS: &[(&str, &str)] = &[
     ("floating_candle", "Floating candle"), ("dino_hood", "Dino hood"), ("ice_crown", "Ice crown"), ("samurai_helmet", "Samurai helmet"), ("sombrero", "Sombrero"), ("jester_hat", "Jester hat"), ("cat_headphones", "Cat headphones"), ("ram_horns", "Ram horns"), ("unicorn_horn", "Unicorn horn"), ("shark_hat", "Shark hat"), ("rubber_duck", "Rubber duck"), ("detective_hat", "Detective hat"), ("laurel_wreath", "Golden laurel wreath"),
 ];
 const AURAS: &[(&str, &str)] = &[("sparkles", "Orbit sparkles"), ("embers", "Rising embers"), ("helix", "Helix"), ("snow", "Snowfall"),
+    ("ice_butterflies", "Ice butterflies"), ("first_snow", "First snow"), ("golden_hearts", "Golden hearts"), ("moonlit_hearts", "Moonlit hearts"),
+    ("sakura_swirl", "Sakura swirl"), ("ki_burst", "Ki burst"), ("inferno_rings", "Inferno rings"), ("storm_crackle", "Storm crackle"),
+    ("rune_ring", "Rising runes"), ("heartbeat", "Heartbeat"), ("firefly_night", "Firefly night"), ("twin_stars", "Twin stars"),
+    ("galaxy_disc", "Galaxy disc"), ("rain_shower", "Rain shower"), ("light_crown", "Crown of light"), ("autumn_whirl", "Autumn whirl"),
+    ("halo_rings", "Halo rings"), ("aurora_veil", "Aurora veil"), ("pixel_cubes", "Pixel cubes"), ("little_planets", "Little planets"),
     ("trail_stars", "Star trail"), ("trail_petals", "Petal trail"), ("trail_snow", "Snow trail"), ("trail_hearts", "Heart trail"), ("trail_cape", "Cape trail")];
 /// Walk trails: their own slot (an aura and a trail at the same time).
 const TRAILS: &[(&str, &str)] = &[("trail_stars", "Star trail"), ("trail_petals", "Petal trail"), ("trail_snow", "Snow trail"),
@@ -43,7 +48,10 @@ const TRAILS: &[(&str, &str)] = &[("trail_stars", "Star trail"), ("trail_petals"
     ("trail_embers", "Ember sparks"), ("trail_pixel_hearts", "Pixel hearts"), ("trail_stardust", "Stardust"), ("trail_rainbow", "Rainbow ribbon"),
     ("trail_fireworks", "New Year fireworks"), ("trail_love", "Love letters"), ("trail_lightning", "Lightning sparks"),
     ("trail_bubbles", "Bubbles"), ("trail_notes", "Music notes"), ("trail_leaves", "Autumn leaves"), ("trail_void", "Void rift"),
-    ("trail_coins", "Gold coins"), ("trail_fire", "Fire (duo)"), ("trail_ice", "Ice (duo)")];
+    ("trail_coins", "Gold coins"), ("trail_fire", "Fire (duo)"), ("trail_ice", "Ice (duo)"),
+    ("trail_comet", "Comet"), ("trail_ink", "Ink drops"), ("trail_paws", "Paw prints"), ("trail_confetti", "Confetti"),
+    ("trail_blooms", "Flower blooms"), ("trail_pixel_fire", "Pixel fire"), ("trail_wisps", "Ghost wisps"), ("trail_piano", "Piano steps"),
+    ("trail_sleigh", "Sleigh tracks"), ("trail_ripples", "Water ripples")];
 /// Face items (glasses, masks) and back items (swords, guitar, jetpack...): their own slots.
 const FACES: &[(&str, &str)] = &[("sunglasses", "Gold aviators"), ("heart_glasses", "Heart glasses"), ("pixel_shades", "Pixel shades"), ("ninja_mask", "Ninja mask"), ("monocle", "Monocle"), ("ski_goggles", "Ski goggles"),
     ("eye_patch", "Eye patch"), ("vr_headset", "VR headset"), ("kitsune_mask", "Fox mask"), ("star_glasses", "Star glasses"), ("glasses_3d", "3D glasses"), ("oni_mask", "Oni mask"), ("skull_mask", "Skull mask"),

@@ -193,9 +193,9 @@
         thumbViewer.setLook(lk, null, null);
         const head = k !== "auras" && k !== "trails";
         v.playerWrapper.rotation.y = head ? 0.6 : 0.45;
-        v.zoom = head ? 2.3 : 1.05;
-        v.camera.position.y = head ? 14 : 2;
-        v.controls.target.set(0, head ? 12.5 : 0, 0);
+        v.zoom = head ? 2.3 : k === "auras" ? 0.86 : 1.05; // crowns, moons and clouds float over the head
+        v.camera.position.y = head ? 14 : k === "auras" ? 5 : 2;
+        v.controls.target.set(0, head ? 12.5 : k === "auras" ? 3 : 0, 0);
         v.controls.update();
         await frame();
         v.render();
@@ -322,7 +322,7 @@
     const cbox = $("g-colors");
     cbox.textContent = "";
     const cf = COLOR[kind];
-    cbox.hidden = !cf || (kind === "hats" && !["cat_ears", "dog_ears"].includes(look.hat)) || (kind === "auras" && look.aura === "snow") || (kind === "halos" && look.halo === "wreath");
+    cbox.hidden = !cf || (kind === "hats" && !["cat_ears", "dog_ears"].includes(look.hat)) || (kind === "auras" && (window.CCViewer?.ownColour?.(look.aura) ?? look.aura === "snow")) || (kind === "halos" && look.halo === "wreath");
     if (cf) {
       for (const c of kind === "hats" ? EAR_COLORS : SWATCHES) {
         const s = el("button", "swatch" + (look[cf] === c ? " on" : ""));
