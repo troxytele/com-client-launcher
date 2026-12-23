@@ -6,12 +6,15 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.2",
+    items: [["sparkle", "Pixel shades", "The black pixel shades look like before again."]],
+  },
+  {
     version: "0.8.1",
     items: [
       ["image", "Minecraft worlds behind you", "Locker → Background: stand in a meadow, a cherry grove, the Nether and six more places, built from your own Minecraft's blocks. Drag to look around, up and down."],
       ["play", "Emotes you can see", "Every emote card shows your own skin doing it, with its props. Point at one and it moves."],
       ["check", "Weekly tasks", "Three tasks every week for extra points, like playing on a server with a friend: Locker → your points."],
-      ["sparkle", "Sunglasses", "The old gold sunglasses are back."],
     ],
   },
   {
