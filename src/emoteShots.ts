@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { SkinViewer } from "skinview3d";
 import "../website/assets/emote-poses.js";
-import { Emote, loadEmote, playEmote } from "../website-src/emotes.js";
+import { Emote, emoteYaw, loadEmote, playEmote } from "../website-src/emotes.js";
 
 const SIZE = 224;
 type Stage = { v: SkinViewer; skin: string };
@@ -15,7 +15,7 @@ const pictures = new Map<string, string>();
 const frames = new Map<string, { centre: THREE.Vector3; radius: number }>();
 
 /** The moment (part of one round) that shows an emote best; the rest use 0.4. */
-const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.75, popcorn: 0.35, high_five: 0.3, ak_spray: 0.3, champagne: 0.62, trophy_lift: 0.5, briefcase: 0.5, watch_flex: 0.2, gold_chain: 0.5, car_keys: 0.7, cigar: 0.35, stonks_phone: 0.65, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65 };
+const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.3, popcorn: 0.35, high_five: 0.3, ak_spray: 0.3, champagne: 0.62, trophy_lift: 0.5, briefcase: 0.5, watch_flex: 0.2, gold_chain: 0.5, car_keys: 0.7, cigar: 0.35, stonks_phone: 0.65, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65 };
 const CAR = new Set(["larp", "maybach_bounce"]);
 
 function stage(): Stage {
@@ -23,7 +23,6 @@ function stage(): Stage {
   v.globalLight.intensity = 3;
   v.cameraLight.intensity = 0.7;
   v.background = null;
-  v.playerWrapper.rotation.y = -0.45;
   return { v, skin: "" };
 }
 async function dress(s: Stage, skin: string, slim: boolean) {
@@ -44,6 +43,7 @@ async function dress(s: Stage, skin: string, slim: boolean) {
 
 /** Where the camera has to look so the whole emote fits. */
 function frame(s: Stage, id: string, e: Emote, at: (t: number) => void) {
+  s.v.playerWrapper.rotation.y = emoteYaw(id);
   const known = frames.get(id);
   if (known) return known;
   const box = new THREE.Box3();

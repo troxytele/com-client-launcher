@@ -391,6 +391,51 @@ function rain() {
   };
 }
 
+// ---- the chocolate cake (WingsFeature.java): boxes in model pixels, y down
+function pixelBoxes(list, made) {
+  const o = new THREE.Group();
+  const mats = {};
+  for (const [x0, y0, z0, x1, y1, z1, rgb] of list) {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    if (!mats[rgb]) made.push((mats[rgb] = new THREE.MeshStandardMaterial({ color: rgb, roughness: 0.8 })));
+    made.push(g);
+    const m = new THREE.Mesh(g, mats[rgb]);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    o.add(m);
+  }
+  return o;
+}
+function makeCake(rig) {
+  const made = [];
+  const plate = 0xe9e9ef, rim = 0xc9cbd3, sponge = 0x5c3521, glaze = 0x3a1f12, shine = 0x6e4630, steel = 0xd5d9e0;
+  const L = [[-5.5, -0.6, -5.5, 5.5, 0, 5.5, plate], [-6, -0.9, -6, 6, -0.5, -5.5, rim], [-6, -0.9, 5.5, 6, -0.5, 6, rim], [-6, -0.9, -5.5, -5.5, -0.5, 5.5, rim], [5.5, -0.9, -5.5, 6, -0.5, 5.5, rim],
+    [-4.5, -5, -3.5, 4.5, -0.6, 3.5, sponge], [-3.5, -5, -4.5, 3.5, -0.6, 4.5, sponge], [-4.65, -5.5, -3.6, 4.65, -4.6, 3.6, glaze], [-3.6, -5.5, -4.65, 3.6, -4.6, 4.65, glaze],
+    [-4.8, -4.6, -1.2, -4.5, -2.6, -0.3, glaze], [4.5, -4.6, 0.5, 4.8, -3.2, 1.4, glaze], [-1.2, -5.55, -1.2, 1.2, -5.45, 1.2, 0x1c0f08], [-3.4, -5.56, -2.6, -2.2, -5.5, -1.8, shine], [1.8, -5.56, 2.2, 2.9, -5.5, 3, shine]];
+  for (const [x, z, h] of [[-3.2, -4.65, 1.6], [-0.6, -4.65, 2.4], [2.1, -4.65, 1.2], [-2, 4.5, 2.2], [1, 4.5, 1.4], [3, 4.5, 2]]) L.push([x, -4.6, z < 0 ? z - 0.15 : z, x + 0.9, -4.6 + h, z < 0 ? z + 0.15 : z + 0.15, glaze]);
+  const cake = pixelBoxes(L, made);
+  const F = [[-1.3, 8.5, -0.3, -0.7, 14, 0.3, steel], [-1.75, 14, -0.25, -0.25, 14.6, 0.25, steel]];
+  for (const x of [-1.75, -1.15, -0.55]) F.push([x, 14.6, -0.2, x + 0.3, 16.6, 0.2, steel]);
+  const fork = pixelBoxes(F, made);
+  const bite = pixelBoxes([[-1.9, 14.8, -0.8, -0.1, 16.4, 0.8, 0x4a2a18], [-1.95, 14.7, -0.85, -0.05, 15.2, 0.85, glaze]], made);
+  fork.add(bite);
+  fork.matrixAutoUpdate = false;
+  const group = new THREE.Group();
+  group.add(cake, fork);
+  return {
+    group,
+    show(t, b) {
+      const k = (1 - smooth((t - 4.75) / 0.25) + smooth((t - 7.3) / 0.3)) * b;
+      cake.visible = k > 0.01;
+      cake.scale.setScalar(Math.max(0.01, k));
+      cake.position.set(4.5, -2.5 + 2.5 * k, -8); // on the left hand, held straight out
+      fork.visible = t < 1.2 && b > 0.5;
+      bite.visible = 0.5 - 0.5 * Math.cos((t * PI * 2) / 0.55) > 0.45;
+      fork.matrix.copy(rig.arm.rightArm);
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+
 // ---------------------------------------------------------------- loading
 const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style"]);
 const cache = new Map();
@@ -430,7 +475,7 @@ export function playEmote(player, id, emote) {
   const old = { auto: player.matrixAutoUpdate, m: player.matrix.clone() };
   const extra = [];
   const add = (x, to = player) => (to.add(x.group), extra.push(x), x);
-  let fx = null, sprites = null, car = null, fans = null, own = null;
+  let fx = null, sprites = null, car = null, fans = null, own = null, cake = null;
   if (emote.kind === "flex") {
     fx = add(flexProps(emote.fx));
     if (id === "make_it_rain") sprites = add(rain());
@@ -440,7 +485,8 @@ export function playEmote(player, id, emote) {
     if (love.length) sprites = add(hearts(love, id === "love"), player.parent || player);
     if (id === "maybach_bounce") car = add(makeCar(emote.props));
     if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
-  } else if (poses().prop) {
+  } else if (id === "cake") cake = add(makeCake(rig), rig.root);
+  else if (poses().prop) {
     own = poses().prop(id, THREE);
     if (own) player.add(own);
   }
@@ -506,6 +552,7 @@ export function playEmote(player, id, emote) {
       rig.apply(s, []);
       player.matrixAutoUpdate = false;
       player.matrix.makeTranslation(0, -drop * b, 0);
+      cake?.show(u, b);
       if (own) {
         own.position.y = drop * b * (id === "chair" ? 0 : 1);
         own.scale.setScalar(Math.max(0.001, b));
@@ -581,3 +628,6 @@ function makeFans(d, rig) {
     dispose: () => made.forEach((m) => m.dispose()),
   };
 }
+
+/** How far the player is turned to show an emote best (skinview3d's playerWrapper.rotation.y). */
+export const emoteYaw = (id) => (id === "cake" ? 0.75 : -0.45);

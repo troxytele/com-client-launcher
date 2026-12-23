@@ -17,7 +17,7 @@ import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
 import { api, Look } from "../api";
 import "../../website/assets/emote-poses.js"; // window.CCEmotes: the simple poses
-import { loadEmote, playEmote } from "../../website-src/emotes.js";
+import { emoteYaw, loadEmote, playEmote } from "../../website-src/emotes.js";
 
 
 
@@ -283,7 +283,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
         if (gone) return;
         v.animation = null;
         v.autoRotate = false;
-        v.playerWrapper.rotation.y = -0.45;
+        v.playerWrapper.rotation.y = emoteYaw(emote);
         mine = playEmote(v.playerObject, emote, e);
         const start = performance.now();
         acting.current = (now) => mine?.at((now - start) / 1000);
