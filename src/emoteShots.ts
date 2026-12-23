@@ -15,7 +15,8 @@ const pictures = new Map<string, string>();
 const frames = new Map<string, { centre: THREE.Vector3; radius: number }>();
 
 /** The moment (part of one round) that shows an emote best; the rest use 0.4. */
-const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.3, popcorn: 0.35, high_five: 0.3, ak_spray: 0.3, champagne: 0.62, trophy_lift: 0.5, briefcase: 0.5, watch_flex: 0.2, gold_chain: 0.5, car_keys: 0.7, cigar: 0.35, stonks_phone: 0.65, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65 };
+const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.3, popcorn: 0.35, high_five: 0.3, ak_spray: 0.3, champagne: 0.62, trophy_lift: 0.5, briefcase: 0.5, watch_flex: 0.2, gold_chain: 0.5, car_keys: 0.7, cigar: 0.35, stonks_phone: 0.65, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65,
+  air_guitar: 0.31, grand_bow: 0.5, tantrum: 0.43, crowd_clap: 0.5, bobblehead: 0.23, robot_moves: 0.35, zen_float: 0.38, snow_angel: 0.58, push_ups: 0.38, jumping_jacks: 0.57, sleepy_nod: 0.48, victory_spin: 0.67, moon_hop: 0.34, conductor: 0.45, drama_faint: 0.13, brrr: 0.41, snowball_throw: 0.48, hot_cocoa: 0.22 };
 const CAR = new Set(["larp", "maybach_bounce"]);
 
 function stage(): Stage {

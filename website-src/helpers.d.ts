@@ -22,3 +22,5 @@ export function setHatBase(base: string): void;
 export function setShieldBase(base: string): void;
 export function makeShield(id: string): THREE.Group;
 export const SHAPED_SHIELDS: Set<string>;
+export function auraRgb(style: string, c: number, t: number, now: number): number;
+export function ownColour(style: string): boolean;

@@ -250,5 +250,131 @@ export const EMOTES: EmoteInfo[] = [
     "name": "Gangnam Style",
     "desc": "The full dance.",
     "emoji": "🕺"
+  },
+  {
+    "id": "air_guitar",
+    "name": "Air Guitar",
+    "desc": "The solo of your life. No guitar needed.",
+    "emoji": "🎸",
+    "new": true
+  },
+  {
+    "id": "grand_bow",
+    "name": "Grand Bow",
+    "desc": "Thank you, thank you. You are too kind.",
+    "emoji": "🎩",
+    "new": true
+  },
+  {
+    "id": "tantrum",
+    "name": "Tantrum",
+    "desc": "Not fair. Not fair. NOT FAIR!",
+    "emoji": "😤",
+    "new": true
+  },
+  {
+    "id": "crowd_clap",
+    "name": "Crowd Clap",
+    "desc": "Hands up high, everybody clap along.",
+    "emoji": "👏",
+    "new": true
+  },
+  {
+    "id": "bobblehead",
+    "name": "Bobblehead",
+    "desc": "Somebody tapped the dashboard.",
+    "emoji": "🤪",
+    "new": true
+  },
+  {
+    "id": "robot_moves",
+    "name": "Robot Moves",
+    "desc": "Beep. Boop. Does. Not. Compute.",
+    "emoji": "🤖",
+    "new": true
+  },
+  {
+    "id": "zen_float",
+    "name": "Zen Float",
+    "desc": "Breathe in. Breathe out. Leave the ground.",
+    "emoji": "🧘",
+    "new": true
+  },
+  {
+    "id": "snow_angel",
+    "name": "Snow Angel",
+    "desc": "Lie down and make one. Snow is optional.",
+    "emoji": "👼",
+    "new": true
+  },
+  {
+    "id": "push_ups",
+    "name": "Push-Ups",
+    "desc": "One more. Okay, one more.",
+    "emoji": "💪",
+    "new": true
+  },
+  {
+    "id": "jumping_jacks",
+    "name": "Jumping Jacks",
+    "desc": "And one, and two. Feel the burn.",
+    "emoji": "🏃",
+    "new": true
+  },
+  {
+    "id": "sleepy_nod",
+    "name": "Sleepy Nod",
+    "desc": "Just resting my eyes...",
+    "emoji": "😴",
+    "new": true
+  },
+  {
+    "id": "victory_spin",
+    "name": "Victory Spin",
+    "desc": "Wind up, jump, spin, win.",
+    "emoji": "🏆",
+    "new": true
+  },
+  {
+    "id": "moon_hop",
+    "name": "Moon Hop",
+    "desc": "One small hop for you.",
+    "emoji": "🌙",
+    "new": true
+  },
+  {
+    "id": "conductor",
+    "name": "Conductor",
+    "desc": "The orchestra is all in your head.",
+    "emoji": "🎼",
+    "new": true
+  },
+  {
+    "id": "drama_faint",
+    "name": "Drama Faint",
+    "desc": "The betrayal. The horror. The floor.",
+    "emoji": "🎭",
+    "new": true
+  },
+  {
+    "id": "brrr",
+    "name": "Brrr",
+    "desc": "Who left the door open?",
+    "emoji": "🥶",
+    "new": true
+  },
+  {
+    "id": "snowball_throw",
+    "name": "Snowball Throw",
+    "desc": "Scoop, pack, aim, hide.",
+    "emoji": "❄️",
+    "new": true
+  },
+  {
+    "id": "hot_cocoa",
+    "name": "Hot Cocoa",
+    "desc": "Careful, it is hot. Worth it.",
+    "emoji": "☕",
+    "new": true
   }
 ];

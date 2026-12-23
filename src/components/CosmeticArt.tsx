@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { itemShot, ShotKind } from "../itemShots";
-import { EARS, earPalette, auraPoints, trailRgb } from "../../website-src/helpers.js";
+import { EARS, earPalette, auraPoints, auraRgb } from "../../website-src/helpers.js";
 
 // The Locker card pictures, drawn the same way as the client's Locker (LockerScreen.java): glowing halos made of soft
 // dots, the aura shapes seen from the side, and the flat hat pictures. Each card is a small animated canvas.
@@ -30,26 +30,6 @@ function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
   ctx.fill();
-}
-
-/** 0..1 hue -> rgb, like the client's Fx.hue (saturation 0.65, full brightness). */
-function hue(h: number) {
-  h -= Math.floor(h);
-  const s = 0.65;
-  const i = Math.floor(h * 6);
-  const f = h * 6 - i;
-  const p = 1 - s;
-  const q = 1 - s * f;
-  const t = 1 - s * (1 - f);
-  const [r, g, b] = [
-    [1, t, p],
-    [q, 1, p],
-    [p, 1, t],
-    [p, q, 1],
-    [t, p, 1],
-    [1, p, q],
-  ][i % 6];
-  return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
 }
 
 /** A canvas that redraws every frame while it is on screen. */
@@ -204,7 +184,7 @@ export function AuraArt({ id, color }: { id: string; color: number }) {
           const rz = x * sin + z * cos;
           const front = rz > 0 ? 1 : 0.4;
           const r = Math.max(2, sz * size * 3.2);
-          const rgb = id === "snow" ? 0xeef6ff : id.startsWith("trail_") ? trailRgb(id, color, t, now) : color === -1 ? hue(t * 0.6 + now / 4000) : color & 0xffffff;
+          const rgb = auraRgb(id, color, t, now);
           const k = Math.max(0, Math.min(1, bright)) * front;
           dot(ctx, W / 2 + rx * size, feet - y * size, r, rgb, 0.75 * k);
           dot(ctx, W / 2 + rx * size, feet - y * size, Math.max(1, r * 0.28), 0xffffff, 0.6 * k);
