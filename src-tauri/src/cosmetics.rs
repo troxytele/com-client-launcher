@@ -34,30 +34,56 @@ const HATS: &[(&str, &str)] = &[
     ("elf_hat", "Elf hat"), ("tree_hat", "Christmas tree hat"), ("present_hat", "Present hat"), ("winter_beanie", "Winter beanie"), ("earmuffs", "Earmuffs"), ("holly_headband", "Holly headband"), ("candle_crown", "Candle crown"), ("bandana_xmas", "Christmas bandana"), ("bandana_lights", "Fairy lights bandana"),
     ("wizard_hat", "Wizard hat"), ("pirate_hat", "Pirate hat"), ("neon_visor", "Neon visor"), ("beret", "Beret"),
     ("floating_candle", "Floating candle"), ("dino_hood", "Dino hood"), ("ice_crown", "Ice crown"), ("samurai_helmet", "Samurai helmet"), ("sombrero", "Sombrero"), ("jester_hat", "Jester hat"), ("cat_headphones", "Cat headphones"), ("ram_horns", "Ram horns"), ("unicorn_horn", "Unicorn horn"), ("shark_hat", "Shark hat"), ("rubber_duck", "Rubber duck"), ("detective_hat", "Detective hat"), ("laurel_wreath", "Golden laurel wreath"),
+    ("mini_you_head", "Mini You on your head"), ("moose_antlers", "Snowy moose antlers"), ("snow_cloud_hat", "Snow cloud"), ("twin_pom_beanie", "Twin pompom beanie"), ("bear_beanie", "Bear beanie"), ("beanie_headphones", "Beanie with headphones"), ("trapper_hat", "Lumberjack trapper hat"), ("daisy_bucket_hat", "Daisy bucket hat"), ("backwards_cap", "Backwards cap"), ("cherry_straw_hat", "Cherry straw hat"), ("pancake_stack", "Pancake stack"), ("sleepy_cap", "Sleepy night cap"), ("fried_egg_hat", "Fried egg"), ("bubble_tea_hat", "Bubble tea topper"), ("sunflower_wreath", "Sunflower wreath"), ("amethyst_horns", "Amethyst horns"), ("shattered_horns", "Shattered emerald horns"), ("candle_ring", "Floating candle ring"), ("obsidian_halo", "Obsidian halo"), ("nordic_beanie", "Nordic snowflake beanie"), ("zigzag_beanie", "Retro zigzag beanie"), ("velvet_santa", "Frosty velvet Santa hat"), ("snowstorm_crown", "Snowstorm crown"), ("snow_globe_hat", "Snow globe hat"), ("gingerbread_hat", "Gingerbread house hat"), ("traffic_cone", "Traffic cone"), ("paper_boat", "Paper boat"), ("knight_helm", "Knight helm"), ("astronaut_helmet", "Astronaut helmet"), ("snail_hat", "Snail rider"), ("feather_fedora", "Feather fedora"), ("aviator_cap", "Aviator cap"), ("cactus_hat", "Potted cactus"),
 ];
 const AURAS: &[(&str, &str)] = &[("sparkles", "Orbit sparkles"), ("embers", "Rising embers"), ("helix", "Helix"), ("snow", "Snowfall"),
-    ("trail_stars", "Star trail"), ("trail_petals", "Petal trail"), ("trail_snow", "Snow trail"), ("trail_hearts", "Heart trail"), ("trail_cape", "Cape trail")];
+    ("trail_stars", "Star trail"), ("trail_petals", "Petal trail"), ("trail_snow", "Snow trail"), ("trail_hearts", "Heart trail"), ("trail_cape", "Cape trail"),
+    ("ice_butterflies", "Ice butterflies"), ("first_snow", "First snow"), ("golden_hearts", "Golden hearts"), ("moonlit_hearts", "Moonlit hearts"), ("sakura_swirl", "Sakura swirl"), ("ki_burst", "Ki burst"), ("inferno_rings", "Inferno rings"), ("storm_crackle", "Storm crackle"), ("rune_ring", "Rising runes"), ("heartbeat", "Heartbeat"), ("firefly_night", "Firefly night"), ("twin_stars", "Twin stars"), ("galaxy_disc", "Galaxy disc"), ("rain_shower", "Rain shower"), ("light_crown", "Crown of light"), ("autumn_whirl", "Autumn whirl"), ("halo_rings", "Halo rings"), ("aurora_veil", "Aurora veil"), ("pixel_cubes", "Pixel cubes"), ("little_planets", "Little planets"),
+];
 /// Walk trails: their own slot (an aura and a trail at the same time).
 const TRAILS: &[(&str, &str)] = &[("trail_stars", "Star trail"), ("trail_petals", "Petal trail"), ("trail_snow", "Snow trail"),
     ("trail_hearts", "Heart trail"), ("trail_cape", "Cape trail"), ("trail_footprints", "Glowing footprints"), ("trail_frost", "Frost steps"),
     ("trail_embers", "Ember sparks"), ("trail_pixel_hearts", "Pixel hearts"), ("trail_stardust", "Stardust"), ("trail_rainbow", "Rainbow ribbon"),
     ("trail_fireworks", "New Year fireworks"), ("trail_love", "Love letters"), ("trail_lightning", "Lightning sparks"),
     ("trail_bubbles", "Bubbles"), ("trail_notes", "Music notes"), ("trail_leaves", "Autumn leaves"), ("trail_void", "Void rift"),
-    ("trail_coins", "Gold coins"), ("trail_fire", "Fire (duo)"), ("trail_ice", "Ice (duo)")];
+    ("trail_coins", "Gold coins"), ("trail_fire", "Fire (duo)"), ("trail_ice", "Ice (duo)"),
+    ("trail_comet", "Comet"), ("trail_ink", "Ink drops"), ("trail_paws", "Paw prints"), ("trail_confetti", "Confetti"), ("trail_blooms", "Flower blooms"), ("trail_pixel_fire", "Pixel fire"), ("trail_wisps", "Ghost wisps"), ("trail_piano", "Piano steps"), ("trail_sleigh", "Sleigh tracks"), ("trail_ripples", "Water ripples"),
+];
 /// Face items (glasses, masks) and back items (swords, guitar, jetpack...): their own slots.
 const FACES: &[(&str, &str)] = &[("sunglasses", "Gold aviators"), ("heart_glasses", "Heart glasses"), ("pixel_shades", "Pixel shades"), ("ninja_mask", "Ninja mask"), ("monocle", "Monocle"), ("ski_goggles", "Ski goggles"),
     ("eye_patch", "Eye patch"), ("vr_headset", "VR headset"), ("kitsune_mask", "Fox mask"), ("star_glasses", "Star glasses"), ("glasses_3d", "3D glasses"), ("oni_mask", "Oni mask"), ("skull_mask", "Skull mask"),
+    ("glowing_red_nose", "Glowing red nose"), ("curly_santa_beard", "Big curly Santa beard"), ("star_plaster", "Star plaster"), ("googly_glasses", "Googly eye glasses"), ("heart_eyes", "Heart eyes"), ("reading_glasses", "Round reading glasses"), ("chrome_visor", "Chrome sunset visor"), ("eye_flower", "Eye bloom"), ("handlebar_moustache", "Grand handlebar moustache"), ("cheek_bow", "Satin cheek bow"), ("heart_bubble_glasses", "Heart bubble glasses"), ("snorkel_mask", "Snorkel mask"), ("kitten_whiskers", "Kitten nose and whiskers"), ("bubblegum_bubble", "Bubblegum bubble"),
 ];
 /// Necklaces: the Neck slot (worn with a back item).
 const NECKS: &[(&str, &str)] = &[("gold_chain", "Gold chain"), ("diamond_chain", "Diamond chain"), ("pendant", "Amethyst pendant"), ("dog_tag", "Dog tags"),
     ("red_scarf", "Striped scarf"), ("bell_collar", "Bell collar"), ("medal", "Gold medal"),
+    ("mini_you_charm", "Mini You charm"), ("snowflake_scarf", "Snowflake scarf"), ("sunset_scarf", "Sunset cable scarf"), ("pearl_necklace", "Pearl necklace"), ("dawn_crystal", "Dawn crystal pendant"), ("paisley_bandana", "Desert paisley bandana"), ("neck_headphones", "Mint neck headphones"), ("flower_lei", "Island flower lei"), ("coach_whistle", "Coach whistle"), ("fairy_light_garland", "Fairy light garland"), ("polka_bowtie", "Polka dot bow tie"),
 ];
 const BACKS: &[(&str, &str)] = &[("katana", "Katana"), ("guitar", "Guitar"), ("jetpack", "Jetpack"), ("quiver", "Quiver"), ("backpack", "Backpack"), ("twin_swords", "Twin diamond swords"),
     ("scythe", "Scythe"), ("magic_staff", "Magic staff"), ("surfboard", "Surfboard"), ("teddy_backpack", "Teddy backpack"), ("windup_key", "Wind-up key"), ("ufo_balloon", "UFO balloon"), ("heart_balloon", "Heart balloon"), ("star_balloon", "Star balloon"), ("ghost_balloon", "Ghost balloon"), ("shadow_shards", "Shadow shards"),
+    ("fish_tank_pack", "Fish tank backpack"), ("grand_back_bow", "Grand satin bow"), ("bamboo_pack", "Bamboo and little panda"), ("frost_greatsword", "Frost rune greatsword"), ("butterfly_net", "Butterfly net"), ("cello_back", "Cello"), ("retro_rocket_pack", "Retro rocket pack"), ("rainbow_cloud_pack", "Rainbow cloud pack"), ("honey_pot_pack", "Honey pot"), ("peak_snowboard", "Night peak snowboard"), ("shoulder_cat", "Sleeping cat"), ("sunflower_back", "Giant sunflower"),
+];
+const SHOES: &[(&str, &str)] = &[
+    ("sneakers_sunset", "Sunset Runners"), ("bubble_sneakers", "Bubble Sneakers"), ("court_hightops", "Court High-Tops"), ("knit_slippers", "Cozy Knit Slippers"), ("duck_slippers", "Duck Slippers"), ("frog_slippers", "Frog Slippers"), ("sushi_slippers", "Sushi Slippers"), ("snowdrift_boots", "Snowdrift Boots"), ("winged_sandals", "Winged Sandals"), ("knight_sabatons", "Knight Sabatons"), ("roller_skates", "Roller Skates"), ("swim_flippers", "Swim Flippers"), ("cowboy_boots", "Cowboy Boots"), ("rocket_boots", "Rocket Boots"), ("cloud_shoes", "Cloud Shoes"), ("pulse_boots", "Neon Pulse Boots"), ("pine_slippers", "Pine Knit Slippers"), ("heart_slippers", "Sleepy Kitty Slippers"), ("blizzard_boots", "Blizzard Fur Boots"), ("ice_crystal_boots", "Ice Crystal Boots"),
+];
+const HANDS: &[(&str, &str)] = &[
+    ("mini_you_hug", "Mini You arm hug"), ("snow_mittens", "Snowflake Mittens"), ("boxing_gloves", "Boxing Gloves"), ("royal_gauntlets", "Royal Gauntlets"), ("robot_arm", "Robot Arm"), ("flame_sleeve", "Flame Sleeve"), ("lightning_sleeve", "Lightning Sleeve"), ("water_sleeve", "Water Sleeve"), ("crystal_gauntlet", "Crystal Gauntlet"), ("friendship_bracelets", "Friendship Bracelets"), ("foam_finger", "Foam Finger"), ("plush_paws", "Plush Paws"), ("smart_watch", "Smart Watch"), ("ribbon_wraps", "Ribbon Wraps"), ("bubble_bracelet", "Bubble Bracelets"), ("berry_knit_gloves", "Berry Knit Gloves"), ("lambskin_mitts", "Lambskin Mittens"),
+];
+const TAILS: &[(&str, &str)] = &[
+    ("fox_tail", "Fox Tail"), ("cat_tail", "Cat Tail"), ("dragon_tail", "Dragon Tail"), ("bunny_puff", "Bunny Puff"), ("devil_tail", "Devil Tail"), ("peacock_tail", "Peacock Fan"), ("crystal_tail", "Crystal Tail"), ("raccoon_tail", "Raccoon Tail"), ("ghost_wisp_tail", "Ghost Wisp"), ("twin_fluff_tail", "Twin Fluff Tails"), ("mermaid_tail", "Mermaid Fin"), ("plug_tail", "Power Cord Tail"),
+];
+const OVERLAYS: &[(&str, &str)] = &[
+    ("glint_aurora", "Aurora glint"), ("glint_sunrise", "Sunrise glint"), ("glint_frost", "Frost glint"), ("glint_royal", "Royal glint"), ("glint_gold", "Golden glint"), ("glint_clover", "Clover glint"), ("glint_cherry", "Cherry glint"), ("glint_galaxy", "Galaxy glint"), ("glint_opal", "Opal glint"), ("glint_festive", "Festive glint"), ("slime_coat", "Slime Coat"), ("honey_drip", "Honey Drip"), ("creeping_frost", "Creeping Frost"), ("crackling_bolts", "Crackling Bolts"), ("gentle_flames", "Gentle Flames"), ("water_flow", "Flowing Water"), ("blooming_vines", "Blooming Vines"), ("galaxy_veil", "Galaxy Veil"), ("live_circuit", "Live Circuit"), ("molten_cracks", "Molten Cracks"), ("drifting_petals", "Drifting Petals"), ("gold_glitter", "Golden Glitter Lines"),
+];
+const ORBITS: &[(&str, &str)] = &[
+];
+const HIPS: &[(&str, &str)] = &[
+    ("tassel_sword", "Crimson Tassel Sword"), ("storm_blade", "Storm Blade"), ("frost_sword", "Frosted Sword"), ("jade_sword", "Jade Bamboo Sword"), ("candy_cane_sword", "Candy Cane Sword"), ("camp_lantern", "Hip Lantern"), ("coin_pouch", "Coin Pouch"), ("chained_spellbook", "Chained Spellbook"), ("charm_keyring", "Charm Keyring"), ("ranger_belt", "Ranger Belt"), ("cinder_blade", "Cinder Blade"), ("crystal_cluster", "Crystal Cluster"), ("potion_belt", "Potion Belt"), ("moonlit_rapier", "Moonlit Rapier"), ("plush_keychain", "Plush Keychain"), ("travel_drum", "Travel Drum"),
 ];
 /// Pets that walk behind you. (PETS below are the Buddies on the shoulder: the server's kind "pet".)
 const FOLLOWERS: &[(&str, &str)] = &[
     ("penguin", "Penguin"), ("duckling", "Duckling"), ("corgi", "Corgi"), ("fox", "Fox"), ("calico_cat", "Calico cat"), ("wolf_pup", "Wolf pup"), ("bunny", "Bunny"), ("frog", "Frog"), ("capybara", "Capybara"), ("red_panda", "Red panda"), ("panda_cub", "Panda cub"), ("robo_pup", "Robo pup"), ("dino", "Dino"), ("dragon", "Baby dragon"),
+    ("mini_you", "Mini You"), ("mini_you_santa", "Mini You, festive"), ("reindeer", "Glowing Reindeer"), ("polar_cub", "Polar Bear Cub"), ("waddle_snowman", "Waddling Snowman"), ("penguin_chick", "Fluffy Penguin Chick"), ("arctic_fox", "Arctic Fox"), ("ermine", "Royal Ermine"), ("plush_bear", "Plush Bear"), ("moose_calf", "Moose Calf"), ("gingerbread_pup", "Gingerbread Pup"), ("strawberry_calf", "Strawberry Calf"), ("woolly_sheep", "Woolly Sheep"), ("highland_calf", "Highland Calf"), ("garden_hedgehog", "Garden Hedgehog"), ("little_elephant", "Little Elephant"), ("owlet", "Sleepy Owlet"), ("cottage_tortoise", "Cottage Tortoise"), ("moss_golem", "Mossy Golem"), ("jelly_cube", "Jelly Cube"), ("glowcap", "Glowcap"), ("puddle_axolotl", "Puddle Axolotl"),
 ];
 const PETS: &[(&str, &str)] = &[
     ("bee", "Bee"), ("ender_dragon", "Mini Ender Dragon"), ("allay", "Allay"), ("bat", "Bat"), ("parrot", "Parrot"), ("fox", "Fox"), ("cat", "Cat"), ("frog", "Frog"), ("axolotl", "Axolotl"), ("chicken", "Chicken"), ("slime", "Slime"), ("goat", "Goat"), ("lamb", "Lamb"), ("pumpkin_cat", "Pumpkin Cat"), ("koala", "Koala"), ("duck", "Duck"), ("penguin", "Penguin"), ("coin_btc", "Bitcoin"), ("coin_eth", "Ethereum"), ("coin_ltc", "Litecoin"), ("capybara", "Capybara"), ("red_panda", "Red Panda"), ("bunny", "Bunny"), ("owl", "Owl"), ("corgi", "Corgi"), ("panda", "Panda"), ("warden", "Mini Warden"), ("sniffer", "Sniffer"), ("baby_turtle", "Baby Turtle"), ("turtle", "Sea Turtle"), ("creeper", "Mini Creeper"), ("ghast", "Mini Ghast"), ("mooshroom", "Mooshroom Calf"), ("blaze", "Mini Blaze"), ("camel", "Camel"), ("hamster", "Hamster"), ("hedgehog", "Hedgehog"), ("otter", "Otter"), ("sloth", "Sloth"), ("seal", "Seal"), ("shiba", "Shiba Inu"), ("husky", "Husky"), ("black_cat", "Black Cat"), ("white_cat", "White Cat"), ("pig", "Saddled Pig"), ("snail", "Snail"), ("jellyfish", "Jellyfish"), ("dragon_green", "Green Baby Dragon"), ("dragon_gold", "Golden Baby Dragon"), ("dragon_ice", "Ice Baby Dragon"), ("phoenix", "Phoenix"), ("ghost", "Ghost"), ("snowman", "Snowman"),
@@ -67,6 +93,7 @@ const PETS: &[(&str, &str)] = &[
     ("baby_reindeer", "Baby Reindeer"), ("gingerbread_man", "Gingerbread Man"), ("polar_bear", "Polar Bear Cub"), ("xmas_tree", "Little Christmas Tree"), ("present_pal", "Present Pal"), ("snow_fox", "Snow Fox"),
     ("fire_spirit", "Fire Spirit"), ("crystal_golem", "Crystal Golem"), ("space_whale", "Space Whale"), ("bonsai", "Bonsai"),
     ("raccoon", "Raccoon"), ("lion", "Little Lion King"), ("unicorn", "Unicorn"), ("elephant", "Baby Elephant"), ("monkey", "Monkey"), ("crab", "Crab"), ("shark", "Baby Shark"), ("toucan", "Toucan"), ("cactus_pal", "Cactus Pal"), ("boba_pal", "Boba Pal"), ("mini_planet", "Mini Planet"), ("sushi_pal", "Sushi Pal"),
+    ("mini_you_sit", "Mini You on the shoulder"), ("gift_critter", "Gift Critter"), ("lights_reindeer", "Fairy Light Reindeer"), ("snow_bunny", "Snow Bunny"), ("gingerbread_snail", "Gingerbread Snail"), ("mini_moose", "Mini Moose"), ("snow_globe", "Snow Globe"), ("cocoa_mug", "Cocoa Mug"), ("squirrel", "Squirrel"), ("fuzzy_bumblebee", "Fuzzy Bumblebee"), ("raven_pal", "Raven"), ("sock_monster", "Sock Monster"), ("cloud_sheep", "Cloud Sheep"), ("campfire_pal", "Campfire Pal"), ("koi_drop", "Koi Drop"), ("dumpling_pal", "Dumpling Pal"), ("paper_crane", "Paper Crane"), ("lantern_spirit", "Lantern Spirit"), ("moon_moth", "Moon Moth"),
 ];
 /// Shield skins (1.21.11: Com Client's own shield texture instead of wood and banners).
 const SHIELDS: &[(&str, &str)] = &[
@@ -112,6 +139,7 @@ const CUSTOM_CAPES: &[(&str, &str)] = &[
     ("cc_xmas_tree", "Christmas Tree"), ("cc_snow_village", "Snowy Village"), ("cc_gingerbread", "Gingerbread"), ("cc_sleigh_ride", "Sleigh Ride"), ("cc_fireplace", "Fireplace"), ("cc_ugly_sweater", "Ugly Sweater"),
     ("cc_neon_rain", "Neon Rain"), ("cc_plasma", "Plasma"), ("cc_portal", "Portal"), ("cc_heartbeat", "Heartbeat"), ("cc_meteor_shower", "Meteor Shower"), ("cc_jellyfish", "Jellyfish"), ("cc_butterflies", "Butterflies"), ("cc_new_year", "New Year Fireworks"), ("cc_valentine", "Love Letter"),
     ("cc_waterfall", "Waterfall"), ("cc_dragon_flight", "Dragon Flight"), ("cc_wolf_moon", "Howling Wolf"), ("cc_lighthouse", "Lighthouse"), ("cc_castle", "Moonlit Castle"), ("cc_balloons", "Hot Air Balloons"), ("cc_autumn", "Autumn Path"), ("cc_vinyl", "Vinyl"), ("cc_clockwork", "Clockwork"), ("cc_phoenix_rise", "Rising Phoenix"), ("cc_mushroom_glade", "Glowing Mushrooms"), ("cc_cozy_cat", "Cozy Cat"), ("cc_pixel_run", "Pixel Run"), ("cc_oni_mask", "Oni Mask"), ("cc_katanas", "Crossed Katanas"), ("cc_storm_kanji", "Storm Kanji"), ("cc_flame_kanji", "Flame Kanji"), ("cc_soul_skull", "Soul Skull"), ("cc_watcher_eyes", "Watching Eyes"), ("cc_red_strike", "Red Strike"), ("cc_eclipse", "Eclipse"), ("cc_blood_moon", "Blood Moon"), ("cc_reaper", "Reaper"), ("cc_energy_core", "Energy Core"), ("cc_neon_serpent", "Neon Serpent"), ("cc_infinity_flow", "Infinity"), ("cc_shadow_cat", "Shadow Cat"),
+    ("cc_glass_voyage", "Stained Glass Voyage"), ("cc_storm_dragon", "Storm Dragon"), ("cc_bamboo_moon", "Bamboo Moon"), ("cc_sunken_temple", "Sunken Temple"), ("cc_ink_crane", "Ink Mountains"), ("cc_lost_ruins", "Lost Ruins"), ("cc_winter_cabin", "Winter Cabin"), ("cc_reindeer_ridge", "Reindeer Ridge"), ("cc_gold_cracks", "Golden Cracks"), ("cc_neon_alley", "Neon Alley"), ("cc_cherry_bridge", "Cherry Bridge"), ("cc_volcano_eye", "Volcano Eye"), ("cc_melting_chess", "Melting Chess"), ("cc_frozen_lake", "Frozen Lake"), ("cc_night_train", "Night Express"), ("cc_snowstorm", "Snowstorm"),
 ];
 
 #[derive(Serialize, Clone, Debug)]
@@ -131,6 +159,12 @@ pub struct Catalog {
     pub faces: Vec<Item>,
     pub backs: Vec<Item>,
     pub necks: Vec<Item>,
+    pub shoes: Vec<Item>,
+    pub hands: Vec<Item>,
+    pub tails: Vec<Item>,
+    pub hips: Vec<Item>,
+    pub overlays: Vec<Item>,
+    pub orbits: Vec<Item>,
     pub followers: Vec<Item>,
     pub pets: Vec<Item>,
     pub nametags: Vec<Item>,
@@ -154,6 +188,12 @@ pub async fn catalog(_paths: &Paths) -> Catalog {
         faces: items(FACES),
         backs: items(BACKS),
         necks: items(NECKS),
+        shoes: items(SHOES),
+        hands: items(HANDS),
+        tails: items(TAILS),
+        hips: items(HIPS),
+        overlays: items(OVERLAYS),
+        orbits: items(ORBITS),
         followers: items(FOLLOWERS),
         pets: items(PETS),
         nametags: items(NAMETAGS),
@@ -234,6 +274,13 @@ pub struct Look {
     pub neck: String,
     /// the pet that walks behind you, "none" = nobody
     pub follower: String,
+    /// worn on any part of the body: shoes, hands, tail, hip, overlay, orbit
+    pub shoes: String,
+    pub hands: String,
+    pub tail: String,
+    pub hip: String,
+    pub overlay: String,
+    pub orbit: String,
     /// where the face item was fitted to the skin's eyes in game: pixels down (+) / up (-), to the left (+) / right (-),
     /// and mirrored to the other eye (dropping these showed it at the default spot in the launcher)
     pub face_y: i64,
@@ -265,6 +312,12 @@ impl Default for Look {
             back: "none".into(),
             neck: "none".into(),
             follower: "none".into(),
+            shoes: "none".into(),
+            hands: "none".into(),
+            tail: "none".into(),
+            hip: "none".into(),
+            overlay: "none".into(),
+            orbit: "none".into(),
             face_y: 0,
             face_x: 0,
             face_flip: false,
@@ -300,6 +353,7 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("back".into(), json!(look.back));
     o.insert("neck".into(), json!(look.neck));
     o.insert("follower".into(), json!(look.follower));
+    o.insert("wear".into(), json!({"shoes": look.shoes, "hands": look.hands, "tail": look.tail, "hip": look.hip, "overlay": look.overlay, "orbit": look.orbit}));
     o.insert("faceY".into(), json!(look.face_y.clamp(-4, 4)));
     o.insert("faceX".into(), json!(look.face_x.clamp(-4, 4)));
     o.insert("faceFlip".into(), json!(look.face_flip));
@@ -370,6 +424,12 @@ fn sanitize(look: &Look) -> Look {
     fix(&mut l.back, BACKS);
     fix(&mut l.neck, NECKS);
     fix(&mut l.follower, FOLLOWERS);
+    fix(&mut l.shoes, SHOES);
+    fix(&mut l.hands, HANDS);
+    fix(&mut l.tail, TAILS);
+    fix(&mut l.hip, HIPS);
+    fix(&mut l.overlay, OVERLAYS);
+    fix(&mut l.orbit, ORBITS);
     l.face_y = l.face_y.clamp(-4, 4);
     l.face_x = l.face_x.clamp(-4, 4);
     l
@@ -434,6 +494,13 @@ fn look_from_config(cfg: &Value) -> Look {
     l.back = st("back", "none");
     l.neck = st("neck", "none");
     l.follower = st("follower", "none");
+    let worn = |k: &str| cfg["wear"][k].as_str().unwrap_or("none").to_string();
+    l.shoes = worn("shoes");
+    l.hands = worn("hands");
+    l.tail = worn("tail");
+    l.hip = worn("hip");
+    l.overlay = worn("overlay");
+    l.orbit = worn("orbit");
     l.face_y = cfg["faceY"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_x = cfg["faceX"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_flip = cfg["faceFlip"].as_bool().unwrap_or(false);
@@ -562,7 +629,7 @@ mod tests {
     #[test]
     fn catalog_ids_are_unique() {
         for (name, list) in [("capes", CUSTOM_CAPES), ("wings", WINGS), ("halos", HALOS), ("hats", HATS), ("auras", AURAS),
-            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("necks", NECKS), ("followers", FOLLOWERS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
+            ("trails", TRAILS), ("faces", FACES), ("backs", BACKS), ("necks", NECKS), ("followers", FOLLOWERS), ("shoes", SHOES), ("hands", HANDS), ("tails", TAILS), ("hips", HIPS), ("overlays", OVERLAYS), ("orbits", ORBITS), ("pets", PETS), ("shields", SHIELDS), ("nametags", NAMETAGS),
             ("icons", ICONS)] {
             let mut seen = std::collections::HashSet::new();
             for (id, _) in list {

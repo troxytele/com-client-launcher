@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 // the halo, hat and aura shapes are shared with the website's 3D viewer, so both look like the game
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
 import { loadFollower } from "../../website-src/followers.js";
-import { loadPet } from "../../website-src/pets.js";
+import { loadPet, setMiniSkin } from "../../website-src/pets.js";
+import { wearer } from "../../website-src/wear.js";
 import { makeWings } from "../../website-src/wings.js";
 import { setGameTextures, setWorldBase, worldPicker } from "../../website-src/world.js";
 
@@ -28,6 +29,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
   const extras = useRef<{ halo?: THREE.Group; hat?: THREE.Group; aura?: THREE.Group; shield?: THREE.Group }>({});
+  const wears = useRef<ReturnType<typeof wearer> | null>(null);
   const follower = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
   const pet = useRef<{ group: THREE.Group; tick(now: number): void; setColor(c: number): void; dispose(): void } | null>(null);
   const wingObj = useRef<{ group: THREE.Group; tick(now: number): void; dispose(): void } | null>(null);
@@ -50,6 +52,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     v.animation = idle;
     idleRef.current = idle;
     viewer.current = v;
+    wears.current = wearer(v, "/cosmetics/wear");
     // skinview3d only stops "user rotating" on a mouseup over the canvas: let go outside it and the spin stopped for good
     const letGo = () => { (v as unknown as { isUserRotating: boolean }).isUserRotating = false; };
     window.addEventListener("pointerup", letGo);
@@ -81,6 +84,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       const l = lookRef.current;
       pet.current?.tick(now);
       follower.current?.tick(now);
+      wears.current?.tick(now);
       world?.tick(now);
       acting.current?.(now);
       // feet of the model: skinview3d's player is 32 units tall, centred on 0
@@ -137,9 +141,17 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   useEffect(() => {
     const v = viewer.current;
     if (!v) return;
-    if (skin) v.loadSkin(skin, { model: slim ? "slim" : "default" });
-    else v.loadSkin(null);
+    if (skin) {
+      const mini = () => setMiniSkin(v.skinCanvas, slim); // the Mini You cosmetics wear it too
+      mini();
+      Promise.resolve(v.loadSkin(skin, { model: slim ? "slim" : "default" })).then(mini, () => {});
+    } else v.loadSkin(null);
   }, [skin, slim]);
+
+  // shoes, hands, tail, hip, overlay, orbit
+  useEffect(() => {
+    wears.current?.set(look, slim);
+  }, [look, slim, skin]);
 
   // the cape: Com Client's capes are (mostly animated) strips that come with the launcher. Wings are their own
   // model (below), so the cape keeps showing under them, like in game.

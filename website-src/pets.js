@@ -98,6 +98,7 @@ const PETS = {
   space_whale: [true, 0.5],
   bonsai: [false, 0.55],
   raccoon: [false, 0.55], lion: [false, 0.52], unicorn: [false, 0.55], elephant: [false, 0.50], monkey: [false, 0.55], crab: [false, 0.50], shark: [true, 0.55], toucan: [false, 0.55], cactus_pal: [false, 0.52], boba_pal: [false, 0.55], mini_planet: [true, 0.50], sushi_pal: [false, 0.52],
+  mini_you_sit: [false, 0.60], gift_critter: [false, 0.52], lights_reindeer: [false, 0.55], snow_bunny: [false, 0.58], gingerbread_snail: [false, 0.55], mini_moose: [false, 0.52], snow_globe: [false, 0.52], cocoa_mug: [false, 0.55], squirrel: [false, 0.55], fuzzy_bumblebee: [true, 0.55], raven_pal: [false, 0.55], sock_monster: [false, 0.52], cloud_sheep: [true, 0.52], campfire_pal: [false, 0.52], koi_drop: [true, 0.52], dumpling_pal: [false, 0.55], paper_crane: [true, 0.52], lantern_spirit: [true, 0.52], moon_moth: [true, 0.50],
 };
 // every pet is Com Client's own chibi voxel model now
 const OWN = new Set(Object.keys(PETS));
@@ -209,11 +210,35 @@ function pose(id, parts) {
  */
 export { buildPart, loadTex };
 
+// the "Mini You" cosmetics wear the player's own skin: whoever shows a player tells us its skin canvas here
+const SKIN = { canvas: null, slim: false, live: new Set() };
+export function setMiniSkin(canvas, slim) {
+  SKIN.canvas = canvas;
+  SKIN.slim = !!slim;
+  for (const t of SKIN.live) t.needsUpdate = true;
+}
+/** The model (slim skins have their own) and its texture. models = the parsed models.json. */
+export async function modelAndTex(models, id, base) {
+  let m = models[id];
+  if (m?.skin && SKIN.slim && models[id + "_slim"]) m = models[id + "_slim"];
+  if (!m) return [null, null];
+  if (m.skin && SKIN.canvas) {
+    const t = new THREE.CanvasTexture(SKIN.canvas);
+    t.magFilter = t.minFilter = THREE.NearestFilter;
+    t.flipY = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    SKIN.live.add(t);
+    return [m, t];
+  }
+  return [m, await loadTex(`${base}/tex/${id}.png`)];
+}
+
 export async function loadPet(id, base, left) {
   const info = PETS[id];
   if (!info) return null;
   const [flies, scale] = info;
-  const [models, tex] = await Promise.all([loadModels(base), loadTex(`${base}/tex/${id}.png`)]);
+  const models = await loadModels(base);
+  const [m, tex] = await modelAndTex(models, id, base);
   if (!tex) return null;
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
   const holder = new THREE.Group(); // at the shoulder
@@ -223,7 +248,6 @@ export async function loadPet(id, base, left) {
   holder.add(flip);
   const parts = {};
   {
-    const m = models[id];
     if (!m) return null;
     const root = buildPart(m.root, m.w, m.h, mat, parts);
     root.position.y -= 24; // the mob stands on y = 24 px: put its feet on the shoulder

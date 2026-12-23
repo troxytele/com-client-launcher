@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { buildPart, loadTex } from "./pets.js";
+import { buildPart, loadTex, modelAndTex } from "./pets.js";
+import { animateParts } from "./wear.js";
 import { fireHorns } from "./horns.js";
 
 // hats made of voxels (voxels.py): the same models and textures as the mod, loaded from HAT_BASE
-const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown", "fox_ears", "bunny_ears", "elf_ears", "demon_ears", "backpack", "bell_collar", "cat_headphones", "detective_hat", "diamond_chain", "dog_tag", "eye_patch", "ghost_balloon", "glasses_3d", "gold_chain", "guitar", "heart_balloon", "heart_glasses", "jester_hat", "jetpack", "katana", "kitsune_mask", "laurel_wreath", "magic_staff", "medal", "monocle", "ninja_mask", "oni_mask", "pendant", "pixel_shades", "quiver", "ram_horns", "red_scarf", "rubber_duck", "samurai_helmet", "scythe", "shadow_shards", "shark_hat", "ski_goggles", "skull_mask", "sombrero", "star_balloon", "star_glasses", "sunglasses", "surfboard", "teddy_backpack", "twin_swords", "ufo_balloon", "unicorn_horn", "vr_headset", "windup_key"]);
+const VOXEL_HATS = new Set(["bunny_hat", "axolotl_hat", "frog_hat", "fire_horns", "headband_com", "headband_gg", "headband_pvp", "headband_ez", "headband_mvp", "headband_rainbow", "headband_ninja", "bow_white", "bow_pink", "bow_black", "bow_red", "bow_blue", "bow_purple", "double_bow_white", "double_bow_pink", "double_bow_black", "double_bow_red", "double_bow_blue", "double_bow_purple", "koala_hat", "bandana_fire_white", "bandana_fire_black", "bandana_fire_red", "bandana_fire_blue", "bandana_fire_toxic", "bandana_fire_purple", "bandana_galaxy", "bandana_stars", "bandana_aurora", "bandana_lava", "bandana_ocean", "bandana_lightning", "bandana_matrix", "bandana_neon", "bandana_sakura", "bandana_frost", "bandana_gg", "bandana_ez", "bandana_pvp", "bandana_mvp", "bandana_toxic", "bandana_king", "bandana_glitch", "bandana_noob", "bandana_rainbow", "bandana_camo", "bandana_ice", "bandana_sunset", "bandana_ender", "bandana_candy", "bandana_gold", "bandana_hearts", "bow_green", "double_bow_green", "bow_yellow", "double_bow_yellow", "bow_orange", "double_bow_orange", "bow_cyan", "double_bow_cyan", "bandana_checker", "bandana_zebra", "bandana_aqua", "bandana_snow", "bow_gold", "double_bow_gold", "bow_lavender", "double_bow_lavender", "bow_mint", "double_bow_mint", "bow_brown", "double_bow_brown", "top_hat", "witch_hat", "viking_helmet", "chef_hat", "propeller_cap", "party_hat", "headphones", "flower_crown", "cowboy_hat", "grad_cap", "mushroom_cap", "antennae", "star_orbit", "elf_hat", "tree_hat", "present_hat", "winter_beanie", "earmuffs", "holly_headband", "candle_crown", "bandana_xmas", "bandana_lights", "wizard_hat", "pirate_hat", "neon_visor", "beret", "floating_candle", "dino_hood", "ice_crown", "fox_ears", "bunny_ears", "elf_ears", "demon_ears", "backpack", "bell_collar", "cat_headphones", "detective_hat", "diamond_chain", "dog_tag", "eye_patch", "ghost_balloon", "glasses_3d", "gold_chain", "guitar", "heart_balloon", "heart_glasses", "jester_hat", "jetpack", "katana", "kitsune_mask", "laurel_wreath", "magic_staff", "medal", "monocle", "ninja_mask", "oni_mask", "pendant", "pixel_shades", "quiver", "ram_horns", "red_scarf", "rubber_duck", "samurai_helmet", "scythe", "shadow_shards", "shark_hat", "ski_goggles", "skull_mask", "sombrero", "star_balloon", "star_glasses", "sunglasses", "surfboard", "teddy_backpack", "twin_swords", "ufo_balloon", "unicorn_horn", "vr_headset", "windup_key", "mini_you_head", "moose_antlers", "snow_cloud_hat", "twin_pom_beanie", "bear_beanie", "beanie_headphones", "trapper_hat", "daisy_bucket_hat", "backwards_cap", "cherry_straw_hat", "pancake_stack", "sleepy_cap", "fried_egg_hat", "bubble_tea_hat", "sunflower_wreath", "amethyst_horns", "shattered_horns", "candle_ring", "obsidian_halo", "nordic_beanie", "zigzag_beanie", "velvet_santa", "snowstorm_crown", "snow_globe_hat", "gingerbread_hat", "traffic_cone", "paper_boat", "knight_helm", "astronaut_helmet", "snail_hat", "feather_fedora", "aviator_cap", "cactus_hat", "glowing_red_nose", "curly_santa_beard", "star_plaster", "googly_glasses", "heart_eyes", "reading_glasses", "chrome_visor", "eye_flower", "handlebar_moustache", "cheek_bow", "heart_bubble_glasses", "snorkel_mask", "kitten_whiskers", "bubblegum_bubble", "fish_tank_pack", "grand_back_bow", "bamboo_pack", "frost_greatsword", "butterfly_net", "cello_back", "retro_rocket_pack", "rainbow_cloud_pack", "honey_pot_pack", "peak_snowboard", "shoulder_cat", "sunflower_back", "mini_you_charm", "snowflake_scarf", "sunset_scarf", "pearl_necklace", "dawn_crystal", "paisley_bandana", "neck_headphones", "flower_lei", "coach_whistle", "fairy_light_garland", "polka_bowtie"]);
 let HAT_BASE = "/assets/cosmetics/hats";
 let hatModels = null;
 function setHatBase(b) {
@@ -12,44 +13,25 @@ function setHatBase(b) {
 }
 function voxelHat(style, g) {
   hatModels ||= fetch(`${HAT_BASE}/models.json`).then((r) => r.json());
-  Promise.all([hatModels, loadTex(`${HAT_BASE}/tex/${style}.png`)])
-    .then(([ms, tex]) => {
-      const m = ms[style];
-      if (!m || !tex) return;
-      const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
-      const flip = new THREE.Group(); // the game's model space (+y down, front at -z) -> three.js
-      flip.rotation.x = Math.PI;
-      const parts = {};
-      flip.add(buildPart(m.root, m.w, m.h, mat, parts));
-      g.add(flip);
-      // animated hats (like the game's VoxelModels.animate): frame-by-frame bandanas, swaying ribbons, ears
-      const anim = Object.entries(parts);
-      if (anim.some(([n]) => n.startsWith("anim") || n.startsWith("ribbon") || n.endsWith("_ear") || ["float", "spin", "wheel", "sway"].includes(n))) {
-        g.userData.tick = (now) => {
-          const age = now / 50;
-          for (const [n, p] of anim) {
-            const r = p.userData.rest;
-            if (n.startsWith("anim")) {
-              const [f, c] = n.slice(4).split("_").map(Number);
-              p.visible = Math.floor(age / 2) % c === f;
-            } else if (n.startsWith("ribbon")) {
-              p.rotation.x = r.pitch + Math.sin(age * 0.12 + (n.endsWith("l") ? 1 : 0)) * 0.12;
-            } else if (n === "float") {
-              // floating things (the halo candle) bob and turn a little, like VoxelModels.animate
-              p.position.y = r.y + Math.sin(age * 0.07) * 1.2;
-              p.rotation.y = r.yaw + Math.sin(age * 0.025) * 0.35;
-            } else if (n === "spin") {
-              p.rotation.y = r.yaw + age * 0.12;
-            } else if (n === "wheel") {
-              p.rotation.z = r.roll + age * 0.05;
-            } else if (n === "sway") {
-              p.rotation.z = r.roll + Math.sin(age * 0.05) * 0.06;
-            } else if (n.endsWith("_ear")) {
-              p.rotation.z = r.roll + (n.startsWith("left") ? 1 : -1) * Math.max(0, Math.sin(age * 0.155)) * 0.25;
-            }
-          }
-        };
-      }
+  const show = async (ms, id) => {
+    const [m, tex] = await modelAndTex(ms, id, HAT_BASE);
+    if (!m || !tex) return null;
+    const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
+    const flip = new THREE.Group(); // the game's model space (+y down, front at -z) -> three.js
+    flip.rotation.x = Math.PI;
+    const parts = {};
+    flip.add(buildPart(m.root, m.w, m.h, mat, parts));
+    g.add(flip);
+    return [m, parts];
+  };
+  hatModels
+    .then(async (ms) => {
+      const got = await show(ms, style);
+      if (!got) return;
+      if (got[0].with) await show(ms, got[0].with); // a second model with it (the chain of the Mini You charm)
+      const parts = got[1];
+      // animated ones (like the game's VoxelModels.animate): frames, swaying ribbons, ears ...
+      if (Object.keys(parts).length > 1) g.userData.tick = (now) => animateParts(parts, now / 50);
     })
     .catch(() => {});
 }
@@ -509,6 +491,7 @@ const CUSTOM_CAPES = {
   cc_xmas_tree: [16, 140], cc_snow_village: [16, 140], cc_gingerbread: [24, 120], cc_sleigh_ride: [16, 160], cc_fireplace: [16, 100], cc_ugly_sweater: [16, 120],
   cc_neon_rain: [16, 90], cc_plasma: [16, 90], cc_portal: [16, 90], cc_heartbeat: [24, 70], cc_meteor_shower: [24, 90], cc_jellyfish: [16, 120], cc_butterflies: [24, 100], cc_new_year: [24, 100], cc_valentine: [24, 100],
   cc_dragon_flight: [16, 100], cc_wolf_moon: [16, 140], cc_lighthouse: [24, 110], cc_castle: [16, 140], cc_balloons: [24, 130], cc_autumn: [16, 120], cc_vinyl: [16, 90], cc_clockwork: [16, 110], cc_phoenix_rise: [16, 100], cc_mushroom_glade: [16, 130], cc_cozy_cat: [16, 130], cc_pixel_run: [16, 110], cc_oni_mask: [16, 100], cc_katanas: [16, 90], cc_storm_kanji: [16, 90], cc_flame_kanji: [16, 90], cc_soul_skull: [16, 90], cc_watcher_eyes: [24, 100], cc_red_strike: [16, 80], cc_eclipse: [16, 120], cc_blood_moon: [16, 120], cc_reaper: [16, 120], cc_energy_core: [16, 80], cc_neon_serpent: [24, 80], cc_infinity_flow: [16, 90], cc_shadow_cat: [24, 110],
+  cc_glass_voyage: [20, 110], cc_storm_dragon: [20, 90], cc_bamboo_moon: [16, 120], cc_sunken_temple: [20, 110], cc_ink_crane: [20, 100], cc_lost_ruins: [16, 90], cc_winter_cabin: [20, 110], cc_reindeer_ridge: [20, 110], cc_gold_cracks: [16, 120], cc_neon_alley: [20, 90], cc_cherry_bridge: [20, 110], cc_volcano_eye: [20, 90], cc_melting_chess: [20, 110], cc_frozen_lake: [20, 110], cc_night_train: [20, 80], cc_snowstorm: [20, 80],
 };
 
 /** Cuts a cape strip into one canvas per frame. */

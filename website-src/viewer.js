@@ -5,6 +5,8 @@ import { IdleAnimation, SkinViewer } from "skinview3d";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { loadFollower } from "./followers.js";
+import { setMiniSkin } from "./pets.js";
+import { wearer } from "./wear.js";
 import { makeWings } from "./wings.js";
 import { worldPicker, worldSwitch } from "./world.js";
 import { emoteYaw, loadEmote, playEmote, setEmoteBase } from "./emotes.js";
@@ -53,6 +55,8 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   let capeCall = 0;
   let pet = null;
   let petKey = "";
+  let slimNow = false;
+  const wears = wearer(v, PET_BASE.replace(/pets$/, "wear"));
   let follower = null; // the pet beside your feet
   let followerKey = "";
   let followerCall = 0;
@@ -99,6 +103,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     const halo = extras.halo;
     if (pet) pet.tick(now);
     if (follower) follower.tick(now);
+    wears.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
     if (extras.shield) extras.shield.userData.tick(now, v.playerObject.skin.leftArm); // animated, blocks now and then
     if (halo) {
@@ -150,6 +155,10 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
         if (mine !== skinCall) return;
         if (img) {
           v.loadSkin(img, { model: slim ? "slim" : "default" });
+          slimNow = !!slim;
+          setMiniSkin(v.skinCanvas, slim);
+          wears.reset();
+          wears.set(look, slimNow);
           return;
         }
       }
@@ -229,6 +238,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
           skin.add(extras.shield);
         }
       }
+      wears.set(look, slimNow);
       const fkey = look.follower && look.follower !== "none" ? look.follower : "";
       if (fkey !== followerKey) {
         followerKey = fkey;

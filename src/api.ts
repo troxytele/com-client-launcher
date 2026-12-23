@@ -118,8 +118,8 @@ export type Replay = Shot & { duration_ms: number; server: string; mc_version: s
 export type PackInfo = { kind: "mrpack" | "ccprofile"; name: string; version: string; minecraft: string; loader: string; mods: number; files: number; size: number; icon: string; problem: string };
 export type ModrinthPack = { id: string; slug: string; title: string; description: string; icon: string; downloads: number; version: string; problem: string };
 export type CosmeticItem = { id: string; name: string };
-export type Catalog = { capes: CosmeticItem[]; wings: CosmeticItem[]; halos: CosmeticItem[]; hats: CosmeticItem[]; auras: CosmeticItem[]; trails: CosmeticItem[]; faces: CosmeticItem[]; backs: CosmeticItem[]; necks: CosmeticItem[]; followers: CosmeticItem[]; pets: CosmeticItem[]; nametags: CosmeticItem[]; icons: CosmeticItem[]; shields: CosmeticItem[] };
-export type ShopKind = "cape" | "wings" | "halo" | "hat" | "aura" | "trail" | "face" | "back" | "neck" | "follower" | "pet" | "nametag" | "icon" | "shield";
+export type Catalog = { capes: CosmeticItem[]; wings: CosmeticItem[]; halos: CosmeticItem[]; hats: CosmeticItem[]; auras: CosmeticItem[]; trails: CosmeticItem[]; faces: CosmeticItem[]; backs: CosmeticItem[]; necks: CosmeticItem[]; shoes: CosmeticItem[]; hands: CosmeticItem[]; tails: CosmeticItem[]; hips: CosmeticItem[]; overlays: CosmeticItem[]; orbits: CosmeticItem[]; followers: CosmeticItem[]; pets: CosmeticItem[]; nametags: CosmeticItem[]; icons: CosmeticItem[]; shields: CosmeticItem[] };
+export type ShopKind = "cape" | "wings" | "halo" | "hat" | "aura" | "trail" | "face" | "back" | "neck" | "follower" | "shoes" | "hands" | "tail" | "hip" | "overlay" | "orbit" | "pet" | "nametag" | "icon" | "shield";
 /** only: "advent" = only from the advent calendar (can't be bought), "limited" = a limited drop. */
 export type ShopItem = {
   kind: ShopKind; id: string; name: string; price: number; owned: boolean; full_price?: number; deal?: boolean; gift_from?: string;
@@ -166,7 +166,7 @@ export type ShopSet = {
   full_price: number; price: number; off: number; owned: boolean; why: string | null;
   colors?: { haloColor?: number; hatColor?: number; auraColor?: number };
 };
-export type Look = { cape: string; wings: string; halo: string; haloColor: number; hat: string; hatColor: number; aura: string; auraColor: number; pet: string; petLeft: boolean; nametag: string; icon: string; petName?: string; petColor?: number; plainTag?: boolean; shield?: string; trail?: string; face?: string; back?: string; neck?: string; follower?: string; faceX?: number; faceY?: number; faceFlip?: boolean };
+export type Look = { cape: string; wings: string; halo: string; haloColor: number; hat: string; hatColor: number; aura: string; auraColor: number; pet: string; petLeft: boolean; nametag: string; icon: string; petName?: string; petColor?: number; plainTag?: boolean; shield?: string; trail?: string; face?: string; back?: string; neck?: string; follower?: string; shoes?: string; hands?: string; tail?: string; hip?: string; overlay?: string; orbit?: string; faceX?: number; faceY?: number; faceFlip?: boolean };
 
 export type OptimisePlan = {
   ram_total_mb: number; cpu: string; cores: number; gpu: string; gpu_kind: "dedicated" | "integrated" | "unknown";
