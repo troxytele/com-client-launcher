@@ -297,8 +297,8 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 .wear-head h3 { margin: 0; }
 
 /* name icons, wing types, advent calendar (cosmetics page) */
-.art.nameicon, .advent-web-door .nameicon { width: 40px; height: 40px; image-rendering: pixelated; }
-.g-nameicon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; image-rendering: pixelated; }
+.art.nameicon, .advent-web-door .nameicon { width: 40px; height: 40px; }
+.g-nameicon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 .g-type { font-size: 10px !important; color: var(--dim); margin-top: -6px; }
 .g-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
 .g-dot { width: 10px; height: 10px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.18); }

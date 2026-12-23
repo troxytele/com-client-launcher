@@ -4812,8 +4812,8 @@ html.festive .fairy-lights {
 .banner-canvas.locker-preview .locker-model { position: absolute; inset: 0; background: none; min-height: 0; }
 
 /* name icons, limited drops and the advent calendar (Locker) */
-.icon-art { width: 48px; height: 48px; image-rendering: pixelated; }
-.nametag-icon { width: 16px; height: 16px; margin-left: 6px; vertical-align: -2px; image-rendering: pixelated; }
+.icon-art { width: 48px; height: 48px; }
+.nametag-icon { width: 16px; height: 16px; margin-left: 6px; vertical-align: -2px; }
 .nametag-icon.before { margin-left: 0; margin-right: 6px; }
 .voxel-art { width: 58px; height: 58px; object-fit: contain; }
 .locker-nametag { display: inline-flex; align-items: center; }
