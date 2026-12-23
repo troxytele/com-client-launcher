@@ -3,21 +3,26 @@ import { useEffect, useRef } from "react";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
 import { loadPet } from "../../website-src/pets.js";
 import { makeWings } from "../../website-src/wings.js";
+import { setGameTextures, setWorldBase, worldPicker } from "../../website-src/world.js";
 
 export { auraPoints };
 setHatBase("/cosmetics/hats"); // the launcher keeps the voxel hats here
 setShieldBase("/cosmetics/shields");
+setWorldBase("/worlds");
+setGameTextures(async (names) => {
+  const got = await api.icons(names.map((n) => "block:" + n));
+  return Object.fromEntries(Object.entries(got).map(([n, png]) => [n.slice(6), png]));
+}); // the real blocks, out of the installed game
 import * as THREE from "three";
 import { IdleAnimation, SkinViewer } from "skinview3d";
-import { Look } from "../api";
-import "../../website/assets/emote-poses.js"; // window.CCEmotes: the game's emote poses for skinview3d
+import { api, Look } from "../api";
+import "../../website/assets/emote-poses.js"; // window.CCEmotes: the simple poses
+import { loadEmote, playEmote } from "../../website-src/emotes.js";
 
-type EmoteAnim = { progress: number; update(player: unknown, dt: number): void; dispose(): void };
-const emotes = () => (window as unknown as { CCEmotes?: { animation(id: string, three?: unknown): EmoteAnim } }).CCEmotes;
 
 
 // A 3D player wearing the look: cape or wings on the back, halo and hat on the head, the aura around the body.
-export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null }) {
+export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null, worlds = false }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null; worlds?: boolean }) {
   const box_ = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
@@ -27,6 +32,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
   const lookRef = useRef(look);
   lookRef.current = look;
   const idleRef = useRef<IdleAnimation | null>(null);
+  const acting = useRef<((now: number) => void) | null>(null); // the emote being played
 
   useEffect(() => {
     if (!canvas.current || !box_.current) return;
@@ -64,12 +70,16 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     }
     v.playerObject.add(aura);
     extras.current.aura = aura;
+    // the button with the block worlds around the player (off until it's pressed)
+    const world = worlds ? worldPicker(box_.current, v) : null;
     let frame = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const now = performance.now();
       const l = lookRef.current;
       pet.current?.tick(now);
+      world?.tick(now);
+      acting.current?.(now);
       // feet of the model: skinview3d's player is 32 units tall, centred on 0
       const unit = 16;
       const feet = -16;
@@ -114,6 +124,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       window.removeEventListener("blur", letGo);
       el.removeEventListener("pointerdown", grab);
       ro.disconnect();
+      world?.dispose();
       v.dispose();
       viewer.current = null;
       extras.current = {};
@@ -261,17 +272,27 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     pet.current?.setColor(look.petColor ?? -1);
   }, [look.petColor, look.pet]);
 
-  // an emote (the Locker's Emotes tab): the player does it, seen from the front; none = back to standing idle
+  // an emote (the Locker's Emotes tab): the player does it like in game, seen from the front; none = back to standing idle
   useEffect(() => {
     const v = viewer.current;
-    const make = emotes();
-    if (!v || !emote || !make) return;
-    const anim = make.animation(emote, THREE);
-    v.animation = anim as unknown as IdleAnimation;
-    v.autoRotate = false;
-    v.playerWrapper.rotation.y = -0.45;
+    if (!v || !emote) return;
+    let gone = false;
+    let mine: ReturnType<typeof playEmote> | null = null;
+    loadEmote(emote)
+      .then((e) => {
+        if (gone) return;
+        v.animation = null;
+        v.autoRotate = false;
+        v.playerWrapper.rotation.y = -0.45;
+        mine = playEmote(v.playerObject, emote, e);
+        const start = performance.now();
+        acting.current = (now) => mine?.at((now - start) / 1000);
+      })
+      .catch((e) => console.warn("emote", emote, e));
     return () => {
-      anim.dispose();
+      gone = true;
+      acting.current = null;
+      mine?.dispose();
       if (idleRef.current) v.animation = idleRef.current;
     };
   }, [emote]);

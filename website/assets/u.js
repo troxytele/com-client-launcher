@@ -407,6 +407,7 @@
         const cape = look.cape && look.cape !== "none" ? `/assets/cosmetics/capes/${look.cape.slice(3)}.png` : null;
         const wings = look.wings && look.wings !== "none" ? `/assets/cosmetics/${look.wings}.png` : null;
         v.setLook(look, cape, wings);
+        v.worlds?.(box);
       }
     })
     .catch((e) => fail(/^No public/.test(e.message || "") ? "No public page with that name" : e.message || "Player not found"));

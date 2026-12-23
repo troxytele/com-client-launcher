@@ -5,6 +5,7 @@ import { IdleAnimation, SkinViewer } from "skinview3d";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { makeWings } from "./wings.js";
+import { worldPicker } from "./world.js";
 
 const loadImage = (url, ms) =>
   new Promise((resolve) => {
@@ -61,6 +62,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   }
   v.playerObject.add(aura);
 
+  let world = null; // the block worlds around the player (worlds())
   let frame = 0;
   const tick = () => {
     frame = requestAnimationFrame(tick);
@@ -81,6 +83,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
     }
     for (; i < dots.length; i++) dots[i].visible = false;
     if (wings) wings.tick(now);
+    if (world) world.tick(now);
     const halo = extras.halo;
     if (pet) pet.tick(now);
     if (extras.hat && extras.hat.userData.tick) extras.hat.userData.tick(now); // the fire of the Fire horns
@@ -101,6 +104,10 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
   return {
     viewer: v,
     setSize: (w, h) => v.setSize(w, h),
+    /** Adds the background button (off until it's pressed) to the box around the canvas. */
+    worlds(box) {
+      world ||= worldPicker(box, v);
+    },
     /** Shows the first skin of `urls` that loads (each gets a few seconds), so a slow server never leaves the
      *  player blank. A newer setSkin call always wins over an older one that finishes late. */
     async setSkin(urls, slim) {
@@ -218,6 +225,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       cancelAnimationFrame(frame);
       if (stopCape) stopCape();
       if (wings) wings.dispose();
+      if (world) world.dispose();
       v.dispose();
     },
   };

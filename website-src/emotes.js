@@ -1,0 +1,566 @@
+import * as THREE from "three";
+
+// The game's emotes on a skinview3d player, frame for frame: the keyframed ones (elbows, knees and a bending torso, like
+// EmoteRig.java), the flex ones with their props (baked from the game's own code) and the simple poses.
+let BASE = "/emotes";
+export function setEmoteBase(b) {
+  BASE = b;
+}
+const PI = Math.PI;
+const PARTS = ["head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"];
+const PIVOT = { head: [0, 0, 0], body: [0, 0, 0], rightArm: [-5, 2, 0], leftArm: [5, 2, 0], rightLeg: [-1.9, 12, 0.1], leftLeg: [1.9, 12, 0.1] };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x));
+const poses = () => window.CCEmotes;
+
+// ---------------------------------------------------------------- keyframes (EmotecraftJsonReader.java)
+const CH = ["x", "y", "z", "pitch", "yaw", "roll", "bend", "scale", "spread", "hold"];
+const SCALE = ["scaleX", "scaleY", "scaleZ"];
+const bounce = (d) => {
+  const n = 7.5625, k = 2.75;
+  if (d < 1 / k) return n * d * d;
+  if (d < 2 / k) return n * (d -= 1.5 / k) * d + 0.75;
+  if (d < 2.5 / k) return n * (d -= 2.25 / k) * d + 0.9375;
+  return n * (d -= 2.625 / k) * d + 0.984375;
+};
+const IN = {
+  sine: (d) => 1 - Math.cos((d * PI) / 2), quad: (d) => d * d, cubic: (d) => d ** 3, quart: (d) => d ** 4, quint: (d) => d ** 5,
+  expo: (d) => (d === 0 ? 0 : 2 ** (10 * d - 10)), circ: (d) => 1 - Math.sqrt(1 - d * d), back: (d) => 2.70158 * d ** 3 - 1.70158 * d * d,
+  elastic: (d) => (d === 0 || d === 1 ? d : -(2 ** (10 * d - 10)) * Math.sin((d * 10 - 10.75) * ((2 * PI) / 3))), bounce: (d) => 1 - bounce(1 - d),
+};
+function easing(name = "linear") {
+  const n = name.toLowerCase().replace(/_/g, "");
+  if (n === "constant" || n === "step") return () => 0;
+  const m = /^ease(inout|in|out)(\w+)$/.exec(n);
+  const f = m && IN[m[2]];
+  if (!f) return (d) => d;
+  if (m[1] === "in") return f;
+  if (m[1] === "out") return (d) => 1 - f(1 - d);
+  return (d) => (d < 0.5 ? f(2 * d) / 2 : 1 - f(2 - 2 * d) / 2);
+}
+
+function keyframes(json) {
+  const e = json.emote;
+  const ver = json.version ?? 1;
+  const loop = !!e.isLoop && e.returnTick !== undefined;
+  const back = loop ? e.returnTick : 0;
+  const end = e.endTick;
+  const begin = e.beginTick ?? 0;
+  const deg = e.degrees !== false;
+  const part = (n) => (n === "torso" ? (ver < 3 ? "whole" : "body") : n === "body" ? "whole" : PIVOT[n] || n === "prop" ? n : null);
+  const tracks = {}; // "part.channel" -> { rest, keys }
+  for (const m of e.moves) {
+    const ease = easing(m.easing);
+    for (const [name, vals] of Object.entries(m)) {
+      if (typeof vals !== "object") continue;
+      const p = part(name);
+      if (!p) continue;
+      for (const [k, raw] of Object.entries(vals)) {
+        let c = CH.indexOf(k);
+        if (p === "whole" && SCALE.includes(k)) c = 7 + SCALE.indexOf(k);
+        if (c < 0 || (c >= 7 && p !== "prop" && p !== "whole")) continue;
+        const angle = (c >= 3 && c <= 6) || (c === 8 && p === "prop");
+        const v = angle && deg ? (raw * PI) / 180 : raw;
+        const leave = angle && m.turn ? v + 2 * PI * m.turn : v;
+        const t = (tracks[`${p}.${c}`] ||= { rest: c < 3 ? (PIVOT[p]?.[c] ?? 0) : c === 7 || (p === "whole" && c > 7) ? 1 : 0, keys: [] });
+        const same = t.keys.find((q) => q.tick === m.tick);
+        if (same) Object.assign(same, { leave, ease });
+        else t.keys.push({ tick: m.tick, arrive: v, leave, ease });
+      }
+    }
+  }
+  for (const t of Object.values(tracks)) t.keys.sort((a, b) => a.tick - b.tick);
+  const span = end - back + 1;
+  function value(t, tick, f, wrapped) {
+    const ok = (q) => !loop || q.tick <= end;
+    let a = null, b = null, ta = begin, tb = 0;
+    for (const q of t.keys) {
+      if (!ok(q)) continue;
+      if (q.tick <= tick && (!wrapped || q.tick >= back)) (a = q), (ta = q.tick);
+      if (q.tick > tick && !b) (b = q), (tb = q.tick);
+    }
+    const inLoop = t.keys.filter((q) => q.tick >= back && q.tick <= end);
+    if (loop && !a && wrapped && inLoop.length) (a = inLoop[inLoop.length - 1]), (ta = a.tick - span);
+    if (loop && !b && inLoop.length) (b = inLoop[0]), (tb = b.tick + span);
+    const from = a ? a.leave : t.rest;
+    if (!b || tb <= ta) return from;
+    const ease = e.easeBeforeKeyframe ? b.ease : a ? a.ease : (d) => d;
+    return from + (b.arrive - from) * ease(clamp((tick + f - ta) / (tb - ta), 0, 1));
+  }
+  return {
+    // one round of the preview: the intro plus the loop, at least two and a half seconds
+    seconds: (loop ? end + 1 : (e.stopTick ?? end)) / 20,
+    loopFrom: loop ? back / 20 : -1,
+    loopLen: span / 20,
+    hidden: (json.comclient_hide || []).map(part),
+    bursts: (json.comclient_particles || []).map((b) => ({ t: b.tick / 20, count: b.count ?? 5, part: b.part || "head" })),
+    sample(sec) {
+      const ticks = Math.max(0, sec * 20);
+      const t0 = Math.floor(ticks);
+      const wrapped = loop && t0 > end;
+      const tick = wrapped ? back + ((t0 - end - 1) % span) : t0;
+      const get = (p, c) => {
+        const t = tracks[`${p}.${c}`];
+        return t ? value(t, tick, ticks - t0, wrapped) : NaN;
+      };
+      const w = smooth((sec * 20) / 3);
+      const or = (v, d) => (Number.isNaN(v) ? d : d + (v - d) * w);
+      const s = { parts: {}, bend: {}, whole: null, prop: null, cycle: (tick + ticks - t0 - back) / span };
+      for (const p of PARTS) {
+        s.parts[p] = [0, 1, 2, 3, 4, 5].map((c) => or(get(p, c), c < 3 ? PIVOT[p][c] : 0));
+        s.bend[p] = p === "head" ? 0 : or(get(p, 6), 0);
+      }
+      s.whole = [0, 1, 2, 3, 4, 5, 7, 8, 9].map((c) => or(get("whole", c), c > 6 ? 1 : 0));
+      s.prop = [0, 1, 2, 3, 4, 5, 7, 8].map((c) => (Number.isNaN(get("prop", c)) ? (c === 7 ? 1 : 0) : get("prop", c)));
+      s.weight = w;
+      return s;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the player's boxes, folded in the middle
+function box(x0, y0, z0, w, h, d, u, v, r0, r1, grow, top, bottom) {
+  const x1 = x0 - grow, x2 = x0 + w + grow, z1 = z0 - grow, z2 = z0 + d + grow;
+  const y1 = y0 + r0 - (r0 === 0 ? grow : 0), y2 = y0 + r1 + (r1 === h ? grow : 0);
+  const f4 = u, f5 = u + d, f6 = u + d + w, f7 = f6 + w, f8 = f6 + d, f9 = f8 + w, a = v, b = v + d, V1 = b + r0, V2 = b + r1;
+  const P = [], T = [], N = [];
+  const quad = (n, ...c) => {
+    const [p, q, r, s] = c;
+    for (const k of [p, q, r, p, r, s]) P.push(k[0], k[1], k[2]), T.push(k[3] / 64, 1 - k[4] / 64), N.push(...n);
+  };
+  if (top && r0 === 0) quad([0, -1, 0], [x2, y1, z2, f6, a], [x1, y1, z2, f5, a], [x1, y1, z1, f5, b], [x2, y1, z1, f6, b]);
+  if (bottom && r1 === h) quad([0, 1, 0], [x2, y2, z1, f7, b], [x1, y2, z1, f6, b], [x1, y2, z2, f6, a], [x2, y2, z2, f7, a]);
+  quad([-1, 0, 0], [x1, y1, z1, f5, V1], [x1, y1, z2, f4, V1], [x1, y2, z2, f4, V2], [x1, y2, z1, f5, V2]);
+  quad([0, 0, -1], [x2, y1, z1, f6, V1], [x1, y1, z1, f5, V1], [x1, y2, z1, f5, V2], [x2, y2, z1, f6, V2]);
+  quad([1, 0, 0], [x2, y1, z2, f8, V1], [x2, y1, z1, f6, V1], [x2, y2, z1, f6, V2], [x2, y2, z2, f8, V2]);
+  quad([0, 0, 1], [x1, y1, z2, f9, V1], [x2, y1, z2, f8, V1], [x2, y2, z2, f8, V2], [x1, y2, z2, f9, V2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(T, 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  return g;
+}
+
+const M = () => new THREE.Matrix4();
+const move = (x, y, z) => M().makeTranslation(x, y, z);
+const turn = (p, y, r) => M().makeRotationFromEuler(new THREE.Euler(p, y, r, "ZYX"));
+const partM = (v) => move(v[0], v[1], v[2]).multiply(turn(v[3], v[4], v[5]));
+const fold = (at, a) => move(0, at, 0).multiply(M().makeRotationX(a)).multiply(move(0, -at, 0));
+const FLIP = M().makeRotationX(PI); // the game's model space (+y down, front at -z) <-> three.js
+
+/** The bendable copy of the skin. Goes into the player's `skin` group; the real parts are only moved (hats hang on them). */
+function makeRig(player) {
+  const skin = player.skin;
+  const slim = skin.modelType === "slim";
+  const map = skin.map;
+  const inner = new THREE.MeshStandardMaterial({ map, side: THREE.FrontSide });
+  const outer = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, transparent: true, alphaTest: 0.1 });
+  const root = new THREE.Group();
+  root.matrixAutoUpdate = false;
+  root.matrix.copy(FLIP);
+  const w = slim ? 3 : 4;
+  const DEF = {
+    head: [-4, -8, -4, 8, 8, 8, 0, 0, 32, 0, 0.5],
+    body: [-4, 0, -2, 8, 12, 4, 16, 16, 16, 32, 0.25],
+    rightArm: [slim ? -2 : -3, -2, -2, w, 12, 4, 40, 16, 40, 32, 0.25],
+    leftArm: [-1, -2, -2, w, 12, 4, 32, 48, 48, 48, 0.25],
+    rightLeg: [-2, 0, -2, 4, 12, 4, 0, 16, 0, 32, 0.25],
+    leftLeg: [-2, 0, -2, 4, 12, 4, 16, 48, 0, 48, 0.25],
+  };
+  const made = {};
+  for (const p of PARTS) {
+    const [x, y, z, bw, bh, bd, u, v, lu, lv, g] = DEF[p];
+    const half = (r0, r1, top, bottom) => {
+      const o = new THREE.Group();
+      o.matrixAutoUpdate = false;
+      const a = new THREE.Mesh(box(x, y, z, bw, bh, bd, u, v, r0, r1, 0, top, bottom), inner);
+      const b = new THREE.Mesh(box(x, y, z, bw, bh, bd, lu, lv, r0, r1, g, top, bottom), outer);
+      b.renderOrder = 1;
+      o.add(a, b);
+      root.add(o);
+      return o;
+    };
+    made[p] = p === "head" ? [half(0, 8, true, true)] : [half(0, 6, true, true), half(6, 12, true, true)];
+  }
+  const upper = M(); // what the torso's fold does to the head and the arms
+  return {
+    root,
+    arm: { rightArm: M(), leftArm: M() },
+    /** s: parts (6 numbers each), bend; hidden: parts that aren't drawn. Moves the real parts along. */
+    apply(s, hidden) {
+      if (inner.map !== skin.map) {
+        inner.map = outer.map = skin.map; // another skin was loaded
+        inner.needsUpdate = outer.needsUpdate = true;
+      }
+      const body = partM(s.parts.body);
+      const f = fold(6, s.bend.body || 0);
+      const folded = body.clone().multiply(f);
+      upper.copy(folded).multiply(body.clone().invert());
+      for (const p of PARTS) {
+        const top = p === "body" ? folded : p.endsWith("Leg") ? partM(s.parts[p]) : upper.clone().multiply(partM(s.parts[p]));
+        const [a, b] = made[p];
+        a.matrix.copy(top);
+        if (b) b.matrix.copy(p === "body" ? body : top.clone().multiply(fold(p.endsWith("Arm") ? 4 : 6, s.bend[p] || 0)));
+        const show = !hidden.includes(p);
+        a.visible = show;
+        if (b) b.visible = show;
+        if (this.arm[p]) this.arm[p].copy(top);
+        const real = skin[p];
+        real.matrixAutoUpdate = false;
+        real.matrix.copy(FLIP).multiply(top).multiply(FLIP);
+        if (p === "body") real.matrix.multiply(move(0, -6, 0));
+      }
+    },
+    dispose() {
+      root.traverse((o) => o.geometry?.dispose());
+      inner.dispose();
+      outer.dispose();
+    },
+  };
+}
+
+// ---------------------------------------------------------------- props
+const textures = new Map();
+function texture(name) {
+  if (!textures.has(name)) {
+    const t = new THREE.TextureLoader().load(`${BASE}/tex/${name}.png`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.flipY = false;
+    t.magFilter = THREE.NearestFilter;
+    textures.set(name, t);
+  }
+  return textures.get(name);
+}
+async function unzip(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("no " + url);
+  const buf = await r.arrayBuffer();
+  const h = new Uint8Array(buf, 0, 2);
+  if (h[0] !== 0x1f || h[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(buf));
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+const col = new THREE.Color();
+/** quads: x, y, z (1/2000 block), rgb, alpha, uv for each corner */
+function quads(v) {
+  const n = v.length / 24;
+  const P = new Float32Array(n * 18), C = new Float32Array(n * 24), T = new Float32Array(n * 12);
+  let a = 0, c = 0, t = 0;
+  for (let q = 0; q < n; q++)
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      const i = (q * 4 + k) * 6;
+      P[a++] = v[i] / 2000;
+      P[a++] = v[i + 1] / 2000;
+      P[a++] = v[i + 2] / 2000;
+      col.setHex(v[i + 3]);
+      C[c++] = col.r;
+      C[c++] = col.g;
+      C[c++] = col.b;
+      C[c++] = v[i + 4] / 255;
+      T[t++] = Math.floor(v[i + 5] / 1001) / 1000;
+      T[t++] = (v[i + 5] % 1001) / 1000;
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(C, 4));
+  g.setAttribute("uv", new THREE.BufferAttribute(T, 2));
+  g.computeVertexNormals();
+  return g;
+}
+function propMaterial(kind, made) {
+  const [layer, path] = kind.split("|");
+  const name = path.split("/").pop().replace(".png", "");
+  const map = name === "white" ? null : texture(name);
+  const glow = layer.endsWith("Emissive");
+  const see = layer !== "entityCutoutNoCull";
+  const m = new (glow ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ map, vertexColors: true, side: THREE.DoubleSide, transparent: see, depthWrite: !see, alphaTest: see ? 0 : 0.1 });
+  made.push(m);
+  return m;
+}
+
+/** The props of a flex emote, one step per frame. The group is in blocks: feet at 0, +y up, +z forward. */
+function flexProps(fx) {
+  const group = new THREE.Group();
+  group.scale.setScalar(16);
+  group.position.y = -16;
+  const made = [];
+  const mats = {};
+  const geo = [];
+  const pool = [];
+  return {
+    group,
+    show(i) {
+      const f = fx.frames[i % fx.frames.length];
+      f.g.forEach((d, k) => {
+        const id = d[0];
+        const m = (pool[k] ||= group.add(new THREE.Mesh()).children[group.children.length - 1]);
+        if (!geo[id]) made.push((geo[id] = quads(fx.meshes[id].v)));
+        const kind = fx.meshes[id].k;
+        m.geometry = geo[id];
+        m.material = mats[kind] ||= propMaterial(kind, made);
+        m.renderOrder = m.material.transparent ? 3 : 0;
+        m.matrixAutoUpdate = false;
+        if (d.length > 1) m.matrix.set(...d.slice(1), 0, 0, 0, 1);
+        else m.matrix.identity();
+        m.visible = true;
+        m.frustumCulled = false;
+      });
+      for (let k = f.g.length; k < pool.length; k++) pool[k].visible = false;
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+
+const HEART = ["_rr_rr_", "rwrrrrr", "rrrrrrr", "_rrrrr_", "__rrr__", "___r___"];
+let heartTex = null;
+function heart() {
+  if (!heartTex) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    const g = c.getContext("2d");
+    HEART.forEach((r, y) => [...r].forEach((p, x) => p !== "_" && ((g.fillStyle = p === "w" ? "#ffd0d8" : "#f0243c"), g.fillRect(x, y + 1, 1, 1))));
+    heartTex = new THREE.CanvasTexture(c);
+    heartTex.magFilter = THREE.NearestFilter;
+    heartTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  return heartTex;
+}
+function hearts(bursts, low) {
+  const group = new THREE.Group();
+  const all = [];
+  for (const b of bursts)
+    for (let i = 0; i < b.count; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heart(), transparent: true, depthWrite: false }));
+      s.scale.setScalar(3.4);
+      group.add(s);
+      const r = (k) => Math.sin(i * 12.9 + k * 78.2 + b.t * 37) * 0.5;
+      all.push({ s, t: b.t, x: b.part === "rightArm" ? -4.8 : b.part === "leftArm" ? 4.8 : 0, r });
+    }
+  return {
+    group,
+    show(t) {
+      for (const h of all) {
+        const u = (t - h.t) / 1.1;
+        h.s.visible = u > 0 && u < 1;
+        if (!h.s.visible) continue;
+        const k = 1 - (1 - u) ** 2;
+        h.s.position.set(h.x + h.r(1) * (5 + 22 * k), (low ? -4 : 8) + h.r(2) * (4 + 8 * k) + 13 * k, 7 + 10 * k + h.r(3) * 5);
+        h.s.material.opacity = Math.min(1, (1 - u) * 3);
+      }
+    },
+    dispose: () => all.forEach((h) => h.s.material.dispose()),
+  };
+}
+
+// money falling around Make It Rain (thrown bills aren't part of the baked props)
+function rain() {
+  const group = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(5.4, 2.4);
+  const mat = new THREE.MeshStandardMaterial({ map: texture("bill"), side: THREE.DoubleSide });
+  const all = Array.from({ length: 26 }, () => group.add(new THREE.Mesh(geo, mat)).children.at(-1));
+  return {
+    group,
+    show(t) {
+      all.forEach((m, i) => {
+        const r = (k) => (Math.sin(i * 91.7 + k * 47.3) + 1) / 2;
+        const u = (t / 2.2 + i / all.length) % 1;
+        const a = (r(1) - 0.5) * 2.6;
+        const far = 6 + 18 * r(2) * u + 10 * u;
+        m.position.set((i % 2 ? -6 : 6) + Math.sin(a) * far, 17 + 9 * Math.sin(Math.min(1, u * 2.2) * PI * 0.6) - 42 * Math.max(0, u - 0.25), Math.cos(a) * far * 0.8);
+        m.rotation.set(t * (3 + 4 * r(3)) + i, t * 2 * (r(4) - 0.5) + i * 2, 0);
+        m.visible = m.position.y > -15.6;
+      });
+    },
+    dispose: () => (geo.dispose(), mat.dispose()),
+  };
+}
+
+// ---------------------------------------------------------------- loading
+const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style"]);
+const cache = new Map();
+/** What an emote does, loaded once. */
+export function loadEmote(id) {
+  if (!cache.has(id)) {
+    const p = (async () => {
+      if (poses()?.posed(id)) return { kind: "pose", seconds: poses().loop(id) };
+      if (KEYFRAMED.has(id)) {
+        const k = keyframes(await fetch(`${BASE}/anim/${id}.json`).then((r) => r.json()));
+        const props = id === "maybach_bounce" || id === "money_spread" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
+        return { kind: "keys", seconds: k.seconds, k, props };
+      }
+      const fx = await unzip(`${BASE}/fx/${id}.dat`);
+      return { kind: "flex", seconds: fx.frames.length / fx.fps, fx };
+    })();
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+  }
+  return cache.get(id);
+}
+
+/** Plays a loaded emote on a skinview3d player: at(t) puts it at t seconds; dispose() gives the player back as he was. */
+export function playEmote(player, id, emote) {
+  const skin = player.skin;
+  const rig = makeRig(player);
+  skin.add(rig.root);
+  const seen = [];
+  for (const p of PARTS) for (const l of [skin[p].innerLayer, skin[p].outerLayer]) if (l) seen.push([l, l.visible]), (l.visible = false);
+  // lying, sitting and dancing: no cape, wings or pet (they'd go through the body or the ground), like in game
+  const bare = emote.kind === "keys" && id !== "maybach_bounce" && id !== "money_spread";
+  const others = new Set();
+  const undress = () => {
+    // every frame: an animated cape shows itself again, wings load later
+    for (const c of player.children) if (c !== skin && c.visible) others.add(c), (c.visible = false);
+  };
+  const old = { auto: player.matrixAutoUpdate, m: player.matrix.clone() };
+  const extra = [];
+  const add = (x, to = player) => (to.add(x.group), extra.push(x), x);
+  let fx = null, sprites = null, car = null, fans = null, own = null;
+  if (emote.kind === "flex") {
+    fx = add(flexProps(emote.fx));
+    if (id === "make_it_rain") sprites = add(rain());
+  } else if (emote.kind === "keys") {
+    // Love: hearts all the time
+    const love = id === "love" ? Array.from({ length: 12 }, (_, i) => ({ t: 0.9 + i * 0.35, count: 2, part: ["head", "rightArm", "leftArm"][i % 3] })) : emote.k.bursts;
+    if (love.length) sprites = add(hearts(love, id === "love"), player.parent || player);
+    if (id === "maybach_bounce") car = add(makeCar(emote.props));
+    if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
+  } else if (poses().prop) {
+    own = poses().prop(id, THREE);
+    if (own) player.add(own);
+  }
+  const rest = { parts: Object.fromEntries(PARTS.map((p) => [p, [...PIVOT[p], 0, 0, 0]])), bend: {} };
+  function whole(w) {
+    player.matrixAutoUpdate = false;
+    player.matrix.identity();
+    if (!w) return;
+    // around the player's middle, in blocks; the game's player is drawn at 15/16
+    const u = 16 / 0.9375;
+    player.matrix.copy(move(0, -16, 0)).multiply(M().makeRotationY(PI)).multiply(move(w[0] * u, (w[1] + 0.7) * u, w[2] * u))
+      .multiply(M().makeRotationZ(w[5])).multiply(M().makeRotationY(w[4])).multiply(M().makeRotationX(w[3])).multiply(M().makeScale(w[6], w[7], w[8]))
+      .multiply(move(0, -0.7 * u, 0)).multiply(M().makeRotationY(-PI)).multiply(move(0, 16, 0));
+  }
+  return {
+    at(t) {
+      t = Math.max(0, t);
+      if (bare) undress();
+      if (emote.kind === "keys") {
+        if (emote.k.loopFrom < 0) t %= emote.seconds + 0.4;
+        const s = emote.k.sample(t);
+        rig.apply(s, emote.k.hidden);
+        whole(s.whole);
+        const L = emote.k;
+        if (id === "love") sprites?.show(t < 5 ? t : 1.6 + ((t - 1.6) % 3.4));
+        else sprites?.show(L.loopFrom < 0 || t < L.loopFrom + L.loopLen ? t : L.loopFrom + ((t - L.loopFrom) % L.loopLen));
+        car?.show(s, player);
+        fans?.show(s);
+        return;
+      }
+      const s = { parts: {}, bend: {} };
+      for (const p of PARTS) s.parts[p] = [...rest.parts[p]];
+      if (emote.kind === "flex") {
+        const n = emote.fx.frames.length;
+        const at = (t * emote.fx.fps) % n;
+        const i = Math.floor(at);
+        const a = emote.fx.frames[i], b = emote.fx.frames[(i + 1) % n];
+        const mix = (k, p) => {
+          if (!a[k]) return;
+          for (let c = 0; c < a[k].length; c++) s.parts[p][3 + c] = a[k][c] + ((i + 1 < n ? b[k][c] : a[k][c]) - a[k][c]) * (at - i);
+        };
+        mix("ra", "rightArm");
+        mix("la", "leftArm");
+        mix("bo", "body");
+        mix("he", "head");
+        if (id === "larp") {
+          // sitting on the hood, like in a minecart
+          s.parts.rightLeg.splice(3, 3, -1.4137, 0.3142, 0.0785);
+          s.parts.leftLeg.splice(3, 3, -1.4137, -0.3142, -0.0785);
+          s.parts.rightArm[3] = s.parts.leftArm[3] = -0.6283;
+        }
+        fx.show(i);
+        sprites?.show(t);
+        rig.apply(s, []);
+        whole(null);
+        return;
+      }
+      const L = poses().loop(id);
+      const u = t % (L + 0.6);
+      const b = smooth(u / 0.25) * smooth((L + 0.6 - u) / 0.4);
+      const { parts, drop } = poses().pose(id, u);
+      for (const p of PARTS) (parts[p] || []).forEach((v, c) => (s.parts[p][3 + c] = v * b));
+      rig.apply(s, []);
+      player.matrixAutoUpdate = false;
+      player.matrix.makeTranslation(0, -drop * b, 0);
+      if (own) {
+        own.position.y = drop * b * (id === "chair" ? 0 : 1);
+        own.scale.setScalar(Math.max(0.001, b));
+      }
+    },
+    dispose() {
+      skin.remove(rig.root);
+      rig.dispose();
+      for (const x of extra) {
+        x.group.removeFromParent();
+        x.dispose();
+      }
+      if (own) player.remove(own);
+      for (const [l, v] of seen) l.visible = v;
+      for (const c of others) c.visible = true;
+      for (const p of PARTS) skin[p].matrixAutoUpdate = true;
+      player.matrixAutoUpdate = old.auto;
+      player.matrix.copy(old.m);
+    },
+  };
+}
+
+function meshOf(p, name, made) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p.p, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(p.t, 2));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(p.c.flatMap((v) => [v / 255, v / 255, v / 255]), 3));
+  const m = new THREE.MeshBasicMaterial({ map: texture(name), vertexColors: true, side: THREE.DoubleSide });
+  made.push(g, m);
+  const o = new THREE.Mesh(g, m);
+  o.matrixAutoUpdate = false;
+  o.frustumCulled = false;
+  return o;
+}
+/** The car under Maybach Bounce: the body rides on its suspension, the wheels stay down. */
+function makeCar(d) {
+  const made = [];
+  const group = new THREE.Group();
+  group.matrixAutoUpdate = false;
+  const [body, wheels] = d.parts.map((p) => meshOf(p, "maybach", made));
+  group.add(body, wheels);
+  return {
+    group,
+    show(s, player) {
+      const [x, y, z, pitch, yaw, roll, size] = s.prop;
+      const k = size * s.weight;
+      // stays on the ground while the dancer moves: take the player's own move back out
+      group.matrix.copy(player.matrix).invert().multiply(move(0, -16, 0)).multiply(M().makeScale(16, 16, 16));
+      const at = M().makeRotationY(PI).multiply(move(x * k, 0, z * k)).multiply(M().makeRotationY(yaw));
+      wheels.matrix.copy(at).multiply(M().makeScale(k, k, k));
+      body.matrix.copy(at).multiply(move(0, y * k, 0)).multiply(M().makeRotationZ(roll)).multiply(M().makeRotationX(pitch)).multiply(M().makeScale(k, k, k));
+      group.visible = k > 0.001;
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+/** The bills fanned out in both hands. */
+function makeFans(d, rig) {
+  const made = [];
+  const group = new THREE.Group();
+  const right = d.frames.map((f) => meshOf(f.r, "cash", made));
+  const left = d.frames.map((f) => meshOf(f.l, "cash", made));
+  group.add(...right, ...left);
+  return {
+    group,
+    show(s) {
+      const i = Math.floor(((s.cycle % 1) + 1) % 1 * d.frames.length);
+      [right, left].forEach((l, h) => l.forEach((m, k) => {
+        m.visible = k === i;
+        if (k === i && s.weight > 0.5) m.matrix.copy(rig.arm[h ? "leftArm" : "rightArm"]).multiply(M().makeScale(16, 16, 16));
+      }));
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}

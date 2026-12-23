@@ -1,0 +1,113 @@
+{
+ "biomes": [
+  {
+   "id": "meadow",
+   "name": "Meadow",
+   "zen": "6ea2f8",
+   "hor": "bcd8ff",
+   "low": "8fb4d8",
+   "stars": 0,
+   "dust": null
+  },
+  {
+   "id": "cherry",
+   "name": "Cherry Grove",
+   "zen": "5a8be0",
+   "hor": "ffd9e8",
+   "low": "c9a8c0",
+   "stars": 0,
+   "dust": [
+    "fall",
+    "f9c8dd",
+    "f2a6c6"
+   ]
+  },
+  {
+   "id": "taiga",
+   "name": "Snowy Taiga",
+   "zen": "6f97cc",
+   "hor": "dfeaf6",
+   "low": "b8c8dc",
+   "stars": 0,
+   "dust": [
+    "snow",
+    "ffffff",
+    "e6eefc"
+   ]
+  },
+  {
+   "id": "desert",
+   "name": "Desert",
+   "zen": "4a8fe6",
+   "hor": "ffe9c0",
+   "low": "d8c08a",
+   "stars": 0,
+   "dust": null
+  },
+  {
+   "id": "jungle",
+   "name": "Jungle",
+   "zen": "3f86d8",
+   "hor": "c4ecd8",
+   "low": "6f9c78",
+   "stars": 0,
+   "dust": [
+    "fire",
+    "d8ff7a",
+    "b8f05a"
+   ]
+  },
+  {
+   "id": "autumn",
+   "name": "Autumn Woods",
+   "zen": "5f7fc8",
+   "hor": "ffcf9a",
+   "low": "b8865a",
+   "stars": 0,
+   "dust": [
+    "fall",
+    "d8562a",
+    "e8982e"
+   ]
+  },
+  {
+   "id": "mushroom",
+   "name": "Mushroom Fields",
+   "zen": "5a7ac8",
+   "hor": "e0cdf0",
+   "low": "9a86b0",
+   "stars": 0,
+   "dust": [
+    "fire",
+    "d8c8f0",
+    "b8a0d8"
+   ]
+  },
+  {
+   "id": "nether",
+   "name": "Nether",
+   "zen": "2a0608",
+   "hor": "5c1512",
+   "low": "38100c",
+   "stars": 0,
+   "dust": [
+    "ash",
+    "ff7a3a",
+    "c8382a"
+   ]
+  },
+  {
+   "id": "end",
+   "name": "The End",
+   "zen": "07040f",
+   "hor": "1e1230",
+   "low": "0a0614",
+   "stars": 1,
+   "dust": [
+    "fire",
+    "c88aff",
+    "8a4ae0"
+   ]
+  }
+ ]
+}

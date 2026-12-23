@@ -255,5 +255,7 @@
     return anim;
   }
 
-  window.CCEmotes = { animation, posed: (id) => POSED.has(id) };
+  // for the launcher's own player (website-src/emotes.js): the bare poses and their props
+  const prop = (id, THREE) => (id === "chair" ? chairProp(THREE) : id === "popcorn" ? popcornProp(THREE) : null);
+  window.CCEmotes = { animation, posed: (id) => POSED.has(id), pose, prop, loop: (id) => LOOP[id] || 4 };
 })();

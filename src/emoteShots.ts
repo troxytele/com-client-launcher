@@ -1,0 +1,155 @@
+// The emote cards' pictures: your own skin doing the emote, with its props. One hidden 3D viewer draws the still pictures
+// one after another (kept for later); a second one plays the card you point at.
+import * as THREE from "three";
+import { SkinViewer } from "skinview3d";
+import "../website/assets/emote-poses.js";
+import { Emote, loadEmote, playEmote } from "../website-src/emotes.js";
+
+const SIZE = 224;
+type Stage = { v: SkinViewer; skin: string };
+let still: Stage | null = null;
+let live: Stage | null = null;
+let chain: Promise<unknown> = Promise.resolve();
+let stopLive: (() => void) | null = null;
+const pictures = new Map<string, string>();
+const frames = new Map<string, { centre: THREE.Vector3; radius: number }>();
+
+/** The moment (part of one round) that shows an emote best; the rest use 0.4. */
+const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.75, popcorn: 0.35, high_five: 0.3, ak_spray: 0.3, champagne: 0.62, trophy_lift: 0.5, briefcase: 0.5, watch_flex: 0.2, gold_chain: 0.5, car_keys: 0.7, cigar: 0.35, stonks_phone: 0.65, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65 };
+const CAR = new Set(["larp", "maybach_bounce"]);
+
+function stage(): Stage {
+  const v = new SkinViewer({ canvas: document.createElement("canvas"), width: SIZE, height: SIZE, pixelRatio: 1, preserveDrawingBuffer: true, renderPaused: true, fov: 30 });
+  v.globalLight.intensity = 3;
+  v.cameraLight.intensity = 0.7;
+  v.background = null;
+  v.playerWrapper.rotation.y = -0.45;
+  return { v, skin: "" };
+}
+async function dress(s: Stage, skin: string, slim: boolean) {
+  const want = skin + slim;
+  if (s.skin === want) return;
+  if (skin) await s.v.loadSkin(skin, { model: slim ? "slim" : "default" });
+  else {
+    const c = document.createElement("canvas"); // no skin yet: a plain grey figure
+    c.width = c.height = 64;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#8b8b99";
+    g.fillRect(0, 0, 64, 32);
+    g.fillRect(16, 48, 32, 16);
+    await s.v.loadSkin(c, { model: "default" });
+  }
+  s.skin = want;
+}
+
+/** Where the camera has to look so the whole emote fits. */
+function frame(s: Stage, id: string, e: Emote, at: (t: number) => void) {
+  const known = frames.get(id);
+  if (known) return known;
+  const box = new THREE.Box3();
+  const one = new THREE.Box3();
+  for (const q of [0.25, 0.45, 0.65, 0.85]) {
+    at(e.seconds * q);
+    s.v.playerWrapper.updateMatrixWorld(true);
+    s.v.playerObject.traverseVisible((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.geometry.attributes.position) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      one.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld);
+      box.union(one);
+    });
+  }
+  // flying money, casings and drops may leave the picture; the player and a car stay in it
+  const [w, h] = CAR.has(id) ? [44, 26] : [15, 19];
+  const low = new THREE.Vector3(-w, -17, -99);
+  const high = new THREE.Vector3(w, -17 + 2 * h, 99);
+  box.intersect(new THREE.Box3(low, high));
+  const centre = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const out = { centre: new THREE.Vector3(centre.x, centre.y, 0), radius: Math.max(size.x, size.y, 15) / 2 + 2.6 };
+  frames.set(id, out);
+  return out;
+}
+function draw(s: Stage, f: { centre: THREE.Vector3; radius: number }) {
+  const cam = s.v.camera;
+  const d = f.radius / Math.tan((cam.fov * Math.PI) / 360) + 6;
+  cam.position.set(f.centre.x, f.centre.y + d * 0.13, d);
+  cam.lookAt(f.centre);
+  cam.updateMatrixWorld();
+  s.v.render();
+}
+const paint = (to: HTMLCanvasElement, from: CanvasImageSource) => {
+  to.width = to.height = SIZE;
+  to.getContext("2d")!.drawImage(from, 0, 0, SIZE, SIZE);
+};
+const key = (id: string, skin: string, slim: boolean) => `${id}:${slim ? "s" : "c"}:${skin.length}:${skin.slice(-32)}`;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The still picture of an emote with this skin, as a data URL. */
+export function emotePicture(id: string, skin: string, slim: boolean, wanted: () => boolean): Promise<string | null> {
+  const k = key(id, skin, slim);
+  const hit = pictures.get(k);
+  if (hit) return Promise.resolve(hit);
+  const job = chain.then(async () => {
+    if (!wanted()) return null;
+    still ||= stage();
+    await dress(still, skin, slim);
+    const e = await loadEmote(id);
+    const p = playEmote(still.v.playerObject, id, e);
+    try {
+      const f = frame(still, id, e, p.at);
+      p.at(e.seconds * (BEST[id] ?? 0.4));
+      draw(still, f);
+      if (e.kind !== "pose") {
+        await wait(50); // the props' textures
+        draw(still, f);
+      }
+      const url = still.v.canvas.toDataURL("image/webp", 0.9);
+      pictures.set(k, url);
+      return url;
+    } finally {
+      p.dispose();
+    }
+  });
+  chain = job.catch(() => undefined);
+  return job;
+}
+
+/** Plays an emote on a card until the returned function is called. Only one card plays at a time. */
+export function emotePlay(canvas: HTMLCanvasElement, id: string, skin: string, slim: boolean, first: () => void): () => void {
+  stopLive?.();
+  let on = true;
+  let raf = 0;
+  let mine: ReturnType<typeof playEmote> | null = null;
+  const stop = () => {
+    if (!on) return;
+    on = false;
+    cancelAnimationFrame(raf);
+    mine?.dispose();
+    if (stopLive === stop) stopLive = null;
+  };
+  stopLive = stop;
+  (async () => {
+    live ||= stage();
+    const s = live;
+    await dress(s, skin, slim);
+    const e = await loadEmote(id);
+    if (!on) return;
+    mine = playEmote(s.v.playerObject, id, e);
+    const f = frame(s, id, e, mine.at);
+    const start = performance.now();
+    let last = 0;
+    const step = (now: number) => {
+      if (!on) return;
+      raf = requestAnimationFrame(step);
+      if (now - last < 24) return; // about 40 pictures a second are plenty for a card
+      mine!.at((now - start) / 1000);
+      draw(s, f);
+      paint(canvas, s.v.canvas);
+      if (!last) first();
+      last = now;
+    };
+    raf = requestAnimationFrame(step);
+  })().catch((err) => console.warn("emote", id, err));
+  return stop;
+}

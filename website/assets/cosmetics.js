@@ -467,6 +467,7 @@
         viewer = window.CCViewer.create(canvas, { width: box.clientWidth, height: box.clientHeight });
         new ResizeObserver(() => viewer.setSize(box.clientWidth, box.clientHeight)).observe(box);
         viewer.setSkin(window.CC.STEVE, false);
+        viewer.worlds?.(box);
       }
       look.wings = "none";
       markNewTabs();
