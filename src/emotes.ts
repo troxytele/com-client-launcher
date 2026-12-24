@@ -376,5 +376,12 @@ export const EMOTES: EmoteInfo[] = [
     "desc": "Careful, it is hot. Worth it.",
     "emoji": "☕",
     "new": true
+  },
+  {
+    "id": "rocket_launch",
+    "name": "Rocket Launch",
+    "desc": "Light it, run, enjoy the sky.",
+    "emoji": "🎆",
+    "new": true
   }
 ];

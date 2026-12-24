@@ -442,9 +442,63 @@ function makeThing(id) {
   };
 }
 
+// Rocket Launch (EmoteProps.java): the rocket on its stick, then a ball of sparks; its pitch is the burst (10 to 190 degrees)
+const SPARKS = [0xffd75a, 0xff5a4e, 0xffffff, 0x5ac8ff, 0xffd75a, 0xff7ac0];
+function makeRocket() {
+  const made = [];
+  const group = new THREE.Group();
+  const body = pixelBoxes([[-1.5, -6, -1.5, 1.5, 1, 1.5, 0xd8453e], [-1.6, -4.4, -1.6, 1.6, -3.2, 1.6, 0xfff3d0], [-1.6, -1.6, -1.6, 1.6, -0.4, 1.6, 0xfff3d0], [-1, -7.4, -1, 1, -6, 1, 0xf2c230],
+    [-0.5, -8.4, -0.5, 0.5, -7.4, 0.5, 0xf2c230], [0.9, -3, 1.2, 1.4, 7.4, 1.7, 0xc79a5a]], made);
+  const lit = (g, c) => {
+    const m = new THREE.MeshBasicMaterial({ color: c });
+    made.push(g, m);
+    return new THREE.Mesh(g, m);
+  };
+  const flame = new THREE.Group();
+  const hot = lit(new THREE.BoxGeometry(2, 3, 2), 0xffe58a), tip = lit(new THREE.BoxGeometry(1.2, 3, 1.2), 0xff8a2c);
+  hot.position.y = 2.5;
+  tip.position.y = 5.2;
+  flame.add(hot, tip);
+  const cube = new THREE.BoxGeometry(2, 2, 2);
+  const sparks = [];
+  const burst = new THREE.Group();
+  for (let i = 0; i < 44; i++)
+    for (let tail = 0; tail < 3; tail++) {
+      const m = lit(cube, SPARKS[i % 6]);
+      const up = 1 - (2 * (i + 0.5)) / 44, a = i * 2.39996;
+      sparks.push({ m, up, tail, x: Math.cos(a) * Math.sqrt(1 - up * up), z: Math.sin(a) * Math.sqrt(1 - up * up) });
+      burst.add(m);
+    }
+  group.add(body, flame, burst);
+  return {
+    group,
+    show(s) {
+      const [x, y, z, pitch, , , size] = s.prop;
+      const k = size * s.weight, deg = (pitch * 180) / PI;
+      group.visible = k > 0.02;
+      group.position.set(x, y, z);
+      group.scale.setScalar(Math.max(0.001, k));
+      const open = deg >= 5;
+      body.visible = !open;
+      burst.visible = open;
+      flame.visible = !open && y < 14;
+      flame.scale.y = 0.7 + 0.3 * Math.sin(y * 2.3);
+      if (!open) return;
+      const b = Math.min(1, (deg - 10) / 180), wide = 1 - (1 - b) ** 3, fall = 7 * b * b;
+      for (const p of sparks) {
+        const r = 11 * wide * (1 - 0.17 * p.tail), w = (p.tail ? 0.42 - 0.1 * p.tail : 0.62) * Math.sqrt(Math.max(0, 1 - b));
+        p.m.visible = w > 0.05;
+        p.m.scale.setScalar(Math.max(0.001, w));
+        p.m.position.set(p.x * r, p.up * r + fall * (1 - 0.1 * p.tail), p.z * r);
+      }
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+
 // ---------------------------------------------------------------- loading
 const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
-  "air_guitar", "grand_bow", "tantrum", "crowd_clap", "bobblehead", "robot_moves", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "victory_spin", "moon_hop", "conductor", "drama_faint", "brrr", "snowball_throw", "hot_cocoa"]);
+  "air_guitar", "grand_bow", "tantrum", "crowd_clap", "bobblehead", "robot_moves", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "victory_spin", "moon_hop", "conductor", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch"]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {
@@ -493,6 +547,7 @@ export function playEmote(player, id, emote) {
     if (id === "maybach_bounce") car = add(makeCar(emote.props));
     if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
     if (THINGS[id]) thing = add(makeThing(id), rig.root);
+    if (id === "rocket_launch") thing = add(makeRocket(), rig.root);
   } else if (id === "cake") cake = add(makeCake(rig), rig.root);
   else if (poses().prop) {
     own = poses().prop(id, THREE);

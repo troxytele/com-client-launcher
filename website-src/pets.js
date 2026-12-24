@@ -99,6 +99,7 @@ const PETS = {
   bonsai: [false, 0.55],
   raccoon: [false, 0.55], lion: [false, 0.52], unicorn: [false, 0.55], elephant: [false, 0.50], monkey: [false, 0.55], crab: [false, 0.50], shark: [true, 0.55], toucan: [false, 0.55], cactus_pal: [false, 0.52], boba_pal: [false, 0.55], mini_planet: [true, 0.50], sushi_pal: [false, 0.52],
   mini_you_sit: [false, 0.60], gift_critter: [false, 0.52], lights_reindeer: [false, 0.55], snow_bunny: [false, 0.58], gingerbread_snail: [false, 0.55], mini_moose: [false, 0.52], snow_globe: [false, 0.52], cocoa_mug: [false, 0.55], squirrel: [false, 0.55], fuzzy_bumblebee: [true, 0.55], raven_pal: [false, 0.55], sock_monster: [false, 0.52], cloud_sheep: [true, 0.52], campfire_pal: [false, 0.52], koi_drop: [true, 0.52], dumpling_pal: [false, 0.55], paper_crane: [true, 0.52], lantern_spirit: [true, 0.52], moon_moth: [true, 0.50],
+  midnight_clock: [false, 0.55],
 };
 // every pet is Com Client's own chibi voxel model now
 const OWN = new Set(Object.keys(PETS));
