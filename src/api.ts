@@ -246,7 +246,7 @@ export const api = {
   /** shares a profile as a short code (kept 30 days) */
   profileShare: (id: string) => invoke<{ code: string; url: string }>("profile_share", { id }),
   /** imports a profile someone shared with a code or a comclient.xyz/p/<code> link */
-  profileImportCode: (code: string) => invoke<Profile[]>("profile_import_code", { code }),
+  profileImportCode: (code: string, allowMods = false) => invoke<Profile[]>("profile_import_code", { code, allowMods }),
   packInspect: (file: string) => invoke<PackInfo>("pack_inspect", { file }),
   modpackLookup: (input: string) => invoke<ModrinthPack>("modpack_lookup", { input }),
   modpackInstallFile: (file: string) => invoke<string>("modpack_install_file", { file }),
