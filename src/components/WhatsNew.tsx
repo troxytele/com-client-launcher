@@ -6,7 +6,7 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
-    version: "0.8.4",
+    version: "0.8.5",
     items: [
       ["sparkle", "Pets that follow you", "37 pets walk behind you in game: penguin, corgi, capybara, a reindeer with a glowing nose and many more."],
       ["shirt", "Buddies", "The small pets on your shoulder are called Buddies now. You keep everything you own."],
@@ -16,6 +16,7 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
       ["sparkle", "Happy New Year", "From December 26 to January 10: Midnight Top Hat, 2027 Glasses, Lucky Pig, rockets and the Rocket Launch emote. In game a countdown runs to midnight."],
       ["play", "Emotes without gaps", "Elbows, knees and the waist close when an emote bends them."],
       ["link", "Our Discord is open", "Join from Settings, then link your account for your roles."],
+      ["users", "Two buttons on your status", "Your Discord status shows Download Com Client and Join our Discord."],
     ],
   },
   {
