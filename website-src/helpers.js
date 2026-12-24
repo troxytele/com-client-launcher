@@ -461,17 +461,17 @@ function makeHat(style, color) {
   } else if (style === "crown") {
     const gold = 0xf2c230;
     const o = 4.6;
-    g.add(box(o * 2, 2, 0.6, gold, 0, 9.6, -o + 0.3));
-    g.add(box(o * 2, 2, 0.6, gold, 0, 9.6, o - 0.3));
-    g.add(box(0.6, 2, o * 2, gold, -o + 0.3, 9.6, 0));
-    g.add(box(0.6, 2, o * 2, gold, o - 0.3, 9.6, 0));
+    g.add(box(o * 2, 2, 0.6, gold, 0, 7.9, -o + 0.3));
+    g.add(box(o * 2, 2, 0.6, gold, 0, 7.9, o - 0.3));
+    g.add(box(0.6, 2, o * 2, gold, -o + 0.3, 7.9, 0));
+    g.add(box(0.6, 2, o * 2, gold, o - 0.3, 7.9, 0));
     for (const [x, z] of [[-3.5, -o], [0, -o], [3.5, -o], [-3.5, o], [0, o], [3.5, o], [-o, 0], [o, 0]]) {
       const p = box(1, 1.6, 1, gold);
-      p.position.set(x, 11.2, z);
+      p.position.set(x, 9.5, z);
       g.add(p);
     }
     const ruby = box(1, 1, 0.4, 0xe0304a);
-    ruby.position.set(0, 9.6, -o - 0.1);
+    ruby.position.set(0, 7.9, -o - 0.1);
     g.add(ruby);
   } else if (EARS[style]) {
     const ear = EARS[style];

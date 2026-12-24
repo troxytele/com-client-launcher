@@ -190,7 +190,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
     // things the server doesn't sell yet (this launcher can be newer) stay out of the list
     const sold = new Set(shop?.items.filter((x) => x.kind === t.field).map((x) => x.id));
     const list = (catalog?.[tab] ?? [])
-      .filter((i) => !sold.size || sold.has(i.id))
+      .filter((i) => !shop || sold.has(i.id))
       .filter((i) => !ADVENT_ITEMS.has(t.field + ":" + i.id) || owned(i.id))
       .filter((i) => !isExtraColor(t.field, i.id))
       .map((i) => ({ ...i, name: titleOf(t.field, i.id, i.name) }));
@@ -387,7 +387,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               <button className={view === "outfits" ? "on" : ""} onClick={() => setView("outfits")}>
                 <Icon name="sparkle" size={13} /> Outfits & sets
               </button>
-              {TABS.map((x) => (
+              {TABS.filter((x) => !shop || shop.items.some((i) => i.kind === x.field)).map((x) => (
                 <button key={x.id} className={view === "shop" && x.id === tab ? "on" : ""} onClick={() => (setView("shop"), setTab(x.id))}>
                   {x.label}
                 </button>

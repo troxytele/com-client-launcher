@@ -57,7 +57,7 @@ export default function EmotesPanel({ shop, playing, onPlay, onBuy, buying, skin
     <>
       <p className="muted small emotes-tip">Point at one to watch it, click it to see it big. In game, hold the emote key and point at one: every Com Client player sees it.</p>
       <div className="shop-grid">
-        {EMOTES.map((e) => {
+        {EMOTES.filter((e) => !shop || item(e.id)).map((e) => {
           const it = item(e.id);
           const owned = !it || it.owned || !!shop?.wallet.everything;
           return (

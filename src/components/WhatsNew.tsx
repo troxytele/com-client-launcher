@@ -8,12 +8,6 @@ export const CHANGELOG: { version: string; items: [string, string, string][] }[]
   {
     version: "0.8.3",
     items: [
-      ["sparkle", "Pets that follow you", "37 pets walk behind you in game: penguin, corgi, capybara, a reindeer with a glowing nose and many more."],
-      ["shirt", "Buddies", "The small pets on your shoulder are called Buddies now. You keep everything you own."],
-      ["sparkle", "New: overlays and orbits", "Glints, flames or frost over your whole body, and hearts, planets or snowflakes that circle you."],
-      ["sparkle", "Mini You", "A small you in your own skin: it walks behind you, sits on your shoulder or head, or hangs from a chain."],
-      ["play", "New emotes, auras and trails", "19 emotes, 20 auras and 10 trails, each with its own preview."],
-      ["sparkle", "Happy New Year", "From December 26 to January 10: Midnight Top Hat, 2027 Glasses, Lucky Pig, rockets and the Rocket Launch emote. In game a countdown runs to midnight."],
       ["lock", "Safer profiles", "Shared and exported profiles never hold your sign-ins, and codes from others can't bring programs without asking you. Shared a profile before? Remove Com Client's access in your Microsoft and Spotify account and sign in again."],
       ["sparkle", "Sharper name icons", "All name icons are redrawn with more detail."],
     ],
