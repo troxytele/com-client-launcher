@@ -52,7 +52,7 @@ export default function DiscordLink() {
             <span>Linked with</span> <b className="notranslate">{link.discord || "Discord"}</b>
           </span>
         ) : code ? (
-          <span>Type this in the Com Client Discord. The code works once, for 10 minutes.</span>
+          <span>{'Press "Enter code" in the Com Client Discord and paste this. The code works once, for 10 minutes.'}</span>
         ) : (
           <span>Link it to get your roles and rewards in the Com Client Discord</span>
         )}
