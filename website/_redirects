@@ -5,3 +5,6 @@
 # the home page used to have its own address while the beta page was the start page
 /home        /  301
 /home.html   /  301
+
+# the Discord server: change the invite only here, every page and the launcher link to /discord
+/discord     https://discord.gg/QTAffUYcm4  302

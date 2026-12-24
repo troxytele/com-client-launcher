@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, msg } from "../api";
 import { copyText } from "../shotLinks";
 import { toast } from "../stores";
@@ -66,9 +67,14 @@ export default function DiscordLink() {
           <code>/link {code.code}</code>
         </button>
       ) : (
-        <button className="btn small" disabled={busy} onClick={make}>
-          Get a code
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn small" onClick={() => openUrl("https://comclient.xyz/discord")}>
+            Join Discord
+          </button>
+          <button className="btn small" disabled={busy} onClick={make}>
+            Get a code
+          </button>
+        </div>
       )}
     </div>
   );

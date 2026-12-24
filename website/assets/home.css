@@ -128,3 +128,12 @@ main:has(> .hero-live) > section:not(.hero-live), .hero-text > *, .hero-pick { p
 .pv-grid figcaption { position: absolute; inset: auto 0 0; padding: 34px 14px 11px; font-size: .86rem; color: #fff; background: linear-gradient(transparent, rgba(5,5,7,.78)); }
 @media (max-width: 860px) { .pv-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .pv-grid { grid-template-columns: 1fr; } }
+
+/* the Discord server, under the news */
+.dc-band { display: flex; align-items: center; gap: 18px; margin-top: 18px; padding: 20px 24px; }
+.dc-band img { width: 44px; height: 44px; flex: none; }
+.dc-band div { flex: 1; min-width: 0; }
+.dc-band h3 { margin: 0; }
+.dc-band p { margin: 4px 0 0; color: #b4b3c0; }
+.dc-band .btn { flex: none; }
+@media (max-width: 720px) { .dc-band { flex-wrap: wrap; } .dc-band .btn { width: 100%; padding: 12px 16px; } }
