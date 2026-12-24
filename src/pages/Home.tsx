@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ago, api, fmtTime, CurrentSkin, GameInfo, Info, Look, msg, NewsItem, Progress, Social } from "../api";
 import NameTag from "../components/NameTag";
@@ -65,6 +65,7 @@ export default function Home({ info, phase, progress, error, onPlay, onProfiles,
 
   // what you wear (Locker), so the Play tab shows you like other players see you in game
   const [look, setLook] = useState<Look | null>(null);
+  const nameTag = useRef<HTMLButtonElement>(null);
   const [capeTex, setCapeTex] = useState<string | null>(null);
   useEffect(() => {
     setLook(null);
@@ -159,7 +160,7 @@ export default function Home({ info, phase, progress, error, onPlay, onProfiles,
           )}
         </div>
         <div className="banner-model">
-          <button className="banner-name" onClick={onAccounts}>
+          <button className="banner-name" ref={nameTag} onClick={onAccounts}>
             {active && look && look.icon && look.icon !== "none" && <img className="nametag-icon before" src={`/cosmetics/icons/${look.icon}.png`} alt="" />}
             {active && look && look.nametag !== "none" ? <NameTag style={look.nametag} name={active.name} className="banner-nametag" /> : (active?.name ?? "Sign in")}
           </button>
@@ -175,6 +176,7 @@ export default function Home({ info, phase, progress, error, onPlay, onProfiles,
                     wings={look.wings !== "none" ? `/cosmetics/wings/${look.wings}.png` : null}
                     zoom={0.62}
                     front
+                    tag={nameTag}
                   />
                 </div>
               ) : (

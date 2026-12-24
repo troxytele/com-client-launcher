@@ -226,7 +226,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
         return <WornArt kind="hat" id={id} color={["cat_ears", "dog_ears", "antlers"].includes(id) ? look.hatColor : 0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/hats/${id}.png`} />;
       case "overlay":
       case "orbit":
-        return <img className="voxel-art" src={`/cosmetics/wear/${id}.png`} alt="" />;
+        return <WornArt kind={kind} id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/wear/${id}.png`} />;
       case "follower":
         return <img className="voxel-art" src={`/cosmetics/followers/${id}.png`} alt="" />;
       case "pet":
@@ -245,7 +245,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
         return <WornArt kind="neck" id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/necks/${id}.png`} />;
       case "aura":
       case "trail":
-        return <AuraArt id={id} color={look.auraColor} />;
+        return <AuraArt id={id} color={look.auraColor} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} />;
       default:
         return <Icon name="sparkle" size={22} />;
     }

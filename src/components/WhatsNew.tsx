@@ -6,6 +6,13 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.6",
+    items: [
+      ["sparkle", "Your skin on more cards", "Orbits, overlays, trails and auras show on your own player before you pick one."],
+      ["user", "Name tag above your head", "On the Play tab your name sits right above your player, also with a hat or halo."],
+    ],
+  },
+  {
     version: "0.8.5",
     items: [
       ["sparkle", "Pets that follow you", "37 pets walk behind you in game: penguin, corgi, capybara, a reindeer with a glowing nose and many more."],
@@ -249,9 +256,12 @@ export default function WhatsNew({ version }: { version: string }) {
     }
     // a brand-new install doesn't need a list of changes; an update does
     if (seen === version || (seen === null && localStorage.getItem("look") === null)) return;
-    const own = CHANGELOG.find((c) => c.version === version);
-    if (own) {
-      setItems(own.items);
+    // everything since the version you had, so a skipped update isn't lost
+    const num = (v: string) => v.split(".").reduce((n, x) => n * 1000 + (parseInt(x) || 0), 0);
+    const from = seen;
+    const own = CHANGELOG.filter((c) => (from ? num(c.version) > num(from) && num(c.version) <= num(version) : c.version === version));
+    if (own.length) {
+      setItems(own.flatMap((c) => c.items).slice(0, 10));
       return;
     }
     // no hand-written list: the notes of the GitHub release ("Title: text" lines)

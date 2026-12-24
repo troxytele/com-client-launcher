@@ -24,7 +24,7 @@ import { emoteYaw, loadEmote, playEmote } from "../../website-src/emotes.js";
 
 
 // A 3D player wearing the look: cape or wings on the back, halo and hat on the head, the aura around the body.
-export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null, worlds = false }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null; worlds?: boolean }) {
+export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null, worlds = false, tag }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null; worlds?: boolean; tag?: React.RefObject<HTMLElement | null> }) {
   const box_ = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<SkinViewer | null>(null);
@@ -77,6 +77,37 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     extras.current.aura = aura;
     // the button with the block worlds around the player (off until it's pressed)
     const world = worlds ? worldPicker(box_.current, v) : null;
+    // the name tag (an element of the page) sits right above the head, or above what's worn on it
+    const headBox = new THREE.Box3();
+    const part = new THREE.Box3();
+    const top = new THREE.Vector3();
+    let measured = 0;
+    let headTop = 16;
+    let tagY = NaN;
+    const placeTag = (now: number) => {
+      const el = tag?.current;
+      const host = el?.offsetParent;
+      if (!el || !host || !canvas.current) return;
+      if (now - measured > 400) {
+        measured = now;
+        headBox.makeEmpty();
+        v.playerObject.skin.head.updateWorldMatrix(true, true);
+        // only what shows: skinview3d keeps hidden ears on every head
+        v.playerObject.skin.head.traverseVisible((o) => {
+          const g = (o as THREE.Mesh).geometry;
+          if (!g) return;
+          if (!g.boundingBox) g.computeBoundingBox();
+          if (g.boundingBox) headBox.union(part.copy(g.boundingBox).applyMatrix4(o.matrixWorld));
+        });
+        if (Number.isFinite(headBox.max.y)) headTop = headBox.max.y;
+      }
+      const c = canvas.current.getBoundingClientRect();
+      const h = host.getBoundingClientRect();
+      top.set(0, headTop, 0).project(v.camera);
+      const y = Math.max(12, c.top - h.top + ((1 - top.y) / 2) * c.height - el.offsetHeight - 10);
+      tagY = Number.isNaN(tagY) ? y : tagY + (y - tagY) * 0.12;
+      el.style.top = `${Math.round(tagY)}px`;
+    };
     let frame = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
@@ -87,6 +118,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
       wears.current?.tick(now);
       world?.tick(now);
       acting.current?.(now);
+      placeTag(now);
       // feet of the model: skinview3d's player is 32 units tall, centred on 0
       const unit = 16;
       const feet = -16;

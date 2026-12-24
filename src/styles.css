@@ -1874,7 +1874,12 @@ html[data-theme="black"] .banner-art {
   align-items: center;
 }
 .banner-name {
-  margin-top: 18px;
+  position: absolute;
+  top: 18px;
+  left: calc(50% - 35px); /* the middle of .banner-canvas, which reaches further to the left */
+  transform: translateX(-50%);
+  max-width: 260px;
+  white-space: nowrap;
   padding: 5px 14px;
   border-radius: 8px;
   border: 0;
@@ -4816,6 +4821,7 @@ html.festive .fairy-lights {
 .nametag-icon { width: 16px; height: 16px; margin-left: 6px; vertical-align: -2px; }
 .nametag-icon.before { margin-left: 0; margin-right: 6px; }
 .voxel-art { width: 58px; height: 58px; object-fit: contain; }
+.voxel-art.whole { width: 72px; height: 72px; } /* the whole player */
 .locker-nametag { display: inline-flex; align-items: center; }
 .shop-card .wing-type { font-size: 10.5px; margin-top: -2px; }
 /* items that come in colours: one dot per colour, click one to try it */

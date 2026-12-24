@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { itemShot, ShotKind } from "../itemShots";
+import { BODY_SPAN, BODY_YAW, itemShot, ShotKind } from "../itemShots";
 import { EARS, earPalette, auraPoints, auraRgb } from "../../website-src/helpers.js";
 
 // The Locker card pictures, drawn the same way as the client's Locker (LockerScreen.java): glowing halos made of soft
@@ -168,27 +168,55 @@ export function HaloArt({ id, color }: { id: string; color: number }) {
 
 // ------------------------------------------------------------------ auras
 
-/** The aura around an unseen player, turning slowly; points behind are dimmer. color -1 = rainbow. */
-export function AuraArt({ id, color }: { id: string; color: number }) {
+/** The aura or trail around your own player, like the game's cards: points behind go under the player. color -1 = rainbow. */
+export function AuraArt({ id, color, skin, slim }: { id: string; color: number; skin: string; slim: boolean }) {
+  const view = id.startsWith("trail_") ? "side" : "front"; // trails run behind you: seen from the side
+  const body = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    let gone = false;
+    body.current = null;
+    if (skin)
+      itemShot(view, "", 0, skin, slim)
+        .then((url) => {
+          const img = new Image();
+          img.onload = () => !gone && (body.current = img);
+          img.src = url;
+        })
+        .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [view, skin, slim]);
   return (
     <Art
       draw={(ctx, now) => {
+        const size = H / BODY_SPAN; // pixels per block
+        const mid = W / 2 + (view === "side" ? 12 : 0);
+        const cos = Math.cos(BODY_YAW[view]);
+        const sin = Math.sin(BODY_YAW[view]);
+        const front: (() => void)[] = [];
         ctx.globalCompositeOperation = "lighter";
-        const size = 22; // pixels per block
-        const feet = H - 6;
-        const a = ((now / 40) * Math.PI) / 180;
-        const cos = Math.cos(a);
-        const sin = Math.sin(a);
         auraPoints(id, now, (x, y, z, sz, bright, t) => {
-          const rx = x * cos - z * sin;
-          const rz = x * sin + z * cos;
-          const front = rz > 0 ? 1 : 0.4;
+          const rx = x * cos + z * sin;
+          const rz = z * cos - x * sin;
           const r = Math.max(2, sz * size * 3.2);
           const rgb = auraRgb(id, color, t, now);
-          const k = Math.max(0, Math.min(1, bright)) * front;
-          dot(ctx, W / 2 + rx * size, feet - y * size, r, rgb, 0.75 * k);
-          dot(ctx, W / 2 + rx * size, feet - y * size, Math.max(1, r * 0.28), 0xffffff, 0.6 * k);
+          const k = Math.max(0, Math.min(1, bright));
+          const px = mid + rx * size;
+          const py = H / 2 + (1 - y) * size; // the picture's middle is one block above the feet
+          const paint = () => {
+            dot(ctx, px, py, r, rgb, 0.75 * k);
+            dot(ctx, px, py, Math.max(1, r * 0.28), 0xffffff, 0.6 * k);
+          };
+          if (rz > 0) front.push(paint);
+          else paint();
         });
+        if (body.current) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.drawImage(body.current, mid - H / 2, 0, H, H);
+          ctx.globalCompositeOperation = "lighter";
+        }
+        for (const paint of front) paint();
       }}
     />
   );
@@ -273,6 +301,7 @@ export function HatArt({ id, color }: { id: string; color: number }) {
  * ready-made picture until yours is done, or when there's no skin.
  */
 export function WornArt({ kind, id, color, skin, slim, fallback }: { kind: ShotKind; id: string; color: number; skin: string; slim: boolean; fallback: string }) {
+  const whole = kind === "overlay" || kind === "orbit";
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let gone = false;
@@ -282,5 +311,5 @@ export function WornArt({ kind, id, color, skin, slim, fallback }: { kind: ShotK
       gone = true;
     };
   }, [kind, id, color, skin, slim]);
-  return <img className="voxel-art" src={url ?? fallback} alt="" />;
+  return <img className={"voxel-art" + (whole ? " whole" : "")} src={url ?? fallback} alt="" />;
 }
