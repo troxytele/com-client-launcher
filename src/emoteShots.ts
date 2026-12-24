@@ -29,7 +29,14 @@ function stage(): Stage {
 async function dress(s: Stage, skin: string, slim: boolean) {
   const want = skin + slim;
   if (s.skin === want) return;
-  if (skin) await s.v.loadSkin(skin, { model: slim ? "slim" : "default" });
+  if (skin) {
+    try {
+      await s.v.loadSkin(skin, { model: slim ? "slim" : "default" });
+    } catch (e) {
+      if (!skin.includes("/public/cape/")) throw e;
+      await s.v.loadSkin("/assets/house-skin.png", { model: "default" }); // website: the default player's skin comes from our server; it's down
+    }
+  }
   else {
     const c = document.createElement("canvas"); // no skin yet: a plain grey figure
     c.width = c.height = 64;

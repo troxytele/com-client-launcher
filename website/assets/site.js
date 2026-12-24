@@ -181,8 +181,8 @@ window.CC = (() => {
     return () => cancelAnimationFrame(frame);
   }
 
-  /** Com Client's own player, for the pages that show somebody without asking who. */
-  const HOUSE = ["/assets/house-skin.png", ...STEVE];
+  /** The game's default player, for the pages that show somebody without asking who (our own one when the server is down). */
+  const HOUSE = [STEVE[0], "/assets/house-skin.png"];
 
   return { HOUSE, STEVE, API, NEWS, el, get, hours, ROLES, roleBadges, face, avatarUrl, profileUrl, coin, coins, NAME_STYLES, styleName };
 })();
