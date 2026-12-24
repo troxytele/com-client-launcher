@@ -92,6 +92,7 @@
         av.append(img);
       } else av.append(face(p.uuid, 72));
       $("p-name").textContent = p.name;
+      $("p-name").style.setProperty("--len", p.name.length);
       const sub = [];
       if (p.username) sub.push("@" + p.username);
       sub.push(`Level ${p.level} · ${p.title}`);
@@ -340,6 +341,7 @@
         ic.src = `/assets/cosmetics/icons/${look.icon}.png`;
         ic.alt = "";
         $("p-name").before(ic);
+        $("p-name").style.setProperty("--len", p.name.length + 2);
       }
       wear.id = "wears";
       if (worn.length) {

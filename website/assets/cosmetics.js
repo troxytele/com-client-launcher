@@ -533,10 +533,11 @@
         kind = tab.dataset.kind;
       }
       const canvas = $("g-canvas");
-      const box = canvas.parentElement;
+      const box = canvas.closest(".g-stage");
+      const view = $("g-view"); // the player gets what the search box and the chips leave over
       if (window.CCViewer) {
-        viewer = window.CCViewer.create(canvas, { width: box.clientWidth, height: box.clientHeight, zoom: 0.62 });
-        new ResizeObserver(() => viewer.setSize(box.clientWidth, box.clientHeight)).observe(box);
+        viewer = window.CCViewer.create(canvas, { width: view.clientWidth, height: view.clientHeight, zoom: 0.62 });
+        new ResizeObserver(() => viewer.setSize(view.clientWidth, view.clientHeight)).observe(view);
         viewer.setSkin(window.CC.HOUSE, false);
         viewer.worlds?.(box);
       }

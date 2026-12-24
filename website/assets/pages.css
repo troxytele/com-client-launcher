@@ -29,7 +29,19 @@
 .face { image-rendering: pixelated; border-radius: 8px; background: #15151c; flex: none; }
 .p-names { flex: 1; min-width: 0; }
 .p-names h1 { font-size: clamp(28px, 4vw, 42px); margin: 0; line-height: 1.1; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.p-nameline { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.p-nameline h1 { min-width: 0; }
+.p-nameline .g-nameicon { flex: none; }
 .p-names p { font-size: 14px; margin-top: 4px; }
+/* phones: badges on their own line, and the name as large as fits on one line (--len: its letters) */
+@media (max-width: 640px) {
+  .p-head { flex-wrap: wrap; gap: 14px 16px; }
+  .p-avatar { width: 72px; height: 72px; border-radius: 18px; }
+  .p-names { flex: 1 1 0; }
+  .p-names h1 { font-size: clamp(18px, calc((100vw - 200px) / (var(--len, 8) * .64)), 34px); white-space: nowrap; }
+  #p-roles { flex-basis: 100%; }
+  #p-roles .roles { margin: 0; }
+}
 .profile.missing .p-stage, .profile.missing .p-avatar { display: none; }
 .profile.missing .p-grid { grid-template-columns: 1fr; margin-top: -60px; }
 .p-bio { padding: 16px 20px; white-space: pre-line; color: #d6d6de; }
@@ -138,6 +150,18 @@ button.chip:hover { background: rgba(255,255,255,.12); }
 .board .names b { display: flex; flex-wrap: wrap; align-items: center; row-gap: 3px; }
 .board .names b .roles { margin-right: 0; }
 .board .names small { color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .board-filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .board-filters input { grid-column: span 2; }
+  .board .row { gap: 10px; padding: 10px 8px; }
+  .board .rank { width: 24px; }
+  .board .names b { flex-wrap: nowrap; min-width: 0; }
+  .board .names b > .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board .names b .roles { flex: none; margin-left: 6px; gap: 3px; }
+  .board .names b .roles img { width: 15px; height: 15px; }
+  .board .names b .tier-pill { flex: none; margin-left: 5px; padding: 0 5px; font-size: 10px; }
+  .board .value { flex: none; font-size: 14px; }
+}
 .board .value { font-weight: 700; }
 .board .loading { padding: 40px 0; }
 
@@ -145,7 +169,8 @@ button.chip:hover { background: rgba(255,255,255,.12); }
 .gallery { display: grid; grid-template-columns: 400px 1fr; gap: 18px; margin-bottom: 100px; }
 .g-stage { position: relative; height: 600px; overflow: hidden; display: flex; flex-direction: column;
   background: radial-gradient(70% 55% at 50% 40%, rgba(185,166,255,.18), transparent 70%), var(--glass); }
-.g-stage canvas { flex: 1; width: 100%; min-height: 0; cursor: grab; }
+.g-view { position: relative; flex: 1; min-height: 0; }
+.g-view canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; cursor: grab; }
 .g-nametag { position: absolute; z-index: 2; top: 6px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 4px; background: rgba(0,0,0,.4);
   font: 600 18px/1.3 "Minecraft", "Poppins", monospace; letter-spacing: .02em; pointer-events: none; text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
 .g-pet { position: absolute; left: 14px; bottom: 86px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; max-width: calc(100% - 28px);
@@ -299,6 +324,7 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 /* name icons, wing types, advent calendar (cosmetics page) */
 .art.nameicon, .advent-web-door .nameicon { width: 40px; height: 40px; }
 .g-nameicon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
+.p-nameline .g-nameicon { width: 26px; height: 26px; margin: 0; }
 .g-type { font-size: 10px !important; color: var(--dim); margin-top: -6px; }
 .g-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
 .g-dot { width: 10px; height: 10px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.18); }
@@ -495,7 +521,7 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 .playing .emote-live canvas { visibility: visible; }
 .g-items:has(.g-emote) { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 .g-emote-note { font-size: 13px; color: var(--muted); }
-@media (max-width: 1020px) { .gallery { grid-template-columns: minmax(0, 1fr); } .g-stage { height: 560px; min-height: 0; } .g-pick { height: auto; min-height: 0; } .g-items { max-height: 640px; } }
+@media (max-width: 1020px) { .gallery { grid-template-columns: minmax(0, 1fr); } .g-stage { height: auto; min-height: 0; } .g-view { flex: none; height: 400px; } .g-pick { height: auto; min-height: 0; } .g-items { max-height: 640px; } }
 @media (max-width: 860px) {
   .g-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 4px; }
   .g-tabs::-webkit-scrollbar { display: none; }

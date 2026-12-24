@@ -67,7 +67,8 @@
             a.append(img);
           } else a.append(face(r.uuid, 36));
           const names = el("span", "names");
-          const n = el("b", null, r.name);
+          const n = el("b");
+          n.append(el("span", "nm notranslate", r.name));
           n.append(roleBadges(r.roles));
           if (r.tier) {
             const t = el("span", "tier-pill", tierText(r));
@@ -137,7 +138,8 @@
           a.append(img);
         } else a.append(face(r.uuid, 36));
         const names = el("span", "names");
-        const n = el("b", null, r.name);
+        const n = el("b");
+          n.append(el("span", "nm notranslate", r.name));
         n.append(roleBadges(r.roles));
         names.append(n, el("small", null, r.username ? "@" + r.username : ""));
         a.append(names, el("span", "value", r.invites + (r.invites === 1 ? " friend" : " friends")));

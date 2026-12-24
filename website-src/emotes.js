@@ -141,6 +141,89 @@ function box(x0, y0, z0, w, h, d, u, v, r0, r1, grow, top, bottom) {
   return g;
 }
 
+/** Half the bend as a tangent; past 150 degrees nothing changes any more. */
+const jointOf = (bend) => Math.tan(Math.max(-1.3, Math.min(1.3, bend / 2)));
+
+/**
+ * The four sides of one half of a bent limb (EmoteRig.bentSides in the game). Plain boxes are open on the outside of the
+ * bend and run into each other on the inside. Here the inside ends on the middle of the angle and the outside goes on
+ * until the halves meet; sharp bends get a flat cap. The skin's pixels stay where they are.
+ * Returns set(joint): writes the shape for that bend into the geometry, only when it changed.
+ */
+const BENT = 14 * 6;
+function bentBox(x0, y0, z0, w, h, d, u, v, r0, r1, grow) {
+  const x1 = x0 - grow, x2 = x0 + w + grow, z1 = z0 - grow, z2 = z0 + d + grow, lower = r0 !== 0;
+  const cut = y0 + (lower ? r0 : r1), end = lower ? y0 + r1 + (r1 === h ? grow : 0) : y0 + r0 - (r0 === 0 ? grow : 0);
+  const f4 = u, f5 = u + d, f6 = u + d + w, f7 = f6 + w, f8 = f6 + d, f9 = f8 + w, a = v, b = v + d, row = b;
+  const P = new Float32Array(BENT * 3), T = new Float32Array(BENT * 2), N = new Float32Array(BENT * 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(T, 2));
+  g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+  let n = 0, last = null;
+  const quad = (nx, ny, nz, p, q, r, s) => {
+    for (const k of [p, q, r, p, r, s]) {
+      P.set([k[0], k[1], k[2]], n * 3), T.set([k[3] / 64, 1 - k[4] / 64], n * 2), N.set([nx, ny, nz], n * 3);
+      n++;
+    }
+  };
+  // how far the cut moves at depth z: onto the middle of the angle, outwards at most as far as the limb is deep
+  const moved = (z, j) => {
+    const k = lower ? z * j : -z * j, out = lower ? k < 0 : k > 0, most = out ? Math.abs(z) : 5.5;
+    return Math.max(-most, Math.min(most, k));
+  };
+  const strip = (turn, ny, nz, ya, za, yb, zb, ul, ur, V) =>
+    turn ? quad(0, ny, nz, [x2, ya, za, ur, V], [x1, ya, za, ul, V], [x1, yb, zb, ul, V], [x2, yb, zb, ur, V])
+      : quad(0, ny, nz, [x2, yb, zb, ur, V], [x1, yb, zb, ul, V], [x1, ya, za, ul, V], [x2, ya, za, ur, V]);
+  const side = (turn, nx, x, ya, za, yb, zb, u0, u1, V) =>
+    turn ? quad(nx, 0, 0, [x, cut, 0, u0, V], [x, yb, zb, u1, V], [x, ya, za, u1, V], [x, cut, 0, u0, V])
+      : quad(nx, 0, 0, [x, cut, 0, u0, V], [x, ya, za, u1, V], [x, yb, zb, u1, V], [x, cut, 0, u0, V]);
+  const set = (j) => {
+    if (last !== null && Math.abs(j - last) < 1e-4) return;
+    last = j;
+    n = 0;
+    if (lower) quad(0, 1, 0, [x2, end, z1, f7, b], [x1, end, z1, f6, b], [x1, end, z2, f6, a], [x2, end, z2, f7, a]);
+    else quad(0, -1, 0, [x2, end, z2, f6, a], [x1, end, z2, f5, a], [x1, end, z1, f5, b], [x2, end, z1, f6, b]);
+    const VE = row + (lower ? r1 : r0), VM = row + cut - y0, d1 = moved(z1, j), d2 = moved(z2, j);
+    const o1 = lower ? d1 < 0 : d1 > 0, o2 = lower ? d2 < 0 : d2 > 0, c1 = o1 ? cut : cut + d1, c2 = o2 ? cut : cut + d2;
+    const V1 = VM + c1 - cut, V2 = VM + c2 - cut, V = VM + (lower ? 0.5 : -0.5), fw = (f4 + f5) / 2, fe = (f6 + f8) / 2;
+    if (lower) {
+      quad(-1, 0, 0, [x1, c1, z1, f5, V1], [x1, cut, 0, fw, VM], [x1, end, 0, fw, VE], [x1, end, z1, f5, VE]);
+      quad(-1, 0, 0, [x1, cut, 0, fw, VM], [x1, c2, z2, f4, V2], [x1, end, z2, f4, VE], [x1, end, 0, fw, VE]);
+      quad(0, 0, -1, [x2, c1, z1, f6, V1], [x1, c1, z1, f5, V1], [x1, end, z1, f5, VE], [x2, end, z1, f6, VE]);
+      quad(1, 0, 0, [x2, c2, z2, f8, V2], [x2, cut, 0, fe, VM], [x2, end, 0, fe, VE], [x2, end, z2, f8, VE]);
+      quad(1, 0, 0, [x2, cut, 0, fe, VM], [x2, c1, z1, f6, V1], [x2, end, z1, f6, VE], [x2, end, 0, fe, VE]);
+      quad(0, 0, 1, [x1, c2, z2, f9, V2], [x2, c2, z2, f8, V2], [x2, end, z2, f8, VE], [x1, end, z2, f9, VE]);
+    } else {
+      quad(-1, 0, 0, [x1, end, z1, f5, VE], [x1, end, 0, fw, VE], [x1, cut, 0, fw, VM], [x1, c1, z1, f5, V1]);
+      quad(-1, 0, 0, [x1, end, 0, fw, VE], [x1, end, z2, f4, VE], [x1, c2, z2, f4, V2], [x1, cut, 0, fw, VM]);
+      quad(0, 0, -1, [x2, end, z1, f6, VE], [x1, end, z1, f5, VE], [x1, c1, z1, f5, V1], [x2, c1, z1, f6, V1]);
+      quad(1, 0, 0, [x2, end, z2, f8, VE], [x2, end, 0, fe, VE], [x2, cut, 0, fe, VM], [x2, c2, z2, f8, V2]);
+      quad(1, 0, 0, [x2, end, 0, fe, VE], [x2, end, z1, f6, VE], [x2, c1, z1, f6, V1], [x2, cut, 0, fe, VM]);
+      quad(0, 0, 1, [x1, end, z2, f9, VE], [x2, end, z2, f8, VE], [x2, c2, z2, f8, V2], [x1, c2, z2, f9, V2]);
+    }
+    if (o1 || o2) {
+      // the part past the cut: its outer face, its two sides, and the cap when the halves don't meet by themselves
+      const front = o1, turn = lower === front, z = front ? z1 : z2, out = front ? d1 : d2, c = cut + out;
+      const ul = front ? f5 : f9, ur = front ? f6 : f8, uw = front ? f5 : f4, ue = front ? f6 : f8;
+      strip(turn, 0, front ? -1 : 1, c, z, cut, z, ul, ur, V);
+      side(!turn, -1, x1, cut, z, c, z, fw, uw, V);
+      side(turn, 1, x2, cut, z, c, z, fe, ue, V);
+      if (Math.abs(j) > 1) {
+        const dy = lower ? j : -j, l = Math.sqrt(1 + dy * dy), k = (out * dy + z) / l, my = cut + (k * dy) / l, mz = k / l;
+        strip(turn, lower ? -0.7 : 0.7, front ? -0.7 : 0.7, my, mz, c, z, ul, ur, V);
+        side(!turn, -1, x1, c, z, my, mz, fw, uw, V);
+        side(turn, 1, x2, c, z, my, mz, fe, ue, V);
+      }
+    }
+    g.setDrawRange(0, n);
+    for (const k of ["position", "uv", "normal"]) g.attributes[k].needsUpdate = true;
+  };
+  set(0);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 + w / 2, y0 + h / 2, 0), h);
+  return { g, set };
+}
+
 const M = () => new THREE.Matrix4();
 const move = (x, y, z) => M().makeTranslation(x, y, z);
 const turn = (p, y, r) => M().makeRotationFromEuler(new THREE.Euler(p, y, r, "ZYX"));
@@ -173,8 +256,12 @@ function makeRig(player) {
     const half = (r0, r1, top, bottom) => {
       const o = new THREE.Group();
       o.matrixAutoUpdate = false;
-      const a = new THREE.Mesh(box(x, y, z, bw, bh, bd, u, v, r0, r1, 0, top, bottom), inner);
-      const b = new THREE.Mesh(box(x, y, z, bw, bh, bd, lu, lv, r0, r1, g, top, bottom), outer);
+      const whole = r0 === 0 && r1 === bh;
+      const A = whole ? { g: box(x, y, z, bw, bh, bd, u, v, r0, r1, 0, top, bottom) } : bentBox(x, y, z, bw, bh, bd, u, v, r0, r1, 0);
+      const B = whole ? { g: box(x, y, z, bw, bh, bd, lu, lv, r0, r1, g, top, bottom) } : bentBox(x, y, z, bw, bh, bd, lu, lv, r0, r1, g);
+      const a = new THREE.Mesh(A.g, inner);
+      const b = new THREE.Mesh(B.g, outer);
+      o.userData.bend = (j) => (A.set?.(j), B.set?.(j));
       b.renderOrder = 1;
       o.add(a, b);
       root.add(o);
@@ -199,6 +286,11 @@ function makeRig(player) {
       for (const p of PARTS) {
         const top = p === "body" ? folded : p.endsWith("Leg") ? partM(s.parts[p]) : upper.clone().multiply(partM(s.parts[p]));
         const [a, b] = made[p];
+        if (b) {
+          const j = jointOf(p === "body" ? -(s.bend.body || 0) : s.bend[p] || 0); // of the torso the lower half stays, the upper one turns
+          a.userData.bend(j);
+          b.userData.bend(j);
+        }
         a.matrix.copy(top);
         if (b) b.matrix.copy(p === "body" ? body : top.clone().multiply(fold(p.endsWith("Arm") ? 4 : 6, s.bend[p] || 0)));
         const show = !hidden.includes(p);

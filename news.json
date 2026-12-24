@@ -1,37 +1,37 @@
 [
   {
-    "title": "Player profiles on comclient.xyz",
-    "body": "Every public Com Client player now has a page at comclient.xyz/u/name with their 3D skin and cosmetics, level, play time, badges and PvP tiers. Leaderboards are there too.",
-    "date": "Nov 2026",
+    "title": "Happy New Year: the party set",
+    "body": "From December 26 to January 10: Midnight Top Hat, 2027 Glasses, the Lucky Pig, rockets and the Rocket Launch emote. In the game a countdown runs to midnight.",
+    "date": "Dec 2026",
+    "tag": "Season",
+    "url": "https://comclient.xyz/cosmetics"
+  },
+  {
+    "title": "Pets that walk behind you",
+    "body": "37 pets follow you around: penguin, corgi, capybara, a reindeer with a glowing nose and more. New too: overlays like frost and flames over your whole body, and things that circle you.",
+    "date": "Dec 2026",
+    "tag": "Cosmetics",
+    "url": "https://comclient.xyz/cosmetics#followers"
+  },
+  {
+    "title": "comclient.xyz is open",
+    "body": "The full website is here: download the launcher, try on every cosmetic with your own skin, and look up players and leaderboards.",
+    "date": "Dec 2026",
     "tag": "Website",
-    "url": "https://comclient.xyz/players"
+    "url": "https://comclient.xyz"
   },
   {
-    "title": "Badges for developers, testers and early supporters",
-    "body": "New icons next to the Com Client C on name tags and in the tab list. Everyone who joins before 2027 gets the Early Supporter star.",
-    "date": "Nov 2026",
-    "tag": "Update",
+    "title": "19 new emotes",
+    "body": "Gangnam Style, Air Guitar, Breakdance Flare, Push-Ups and more. The Locker shows each one with your own skin before you pick it.",
+    "date": "Dec 2026",
+    "tag": "Emotes",
     "url": ""
   },
   {
-    "title": "Faster start and mod updates",
-    "body": "The launcher checks the game files in the background, so Play starts right away, and tells you when your mods, packs or shaders have updates.",
-    "date": "Nov 2026",
+    "title": "Safer profiles",
+    "body": "Launcher 0.8.3: a profile you share or export never contains your sign-ins any more, and mods that aren't from Modrinth are only added after you say yes.",
+    "date": "Dec 2026",
     "tag": "Launcher",
-    "url": ""
-  },
-  {
-    "title": "Welcome to the Com Client launcher",
-    "body": "Press Play: Minecraft, Fabric and Com Client are installed and kept up to date for you. Add mods, resource packs and shaders under Mods.",
-    "date": "Nov 2026",
-    "tag": "Launcher",
-    "url": ""
-  },
-  {
-    "title": "Feed, chats and message requests",
-    "body": "The Social tab in the game now has a 24-hour feed, chats with friends and message requests.",
-    "date": "Nov 2026",
-    "tag": "Update",
-    "url": ""
+    "url": "https://comclient.xyz/changelog"
   }
 ]

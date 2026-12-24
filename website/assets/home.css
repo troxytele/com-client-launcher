@@ -83,14 +83,14 @@ main:has(> .hero-live) > section:not(.hero-live), .hero-text > *, .hero-pick { p
 .t-hud { grid-column: span 4; }
 .t-hud .tile-text { flex-shrink: 0; }
 .t-look { grid-column: span 2; grid-row: span 2; }
-.t-look img { order: -1; flex: 1; min-height: 200px; object-fit: cover; object-position: 78% 20%; }
+.t-look img { order: -1; flex: 1; min-height: 200px; object-fit: cover; }
 
 @media (max-width: 1020px) {
   .cos-grid { grid-template-columns: repeat(2, 1fr); }
   .emote-wall { grid-template-columns: repeat(4, 1fr); }
   .ew-card:nth-child(n+9) { display: none; }
   .t-hud, .t-look { grid-column: span 6; grid-row: auto; }
-  .t-look img { max-height: 300px; }
+  .t-look img { flex: none; width: 100%; height: auto; aspect-ratio: 1; max-width: 460px; margin-inline: auto; }
 }
 @media (max-width: 860px) {
   .hero-world { height: 760px; min-height: 0; }
