@@ -6,6 +6,7 @@ import { api, Info, msg, Settings as S } from "../api";
 import { toast } from "../stores";
 import Icon from "../components/Icon";
 import { Spinner, Switch } from "../components/Ui";
+import DiscordLink from "../components/DiscordLink";
 import { SCENES } from "../scenes";
 import { getLook, isHex, Look, onLook, setLook, THEMES } from "../theme";
 import { getSounds, setSounds, sfx, SoundPrefs } from "../sounds";
@@ -187,6 +188,7 @@ export default function Settings({ info, reload, running }: { info: Info; reload
           </div>
           <Switch on={s.discord_rpc} onChange={(v) => setSetting({ ...s, discord_rpc: v })} />
         </div>
+        <DiscordLink />
         <div className="setting">
           <div>
             <b>Repair game files</b>

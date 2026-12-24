@@ -1,5 +1,13 @@
 {
 "exact": {
+"Discord account": "Discord-Konto",
+"Linked with": "Verknüpft mit",
+"Type this in the Com Client Discord. The code works once, for 10 minutes.": "Gib das im Com Client Discord ein. Der Code gilt einmal, 10 Minuten lang.",
+"Link it to get your roles and rewards in the Com Client Discord": "Verknüpfe es für deine Rollen und Belohnungen im Com Client Discord",
+"Unlink": "Trennen",
+"Get a code": "Code holen",
+"Safer profiles": "Sicherere Profile",
+"Shared and exported profiles never hold your sign-ins, and codes from others can't bring programs without asking you. Shared a profile before? Remove Com Client's access in your Microsoft and Spotify account and sign in again.": "Geteilte und exportierte Profile enthalten nie deine Anmeldungen, und Codes von anderen bringen keine Programme mehr mit, ohne dich zu fragen. Schon mal ein Profil geteilt? Entferne den Zugriff von Com Client in deinem Microsoft- und Spotify-Konto und melde dich neu an.",
 "This profile has mods that aren't from Modrinth. Mods are programs: only import it if you trust the person who sent you the code.": "Dieses Profil enthält Mods, die nicht von Modrinth sind. Mods sind Programme: Importiere es nur, wenn du der Person vertraust, die dir den Code geschickt hat.",
 "Import anyway": "Trotzdem importieren",
 "Happy New Year": "Frohes neues Jahr",
