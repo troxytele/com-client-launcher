@@ -449,9 +449,11 @@ async fn profile_share(state: State<'_, AppState>, id: String) -> Res<ShareCode>
     Ok(ShareCode { code: v["code"].as_str().unwrap_or_default().to_string(), url: v["url"].as_str().unwrap_or_default().to_string() })
 }
 
-/// Imports a profile someone shared with a code (or a comclient.xyz/p/<code> link).
+/// Imports a profile someone shared with a code (or a comclient.xyz/p/<code> link). Mods that aren't linked from
+/// Modrinth are programs from the one who shared it: without `allow_mods` nothing is imported and the error is
+/// "LOOSE_MODS:<name>|<name>", so the window can ask first.
 #[tauri::command]
-async fn profile_import_code(state: State<'_, AppState>, code: String) -> Res<Vec<Profile>> {
+async fn profile_import_code(state: State<'_, AppState>, code: String, allow_mods: Option<bool>) -> Res<Vec<Profile>> {
     use base64::Engine;
     let code: String = code.trim().rsplit('/').next().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
     if code.len() < 4 {
@@ -470,7 +472,12 @@ async fn profile_import_code(state: State<'_, AppState>, code: String) -> Res<Ve
         let _ = std::fs::create_dir_all(parent);
     }
     std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
-    let out = import_with_mods(&state.paths, &tmp).await.map_err(err);
+    let loose = profiles::loose_mods(&tmp);
+    let out = if !loose.is_empty() && allow_mods != Some(true) {
+        Err(format!("LOOSE_MODS:{}", loose.join("|")))
+    } else {
+        import_with_mods(&state.paths, &tmp).await.map_err(err)
+    };
     let _ = std::fs::remove_file(&tmp);
     out
 }
@@ -1029,7 +1036,11 @@ fn open_folder(app: AppHandle, state: State<'_, AppState>, which: String) -> Res
 }
 
 #[tauri::command]
-fn open_file(app: AppHandle, path: String) -> Res<()> {
+fn open_file(app: AppHandle, state: State<'_, AppState>, path: String) -> Res<()> {
+    // only what the Gallery and the Crashes page show (opening any path could start any program)
+    if !gallery::allowed(&state.paths, std::path::Path::new(&path)) && !crashes::list(&state.paths).iter().any(|c| c.path == path) {
+        return Err("Can't open that file".into());
+    }
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
 }
 

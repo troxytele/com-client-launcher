@@ -45,6 +45,11 @@ async fn login(acc: &Account, stale: Option<&str>) -> Result<String> {
 async fn login_once(acc: &Account) -> Result<String> {
     let r: Value = client().post(format!("{API_URL}/auth/challenge")).json(&json!({"name": acc.name})).send().await?.json().await?;
     let server_id = r["serverId"].as_str().ok_or_else(|| anyhow!("Com Client server unreachable"))?;
+    // our server sends 32 random hex digits. A Minecraft server's join code looks different (a signed SHA-1): signing
+    // one of those would let whoever sent it join that server as you
+    if server_id.len() != 32 || !server_id.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')) {
+        bail!("The Com Client server sent a strange login code");
+    }
     let join = client()
         .post("https://sessionserver.mojang.com/session/minecraft/join")
         .json(&json!({"accessToken": acc.mc_token, "selectedProfile": acc.uuid.replace('-', ""), "serverId": server_id}))

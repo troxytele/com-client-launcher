@@ -17,6 +17,7 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
+  const [loose, setLoose] = useState<{ code: string; mods: string[] } | null>(null); // a shared profile with mods that aren't from Modrinth
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<{ stage: string; done: number; total: number } | null>(null);
@@ -24,18 +25,32 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
   const busyRef = useRef(false);
   busyRef.current = busy;
 
+  async function importCode(code: string, allowMods: boolean) {
+    setError("");
+    setLoose(null);
+    setBusy(true);
+    try {
+      const list = await api.profileImportCode(code, allowMods);
+      onDone(list[list.length - 1].id);
+    } catch (e) {
+      const m = msg(e);
+      if (m.startsWith("LOOSE_MODS:")) setLoose({ code, mods: m.slice(11).split("|") });
+      else setError(m);
+      setBusy(false);
+    }
+  }
+
   async function check(input: string) {
     const v = input.trim().replace(/^"(.*)"$/, "$1");
     if (!v) return;
     setError("");
+    setLoose(null);
     setChecking(true);
     try {
       // a profile code a friend shared (K7QF2M, CC-K7QF2M or comclient.xyz/p/K7QF2M): import it right away
       const code = v.match(/^(?:https?:\/\/(?:www\.)?comclient\.xyz\/p\/)?(?:CC-?)?([A-HJ-NP-Z2-9]{6})$/i);
       if (code) {
-        setBusy(true);
-        const list = await api.profileImportCode(code[1]);
-        onDone(list[list.length - 1].id);
+        await importCode(code[1], false);
         return;
       }
       // a link or a name goes to Modrinth, anything that looks like a file is read from disk
@@ -147,6 +162,22 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
             </button>
           </form>
           {error && <p className="imp-error">{error}</p>}
+          {loose && (
+            <>
+              <p className="imp-error">
+                <Icon name="alert" size={14} /> <span>This profile has mods that aren't from Modrinth. Mods are programs: only import it if you trust the person who sent you the code.</span>
+              </p>
+              <p className="muted small notranslate">{loose.mods.slice(0, 12).join(", ")}{loose.mods.length > 12 ? " …" : ""}</p>
+              <div className="modal-actions">
+                <button className="btn" onClick={() => setLoose(null)}>
+                  Cancel
+                </button>
+                <button className="btn primary" disabled={busy} onClick={() => importCode(loose.code, true)}>
+                  Import anyway
+                </button>
+              </div>
+            </>
+          )}
           {onBrowse && (
             <button className="imp-browse" onClick={onBrowse}>
               <Icon name="search" size={14} /> Or find a modpack on Modrinth in the launcher
