@@ -133,6 +133,7 @@ pub async fn apply(from: &Path, to: &Path, mc: &str, projects: Vec<String>, pack
         }
     }
     let (from2, to2) = (from.to_path_buf(), to.to_path_buf());
+    let old = crate::config::is_legacy(mc); // 1.8.9 writes its keybinds differently
     let copied = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
         let mut d = Vec::new();
         if packs {
@@ -152,7 +153,7 @@ pub async fn apply(from: &Path, to: &Path, mc: &str, projects: Vec<String>, pack
             }
         }
         if settings {
-            let _ = import::apply(&from2.to_string_lossy(), &to2, true, true, false, None);
+            let _ = import::apply(&from2.to_string_lossy(), &to2, true, true, false, Some(old));
             copy_missing(&from2.join("config").join("comclient"), &to2.join("config").join("comclient"))?;
             d.push("settings".into());
         }

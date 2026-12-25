@@ -53,7 +53,7 @@ export type ImportSource = {
   mods_ok: boolean;
   shaders: number;
   worlds: number;
-  worlds_bytes: number;
+  worlds_bytes: number; from_zip: boolean;
 };
 export type ImportParts = { settings: boolean; keybinds: boolean; servers: boolean; packs: boolean; shaders: boolean; worlds: boolean; mods: boolean };
 export type ImportProgress = { done: number; total: number; name: string };

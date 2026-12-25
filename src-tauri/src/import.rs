@@ -28,6 +28,8 @@ pub struct Source {
     pub shaders: usize,
     pub worlds: usize,
     pub worlds_bytes: u64,
+    /// unpacked from a zip somebody may have sent
+    pub from_zip: bool,
 }
 
 fn count_dir(p: &Path, f: impl Fn(&Path) -> bool) -> usize {
@@ -489,6 +491,7 @@ fn source_for(launcher: &str, d: &Path) -> Source {
         worlds_bytes: if worlds > 0 { size_of(&saves) } else { 0 },
         packs: packs.len(),
         packs_bytes: packs.iter().map(|p| size_of(p)).sum(),
+        from_zip: false,
         launcher: launcher.to_string(),
         name: named.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| launcher.to_string()),
         dir: d.to_string_lossy().to_string(),
@@ -559,6 +562,8 @@ fn curseforge_root(appdata: &Path) -> Option<PathBuf> {
     inner["minecraftRoot"].as_str().map(PathBuf::from).filter(|p| p.is_dir())
 }
 
+const MAX_UNPACKED: u64 = 40_000_000_000;
+
 /// An exported instance (a .zip from Prism, MultiMC or ATLauncher, or just a zipped game folder): unpacked, ready to import.
 pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
     let mut z = zip::ZipArchive::new(std::fs::File::open(file)?).map_err(|_| anyhow::anyhow!("That zip file can't be opened"))?;
@@ -574,25 +579,33 @@ pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
     for i in 0..z.len() {
         let mut e = z.by_index(i)?;
         let Some(rel) = e.enclosed_name() else { continue }; // never outside the folder
-        let to = out.join(rel);
+        let to = out.join(&rel);
         if e.is_dir() {
             std::fs::create_dir_all(&to)?;
             continue;
         }
-        size += e.size();
-        if size > 40_000_000_000 {
-            anyhow::bail!("That zip is too big");
-        }
         if let Some(p) = to.parent() {
             std::fs::create_dir_all(p)?;
         }
-        std::io::copy(&mut e, &mut std::fs::File::create(&to).map_err(|x| no_space(&x, &to))?).map_err(|x| no_space(&x, &out))?;
+        // someone else's sign-ins never come along
+        let name = rel.to_string_lossy().to_string();
+        if crate::profiles::has_logins(&name) {
+            continue;
+        }
+        // counted while unpacking: the size written in the zip can be a lie
+        let mut w = std::fs::File::create(&to).map_err(|x| no_space(&x, &to))?;
+        size += std::io::copy(&mut std::io::Read::take(&mut e, MAX_UNPACKED + 1 - size), &mut w).map_err(|x| no_space(&x, &out))?;
+        if size > MAX_UNPACKED {
+            drop(w);
+            let _ = std::fs::remove_dir_all(cache);
+            anyhow::bail!("That zip is too big");
+        }
     }
     // the instance may be a folder inside the zip
     let mut at = out.clone();
     for _ in 0..3 {
         if let Some(d) = game_dir_of(&at) {
-            return Ok(source_for(launcher_of(&d), &d));
+            return Ok(Source { from_zip: true, ..source_for(launcher_of(&d), &d) });
         }
         let Some(next) = std::fs::read_dir(&at)?.flatten().map(|e| e.path()).find(|p| p.is_dir()) else { break };
         at = next;

@@ -969,7 +969,12 @@
 "Only what fits comes along": "Solo viene lo que encaja",
 "Mods for another loader or Minecraft version stay behind, and the launcher tells you which ones.": "Los mods de otro loader o versión de Minecraft se quedan, y el launcher te dice cuáles.",
 "Modpacks for every version": "Modpacks para cada versión",
-"Modrinth packs for 26.3, 1.21.4 and 1.21.11 install now.": "Los packs de Modrinth para 26.3, 1.21.4 y 1.21.11 ya se instalan."
+"Modrinth packs for 26.3, 1.21.4 and 1.21.11 install now.": "Los packs de Modrinth para 26.3, 1.21.4 y 1.21.11 ya se instalan.",
+"Mods are programs: only bring them over if you trust the person this zip is from. Otherwise untick them.": "Los mods son programas: tráelos solo si confías en la persona que te dio este zip. Si no, desmárcalos.",
+"Safer imports": "Importaciones más seguras",
+"Zipped instances never bring sign-ins, and mods from one stay off until you tick them.": "Las instancias en zip nunca traen inicios de sesión, y sus mods quedan desmarcados hasta que los marques.",
+"Keybinds for 1.8.9": "Controles para 1.8.9",
+"Bringing your settings from a newer profile into a 1.8.9 one keeps your keybinds.": "Al pasar tus ajustes de un perfil nuevo a uno de 1.8.9 se conservan tus controles."
 },
 "templates": {
 "Tasks {0} / {1}": "Tareas {0} / {1}",

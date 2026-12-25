@@ -346,7 +346,7 @@ function Launchers({ onDone, preset, onClearPreset }: { onDone: (profileId: stri
   function choose(s: ImportSource) {
     setPick(s);
     setName(s.name === s.launcher ? s.launcher : `${s.name}`);
-    setParts((p) => ({ ...p, mods: s.mods_ok, worlds: false }));
+    setParts((p) => ({ ...p, mods: s.mods_ok && !s.from_zip, worlds: false }));
     setError("");
   }
 
@@ -466,6 +466,11 @@ function Launchers({ onDone, preset, onClearPreset }: { onDone: (profileId: stri
           </label>
         ))}
       </div>
+      {pick.from_zip && pick.mods > 0 && pick.mods_ok && parts.mods && (
+        <p className="imp-error">
+          <Icon name="alert" size={14} /> <span>Mods are programs: only bring them over if you trust the person this zip is from. Otherwise untick them.</span>
+        </p>
+      )}
       {pick.mods > 0 && !pick.mods_ok && (
         <p className="muted small">
           <Icon name="info" size={13} /> Its mods stay behind: they're{" "}

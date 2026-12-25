@@ -154,14 +154,19 @@ struct ImportProgress {
 async fn import_instance(app: AppHandle, state: State<'_, AppState>, source: String, name: String, parts: import::Parts) -> Res<import::Imported> {
     let paths = state.paths.clone();
     tokio::task::spawn_blocking(move || {
+        let cache = paths.root.join("cache").join("import");
         let last = std::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
-        import::instance_to_profile(&paths, std::path::Path::new(&source), &name, parts, &|d, t, what| {
+        let done = import::instance_to_profile(&paths, std::path::Path::new(&source), &name, parts, &|d, t, what| {
             let mut l = last.lock().unwrap();
             if d >= t || l.elapsed().as_millis() >= 50 {
                 *l = std::time::Instant::now();
                 let _ = app.emit("import-progress", ImportProgress { done: d, total: t, name: what.to_string() });
             }
-        })
+        });
+        if done.is_ok() && std::path::Path::new(&source).starts_with(&cache) {
+            let _ = std::fs::remove_dir_all(&cache); // an unpacked zip isn't needed any more
+        }
+        done
     })
     .await
     .map_err(|e| e.to_string())?

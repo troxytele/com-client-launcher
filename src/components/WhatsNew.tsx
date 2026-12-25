@@ -6,6 +6,13 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.8",
+    items: [
+      ["lock", "Safer imports", "Zipped instances never bring sign-ins, and mods from one stay off until you tick them."],
+      ["check", "Keybinds for 1.8.9", "Bringing your settings from a newer profile into a 1.8.9 one keeps your keybinds."],
+    ],
+  },
+  {
     version: "0.8.7",
     items: [
       ["download", "Importing works for everyone", "Finds instances on other drives and from more launchers, and takes zipped instances too. Keybinds move between 1.8.9 and new versions."],
