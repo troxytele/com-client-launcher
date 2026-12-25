@@ -1,5 +1,10 @@
 {
 "exact": {
+"Loading...": "Chargement...",
+"Link your Discord account": "Lie ton compte Discord",
+"Add a Microsoft account first": "Ajoute d'abord un compte Microsoft",
+"Link your Discord": "Lie ton Discord",
+"The Discord button on the left gives you the code that links your account, on every page.": "Le bouton Discord à gauche te donne le code qui lie ton compte, sur toutes les pages.",
 "Your skin on more cards": "Ton skin sur plus de cartes",
 "Orbits, overlays, trails and auras show on your own player before you pick one.": "Les orbites, effets, traînées et auras se voient sur ton propre joueur avant de les choisir.",
 "Name tag above your head": "Nom au-dessus de ta tête",

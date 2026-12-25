@@ -7,6 +7,7 @@ import WindowButtons from "./components/WindowButtons";
 import Splash from "./components/Splash";
 import Backdrop from "./components/Backdrop";
 import Icon from "./components/Icon";
+import DiscordLink from "./components/DiscordLink";
 import Accounts from "./components/Accounts";
 import Updater from "./components/Updater";
 import { Modal, Spinner, Toasts } from "./components/Ui";
@@ -48,6 +49,7 @@ export default function App() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
+  const [discordOpen, setDiscordOpen] = useState(false);
   const [tour, setTour] = useState(firstRun);
   const [skinKey, setSkinKey] = useState(0);
   const [crashFile, setCrashFile] = useState<string | null>(null);
@@ -225,6 +227,7 @@ export default function App() {
         accounts={info.accounts}
         onSwitched={(a) => setInfo({ ...info, accounts: a })}
         onAccounts={() => setAccountsOpen(true)}
+        onDiscord={() => setDiscordOpen(true)}
         badge={{ friends: unread, mods: updates.profile === activeProfile ? updateCount(updates) : 0 }}
       />
       <div className="main">
@@ -335,6 +338,11 @@ export default function App() {
       </div>
       </div>
 
+      {discordOpen && (
+        <Modal title="Discord" onClose={() => setDiscordOpen(false)} width={560}>
+          <DiscordLink key={active?.uuid} />
+        </Modal>
+      )}
       {accountsOpen && (
         <Accounts
           accounts={info.accounts}

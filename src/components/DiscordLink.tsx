@@ -4,12 +4,19 @@ import { api, msg } from "../api";
 import { copyText } from "../shotLinks";
 import { toast } from "../stores";
 
-/** Settings row: a code for /link in the Com Client Discord. Hidden when signed out or the server doesn't know Discord yet. */
+/** Settings row: a code for /link in the Com Client Discord. Always there: without an answer it says why and offers another try. */
 export default function DiscordLink() {
   const [link, setLink] = useState<{ linked: boolean; discord: string | null } | null>(null);
   const [code, setCode] = useState<{ code: string; until: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = () => api.serverGet<{ linked: boolean; discord: string | null }>("/discord/link").then(setLink).catch(() => setLink(null));
+  const [problem, setProblem] = useState("");
+  const load = () => api.serverGet<{ linked: boolean; discord: string | null }>("/discord/link").then(
+      (l) => {
+        setProblem("");
+        setLink(l);
+      },
+      (e) => setProblem(msg(e)),
+    );
   useEffect(() => void load(), []);
 
   // while a code is shown: notice when it was used in Discord, and drop it when it has run out
@@ -43,12 +50,13 @@ export default function DiscordLink() {
       await load();
     });
 
-  if (!link) return null;
   return (
     <div className="setting">
       <div>
         <b>Discord account</b>
-        {link.linked ? (
+        {!link ? (
+          <span>{problem || "Loading..."}</span>
+        ) : link.linked ? (
           <span>
             <span>Linked with</span> <b className="notranslate">{link.discord || "Discord"}</b>
           </span>
@@ -58,7 +66,18 @@ export default function DiscordLink() {
           <span>Link it to get your roles and rewards in the Com Client Discord</span>
         )}
       </div>
-      {link.linked ? (
+      {!link ? (
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn small" onClick={() => openUrl("https://comclient.xyz/discord")}>
+            Join Discord
+          </button>
+          {problem && (
+            <button className="btn small" disabled={busy} onClick={() => run(load)}>
+              Try again
+            </button>
+          )}
+        </div>
+      ) : link.linked ? (
         <button className="btn small" disabled={busy} onClick={unlink}>
           Unlink
         </button>

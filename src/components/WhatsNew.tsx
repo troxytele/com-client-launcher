@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.9",
+    items: [["link", "Link your Discord", "The Discord button on the left gives you the code that links your account, on every page."]],
+  },
+  {
     version: "0.8.8",
     items: [
       ["lock", "Safer imports", "Zipped instances never bring sign-ins, and mods from one stay off until you tick them."],

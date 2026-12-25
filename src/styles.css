@@ -5428,3 +5428,21 @@ html.with-scene .banner .banner-art { background: linear-gradient(90deg, rgba(0,
 
 /* what stayed behind after an import */
 .imp-notes { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+
+/* low windows: every page and the Discord button still fit on the rail */
+@media (max-height: 790px) {
+  .rail-nav,
+  .rail-bottom {
+    gap: 1px;
+  }
+  .rail button {
+    gap: 2px;
+    padding: 5px 0 4px;
+  }
+}
+@media (max-height: 670px) {
+  .rail button {
+    gap: 1px;
+    padding: 3px 0 2px;
+  }
+}
