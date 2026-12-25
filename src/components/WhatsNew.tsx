@@ -6,6 +6,14 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.8.7",
+    items: [
+      ["download", "Importing works for everyone", "Finds instances on other drives and from more launchers, and takes zipped instances too. Keybinds move between 1.8.9 and new versions."],
+      ["check", "Only what fits comes along", "Mods for another loader or Minecraft version stay behind, and the launcher tells you which ones."],
+      ["box", "Modpacks for every version", "Modrinth packs for 26.3, 1.21.4 and 1.21.11 install now."],
+    ],
+  },
+  {
     version: "0.8.6",
     items: [
       ["sparkle", "Your skin on more cards", "Orbits, overlays, trails and auras show on your own player before you pick one."],

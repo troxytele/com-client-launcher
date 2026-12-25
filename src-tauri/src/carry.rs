@@ -152,7 +152,7 @@ pub async fn apply(from: &Path, to: &Path, mc: &str, projects: Vec<String>, pack
             }
         }
         if settings {
-            let _ = import::apply(&from2.to_string_lossy(), &to2, true, true, false);
+            let _ = import::apply(&from2.to_string_lossy(), &to2, true, true, false, None);
             copy_missing(&from2.join("config").join("comclient"), &to2.join("config").join("comclient"))?;
             d.push("settings".into());
         }

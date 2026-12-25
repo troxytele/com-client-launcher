@@ -128,8 +128,16 @@ async fn import_scan(state: State<'_, AppState>) -> Res<Vec<import::Source>> {
 }
 
 #[tauri::command]
-async fn import_folder(path: String) -> Res<import::Source> {
-    tokio::task::spawn_blocking(move || import::source_from_folder(std::path::Path::new(&path)))
+async fn import_folder(state: State<'_, AppState>, path: String) -> Res<import::Source> {
+    let cache = state.paths.root.join("cache").join("import");
+    tokio::task::spawn_blocking(move || {
+        let p = std::path::Path::new(path.trim().trim_matches('"'));
+        if p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip")) {
+            import::source_from_zip(p, &cache)
+        } else {
+            import::source_from_folder(p)
+        }
+    })
         .await
         .map_err(|e| e.to_string())?
         .map_err(err)
@@ -143,7 +151,7 @@ struct ImportProgress {
 }
 
 #[tauri::command]
-async fn import_instance(app: AppHandle, state: State<'_, AppState>, source: String, name: String, parts: import::Parts) -> Res<String> {
+async fn import_instance(app: AppHandle, state: State<'_, AppState>, source: String, name: String, parts: import::Parts) -> Res<import::Imported> {
     let paths = state.paths.clone();
     tokio::task::spawn_blocking(move || {
         let last = std::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
@@ -173,9 +181,10 @@ async fn import_apply(
 ) -> Res<String> {
     let p = Profiles::load(&state.paths).get(&profile);
     let target = store::game_dir(&state.paths, &p);
+    let old = config::LEGACY_VERSIONS.contains(&config::profile_mc(&p).as_str());
     tokio::task::spawn_blocking(move || -> anyhow::Result<String> {
         let mut done = Vec::new();
-        let first = import::apply(&source, &target, settings, keybinds, servers)?;
+        let first = import::apply(&source, &target, settings, keybinds, servers, Some(old))?;
         if !first.is_empty() {
             done.push(first.trim_start_matches("Imported ").to_string());
         }

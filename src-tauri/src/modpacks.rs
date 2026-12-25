@@ -70,8 +70,8 @@ pub async fn install_file(paths: &Paths, pack: &Path, title: &str, icon_url: &st
         serde_json::from_str(&t)?
     };
     let mc = index["dependencies"]["minecraft"].as_str().unwrap_or_default();
-    if !mc.is_empty() && mc != config::MC_VERSION {
-        bail!("This modpack is for Minecraft {mc}, the launcher plays {}", config::MC_VERSION);
+    if !mc.is_empty() && !config::supported(mc) {
+        bail!("{}", wrong_version(mc));
     }
     if index["dependencies"].get("forge").is_some() || index["dependencies"].get("neoforge").is_some() || index["dependencies"].get("quilt-loader").is_some() {
         bail!("This modpack isn't for Fabric");
@@ -85,6 +85,9 @@ pub async fn install_file(paths: &Paths, pack: &Path, title: &str, icon_url: &st
         let ver = index["versionId"].as_str().unwrap_or_default();
         if ver.is_empty() { n } else { format!("{n} {ver}") }
     };
+    if !mc.is_empty() {
+        p.version = mc.to_string();
+    }
     p.created = crate::auth::now();
     p.performance_mods = false; // the pack brings its own
     p.ram_mb = p.ram_mb.max(4096).min(store::total_ram_mb().saturating_sub(2048).max(2048));
@@ -156,6 +159,12 @@ pub struct Inspect {
     pub problem: String,
 }
 
+fn wrong_version(mc: &str) -> String {
+    let mut all = vec![config::MC_VERSION];
+    all.extend(config::OTHER_VERSIONS.iter().chain(config::LEGACY_VERSIONS.iter()));
+    format!("This modpack is for Minecraft {mc}, the launcher plays {}", all.join(", "))
+}
+
 pub fn inspect(file: &Path) -> Result<Inspect> {
     if file.is_dir() {
         // a folder can't be opened as a file (Windows says "os error 5"): it's an instance, imported another way
@@ -188,8 +197,8 @@ pub fn inspect(file: &Path) -> Result<Inspect> {
         let mods = files.iter().filter(|f| f["path"].as_str().is_some_and(|p| p.starts_with("mods/"))).count();
         let problem = if loader != "Fabric" && !loader.is_empty() {
             format!("This modpack is for {loader}, Com Client runs on Fabric")
-        } else if !mc.is_empty() && mc != config::MC_VERSION {
-            format!("This modpack is for Minecraft {mc}, the launcher plays {}", config::MC_VERSION)
+        } else if !mc.is_empty() && !config::supported(&mc) {
+            wrong_version(&mc)
         } else {
             String::new()
         };
@@ -224,7 +233,7 @@ pub fn inspect(file: &Path) -> Result<Inspect> {
             kind: "ccprofile".into(),
             name: p.name.clone(),
             version: String::new(),
-            minecraft: config::MC_VERSION.into(),
+            minecraft: config::profile_mc(&p),
             loader: "Fabric".into(),
             mods,
             files,
@@ -233,7 +242,12 @@ pub fn inspect(file: &Path) -> Result<Inspect> {
             problem: String::new(),
         });
     }
-    bail!("That isn't a modpack (.mrpack) or a Com Client profile (.ccprofile)")
+    if let Some(t) = read(&mut zip, "manifest.json") {
+        if t.contains("minecraftModpack") {
+            bail!("That's a CurseForge modpack. CurseForge doesn't let other launchers download its mods: install it in the CurseForge app once, then bring it over with \"From another launcher\".");
+        }
+    }
+    bail!("That isn't a modpack (.mrpack), a Com Client profile (.ccprofile) or an exported instance")
 }
 
 /// A Modrinth modpack from a link ("https://modrinth.com/modpack/fabulously-optimized"), its slug or id.

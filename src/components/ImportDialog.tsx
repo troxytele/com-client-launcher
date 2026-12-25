@@ -60,7 +60,16 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
         // a folder (or options.txt): a Minecraft instance from another launcher, not a pack file
         setFolder(await api.importFolder(v));
         setTab("launchers");
-      } else if (isFile || packFile) setFound({ file: v, info: await api.packInspect(v) });
+      } else if (isFile || packFile) {
+        try {
+          setFound({ file: v, info: await api.packInspect(v) });
+        } catch (e) {
+          // a .zip can also be an instance someone exported from Prism, MultiMC or ATLauncher, or a zipped game folder
+          if (!/\.zip$/i.test(v) || msg(e).includes("CurseForge")) throw e;
+          setFolder(await api.importFolder(v));
+          setTab("launchers");
+        }
+      }
       else setFound({ pack: await api.modpackLookup(v) });
     } catch (e) {
       setError(msg(e));
@@ -144,7 +153,7 @@ export default function ImportDialog({ onClose, onDone, onBrowse }: { onClose: (
               <Icon name="download" size={22} />
             </span>
             <b>{over ? "Drop it to check it" : "Drop a file here, or click to choose one"}</b>
-            <span className="muted small">A Modrinth modpack (.mrpack) or a Com Client profile someone exported (.ccprofile)</span>
+            <span className="muted small">A Modrinth modpack (.mrpack), a Com Client profile (.ccprofile) or an instance exported as .zip</span>
           </div>
           <div className="imp-or">
             <span>or paste a Modrinth link, a file path or a Minecraft folder</span>
@@ -269,6 +278,7 @@ function Launchers({ onDone, preset, onClearPreset }: { onDone: (profileId: stri
   const [looking, setLooking] = useState(false);
   const [name, setName] = useState("");
   const [parts, setParts] = useState<ImportParts>({ settings: true, keybinds: true, servers: true, packs: true, shaders: true, worlds: false, mods: true });
+  const [result, setResult] = useState<{ id: string; notes: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState<ImportProgress | null>(null);
   const [error, setError] = useState("");
@@ -346,13 +356,36 @@ function Launchers({ onDone, preset, onClearPreset }: { onDone: (profileId: stri
     setError("");
     try {
       const p = { ...parts, mods: parts.mods && pick.mods_ok };
-      onDone(await api.importInstance(pick.dir, name, p));
+      const r = await api.importInstance(pick.dir, name, p);
+      if (r.notes.length) {
+        setBusy(false);
+        setResult(r); // say what stayed behind before going on
+      } else onDone(r.id);
     } catch (e) {
       setError(msg(e));
       setBusy(false);
     }
   }
 
+  if (result) {
+    return (
+      <>
+        <p>
+          <Icon name="check" size={15} /> <b>Imported as a new profile.</b>
+        </p>
+        <ul className="imp-notes">
+          {result.notes.map((n) => (
+            <li key={n} className="muted small">{n}</li>
+          ))}
+        </ul>
+        <div className="modal-actions">
+          <button className="btn primary" onClick={() => onDone(result.id)}>
+            Open the profile
+          </button>
+        </div>
+      </>
+    );
+  }
   if (!list && !pick) {
     return (
       <>
@@ -436,7 +469,7 @@ function Launchers({ onDone, preset, onClearPreset }: { onDone: (profileId: stri
       {pick.mods > 0 && !pick.mods_ok && (
         <p className="muted small">
           <Icon name="info" size={13} /> Its mods stay behind: they're{" "}
-          {pick.loader && pick.loader !== "Fabric" ? `for ${pick.loader}` : pick.version ? `for Minecraft ${pick.version}` : "not Fabric mods for Minecraft 26.3, 1.21.11, 1.21.4 or 1.8.9"}, and Com Client runs Fabric 26.3, 1.21.11, 1.21.4 and 1.8.9.
+          {pick.loader && pick.loader !== "Fabric" && pick.loader !== "Quilt" ? `for ${pick.loader}` : pick.version ? `for Minecraft ${pick.version}` : "not Fabric mods for Minecraft 26.3, 1.21.11, 1.21.4 or 1.8.9"}, and Com Client runs Fabric 26.3, 1.21.11, 1.21.4 and 1.8.9.
           {pick.launcher.match(/Lunar|NoRisk|Feather|Badlion/) ? " Its own client features don't carry over either." : ""}
         </p>
       )}

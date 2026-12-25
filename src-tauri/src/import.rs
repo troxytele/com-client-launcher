@@ -135,7 +135,7 @@ fn detect(dir: &Path) -> (String, String) {
     let read = |p: PathBuf| std::fs::read_to_string(p).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
     let parent = dir.parent().unwrap_or(dir).to_path_buf();
     // Prism / MultiMC: mmc-pack.json next to the .minecraft folder
-    if let Some(v) = read(parent.join("mmc-pack.json")) {
+    if let Some(v) = read(parent.join("mmc-pack.json")).filter(|v| v["components"].is_array()) {
         let comps = v["components"].as_array().cloned().unwrap_or_default();
         let ver = comps.iter().find(|c| c["uid"] == "net.minecraft").and_then(|c| c["version"].as_str()).unwrap_or_default();
         let loader = comps.iter().find_map(|c| match c["uid"].as_str()? {
@@ -163,14 +163,22 @@ fn detect(dir: &Path) -> (String, String) {
             return (ver.to_string(), loader.to_string());
         }
     }
+    // ATLauncher, GDLauncher and XMCL: instance.json in the instance folder or the one above
+    for v in [read(dir.join("instance.json")), read(parent.join("instance.json"))].into_iter().flatten() {
+        if let Some(found) = instance_json(&v) {
+            return found;
+        }
+    }
     // NoRisk: the version folder its mods are in
     if let Some((v, _)) = norisk(dir) {
         return (v, "Fabric".into());
     }
     // otherwise: what the mods say
     let list = jars(dir);
+    // the last time it ran, the game wrote down what it was
+    let logged = from_log(dir);
     if list.is_empty() {
-        return (String::new(), String::new());
+        return logged.unwrap_or_else(|| (old_options(dir), String::new()));
     }
     let mut fabric = 0;
     let mut deps: Vec<serde_json::Value> = Vec::new();
@@ -181,7 +189,13 @@ fn detect(dir: &Path) -> (String, String) {
         }
     }
     if fabric == 0 {
-        return (String::new(), "Not Fabric".into());
+        return logged.filter(|(_, l)| l != "Fabric" && l != "Vanilla").unwrap_or((String::new(), "Not Fabric".into()));
+    }
+    // a version the launcher runs, straight from the log: surer than guessing from the mods
+    if let Some((v, l)) = logged {
+        if crate::config::supported(&v) && (l == "Fabric" || l == "Quilt") {
+            return (v, l);
+        }
     }
     // the Minecraft version (one the launcher runs) that most of the mods are made for
     let mut best = (0, String::new());
@@ -196,13 +210,148 @@ fn detect(dir: &Path) -> (String, String) {
     (if best.0 * 2 >= fabric.min(10) && best.0 > 0 { best.1 } else { String::new() }, "Fabric".into())
 }
 
+/// Version and loader from an ATLauncher, GDLauncher or XMCL instance.json.
+fn instance_json(v: &serde_json::Value) -> Option<(String, String)> {
+    // GDLauncher
+    let g = &v["game_configuration"]["version"];
+    if let Some(ver) = g["release"].as_str() {
+        let l = g["modloaders"].as_array().and_then(|a| a.first()).and_then(|m| m["type"].as_str()).unwrap_or("vanilla");
+        return Some((ver.to_string(), loader_name(l).to_string()));
+    }
+    // XMCL
+    if let Some(ver) = v["runtime"]["minecraft"].as_str() {
+        let l = ["fabricLoader", "quiltLoader", "neoForged", "forge"].into_iter().find(|k| v["runtime"][*k].as_str().is_some_and(|x| !x.is_empty()));
+        return Some((ver.to_string(), loader_name(l.unwrap_or("vanilla")).to_string()));
+    }
+    // ATLauncher
+    if v["launcher"].is_object() {
+        if let Some(ver) = v["id"].as_str() {
+            return Some((ver.to_string(), loader_name(v["launcher"]["loaderVersion"]["type"].as_str().unwrap_or("vanilla")).to_string()));
+        }
+    }
+    None
+}
+
+fn loader_name(l: &str) -> &'static str {
+    let l = l.to_lowercase();
+    if l.starts_with("fabric") {
+        "Fabric"
+    } else if l.starts_with("quilt") {
+        "Quilt"
+    } else if l.starts_with("neo") {
+        "NeoForge"
+    } else if l.starts_with("forge") {
+        "Forge"
+    } else {
+        "Vanilla"
+    }
+}
+
+/// "Loading Minecraft 1.21.11 with Fabric Loader 0.18.1" in the newest log of a game folder.
+fn from_log(dir: &Path) -> Option<(String, String)> {
+    use std::io::Read;
+    let mut b = Vec::new();
+    std::fs::File::open(dir.join("logs").join("latest.log")).ok()?.take(60_000).read_to_end(&mut b).ok()?;
+    let t = String::from_utf8_lossy(&b);
+    let word = |s: &str| s.split(|c: char| c.is_whitespace() || c == ',' || c == ']').next().unwrap_or_default().to_string();
+    if let Some(i) = t.find("Loading Minecraft ") {
+        let rest = &t[i + 18..];
+        let line = rest.lines().next().unwrap_or_default();
+        if let Some(w) = line.find(" with ") {
+            return Some((word(rest), loader_name(&line[w + 6..]).to_string()));
+        }
+    }
+    for (key, loader) in [("--fml.neoForgeVersion", "NeoForge"), ("--fml.mcVersion", "Forge")] {
+        if t.contains(key) {
+            let i = t.find("--fml.mcVersion")?;
+            return Some((word(t[i + 15..].trim_start_matches([',', ' '])), loader.to_string()));
+        }
+    }
+    None
+}
+
+/// "1.8.9" when the keybinds are the numbers old Minecraft versions wrote, else "".
+fn old_options(dir: &Path) -> String {
+    let t = std::fs::read_to_string(dir.join("options.txt")).unwrap_or_default();
+    if old_keys(&t) { "1.8.9".into() } else { String::new() }
+}
+
+/// Keybinds are numbers in this options.txt (1.12 and older) instead of names like key.keyboard.w.
+fn old_keys(options: &str) -> bool {
+    options.lines().filter_map(|l| l.strip_prefix("key_")).filter_map(|l| l.split_once(':')).any(|(_, v)| v.trim().parse::<i32>().is_ok())
+}
+
+/// Keyboard and mouse: the number old versions write and the name new ones do.
+const KEYS: &[(i32, &str)] = &[
+    (0, "unknown"), (1, "escape"), (2, "1"), (3, "2"), (4, "3"), (5, "4"), (6, "5"), (7, "6"), (8, "7"), (9, "8"), (10, "9"), (11, "0"),
+    (12, "minus"), (13, "equal"), (14, "backspace"), (15, "tab"), (16, "q"), (17, "w"), (18, "e"), (19, "r"), (20, "t"), (21, "y"), (22, "u"),
+    (23, "i"), (24, "o"), (25, "p"), (26, "left.bracket"), (27, "right.bracket"), (28, "enter"), (29, "left.control"), (30, "a"), (31, "s"),
+    (32, "d"), (33, "f"), (34, "g"), (35, "h"), (36, "j"), (37, "k"), (38, "l"), (39, "semicolon"), (40, "apostrophe"), (41, "grave.accent"),
+    (42, "left.shift"), (43, "backslash"), (44, "z"), (45, "x"), (46, "c"), (47, "v"), (48, "b"), (49, "n"), (50, "m"), (51, "comma"),
+    (52, "period"), (53, "slash"), (54, "right.shift"), (55, "keypad.multiply"), (56, "left.alt"), (57, "space"), (58, "caps.lock"),
+    (59, "f1"), (60, "f2"), (61, "f3"), (62, "f4"), (63, "f5"), (64, "f6"), (65, "f7"), (66, "f8"), (67, "f9"), (68, "f10"), (69, "num.lock"),
+    (70, "scroll.lock"), (71, "keypad.7"), (72, "keypad.8"), (73, "keypad.9"), (74, "keypad.subtract"), (75, "keypad.4"), (76, "keypad.5"),
+    (77, "keypad.6"), (78, "keypad.add"), (79, "keypad.1"), (80, "keypad.2"), (81, "keypad.3"), (82, "keypad.0"), (83, "keypad.decimal"),
+    (87, "f11"), (88, "f12"), (156, "keypad.enter"), (157, "right.control"), (181, "keypad.divide"), (184, "right.alt"), (199, "home"),
+    (200, "up"), (201, "page.up"), (203, "left"), (205, "right"), (207, "end"), (208, "down"), (209, "page.down"), (210, "insert"), (211, "delete")];
+
+/// A keybind's value in the other notation (None when that one has no such key).
+fn key_for(value: &str, old: bool) -> Option<String> {
+    let v = value.trim();
+    if let Ok(n) = v.parse::<i32>() {
+        if old {
+            return Some(v.to_string());
+        }
+        return match n {
+            -100 => Some("key.mouse.left".into()),
+            -99 => Some("key.mouse.right".into()),
+            -98 => Some("key.mouse.middle".into()),
+            -97..=-80 => Some(format!("key.mouse.{}", n + 101)),
+            _ => KEYS.iter().find(|(k, _)| *k == n).map(|(_, name)| format!("key.keyboard.{name}")),
+        };
+    }
+    if !old {
+        return Some(v.to_string());
+    }
+    // mods add ":modifier" behind the key
+    let name = v.split(':').next().unwrap_or(v);
+    if let Some(m) = name.strip_prefix("key.mouse.") {
+        return match m {
+            "left" => Some("-100".into()),
+            "right" => Some("-99".into()),
+            "middle" => Some("-98".into()),
+            n => n.parse::<i32>().ok().map(|n| (n - 101).to_string()),
+        };
+    }
+    let k = name.strip_prefix("key.keyboard.")?;
+    KEYS.iter().find(|(_, n)| *n == k).map(|(c, _)| c.to_string())
+}
+
+/// Settings that mean the same in old (1.12 and older) and new versions; the others would be misread.
+fn same_in_both(key: &str) -> bool {
+    matches!(key, "invertYMouse" | "mouseSensitivity" | "fov" | "gamma" | "renderDistance" | "guiScale" | "bobView" | "maxFps" | "fullscreen"
+        | "enableVsync" | "chatOpacity" | "chatScale" | "chatWidth" | "chatHeightFocused" | "chatHeightUnfocused" | "chatColors" | "chatLinks"
+        | "chatLinksPrompt" | "advancedItemTooltips" | "pauseOnLostFocus" | "touchscreen" | "reducedDebugInfo")
+        || key.starts_with("soundCategory_") || key.starts_with("modelPart_")
+}
+
 /// Size of a file or a whole folder.
 fn size_of(p: &Path) -> u64 {
+    size_in(p, 0)
+}
+
+/// Folders linked into themselves (junctions) end at some depth instead of going round forever.
+fn size_in(p: &Path, depth: usize) -> u64 {
     if p.is_file() {
         return std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
     }
-    std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size_of(&e.path())).sum()).unwrap_or(0)
+    if depth > MAX_DEPTH {
+        return 0;
+    }
+    std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size_in(&e.path(), depth + 1)).sum()).unwrap_or(0)
 }
+
+const MAX_DEPTH: usize = 24;
 
 /// The packs (zip files and unpacked folders) in a game folder.
 fn packs_in(dir: &Path) -> Vec<PathBuf> {
@@ -331,7 +480,7 @@ fn source_for(launcher: &str, d: &Path) -> Source {
     let saves = d.join("saves");
     let worlds = count_dir(&saves, |p| p.join("level.dat").is_file());
     Source {
-        mods_ok: mods > 0 && loader == "Fabric" && crate::config::supported(&version),
+        mods_ok: mods > 0 && (loader == "Fabric" || loader == "Quilt") && crate::config::supported(&version),
         version,
         loader,
         mods,
@@ -389,6 +538,68 @@ fn instance_dir_from_cfg(data: &Path, cfg: &str) -> Option<PathBuf> {
     Some(if p.is_absolute() { p } else { data.join(p) })
 }
 
+/// The other drives of this PC (D:, E: ...).
+fn drives() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        ('C'..='Z').map(|c| PathBuf::from(format!("{c}:\\"))).filter(|d| d.is_dir()).collect()
+    } else {
+        vec![]
+    }
+}
+
+/// Where the CurseForge app keeps its instances when that was changed in its settings.
+fn curseforge_root(appdata: &Path) -> Option<PathBuf> {
+    let t = std::fs::read_to_string(appdata.join("CurseForge").join("storage.json")).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&t).ok()?;
+    // the settings are JSON inside a JSON string
+    let inner: serde_json::Value = match &v["minecraft-settings"] {
+        serde_json::Value::String(s) => serde_json::from_str(s).ok()?,
+        o => o.clone(),
+    };
+    inner["minecraftRoot"].as_str().map(PathBuf::from).filter(|p| p.is_dir())
+}
+
+/// An exported instance (a .zip from Prism, MultiMC or ATLauncher, or just a zipped game folder): unpacked, ready to import.
+pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
+    let mut z = zip::ZipArchive::new(std::fs::File::open(file)?).map_err(|_| anyhow::anyhow!("That zip file can't be opened"))?;
+    let marks = |n: &str| n.ends_with("mmc-pack.json") || n.ends_with("options.txt") || n.ends_with("instance.json") || n.contains("mods/") || n.contains("saves/");
+    if !z.file_names().any(marks) {
+        anyhow::bail!("There's no Minecraft instance in that zip");
+    }
+    let name = file.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Imported".into());
+    let _ = std::fs::remove_dir_all(cache); // the last one
+    let out = cache.join(crate::store::folder_name(&name));
+    std::fs::create_dir_all(&out)?;
+    let mut size = 0u64;
+    for i in 0..z.len() {
+        let mut e = z.by_index(i)?;
+        let Some(rel) = e.enclosed_name() else { continue }; // never outside the folder
+        let to = out.join(rel);
+        if e.is_dir() {
+            std::fs::create_dir_all(&to)?;
+            continue;
+        }
+        size += e.size();
+        if size > 40_000_000_000 {
+            anyhow::bail!("That zip is too big");
+        }
+        if let Some(p) = to.parent() {
+            std::fs::create_dir_all(p)?;
+        }
+        std::io::copy(&mut e, &mut std::fs::File::create(&to).map_err(|x| no_space(&x, &to))?).map_err(|x| no_space(&x, &out))?;
+    }
+    // the instance may be a folder inside the zip
+    let mut at = out.clone();
+    for _ in 0..3 {
+        if let Some(d) = game_dir_of(&at) {
+            return Ok(source_for(launcher_of(&d), &d));
+        }
+        let Some(next) = std::fs::read_dir(&at)?.flatten().map(|e| e.path()).find(|p| p.is_dir()) else { break };
+        at = next;
+    }
+    anyhow::bail!("There's no Minecraft instance in that zip")
+}
+
 pub fn scan(own_root: &Path) -> Vec<Source> {
     let ad = appdata();
     let h = home();
@@ -417,6 +628,27 @@ pub fn scan(own_root: &Path) -> Vec<Source> {
         ("Technic", ad.join(".technic").join("modpacks"), 1, true),
         ("LabyMod", ad.join(".minecraft").join("labymod-neo"), 3, false),
     ];
+    roots.push(("XMCL", h.join(".minecraftx").join("instances"), 1, true));
+    roots.push(("XMCL", ad.join("xmcl").join("instances"), 1, true));
+    roots.push(("Prism Launcher", local.join("Programs").join("PrismLauncher").join("instances"), 2, true));
+    roots.push(("Prism Launcher", h.join("scoop").join("persist").join("prismlauncher").join("instances"), 2, true));
+    roots.push(("MultiMC", h.join("scoop").join("persist").join("multimc").join("instances"), 2, true));
+    roots.push(("Technic", ad.join(".technic").join("modpacks"), 2, true));
+    if let Some(root) = curseforge_root(&ad) {
+        roots.push(("CurseForge", root.join("Instances"), 1, true));
+    }
+    // launchers people put on another drive, or run from a folder of their own
+    for drive in drives() {
+        for base in [drive.clone(), drive.join("Games"), drive.join("Minecraft"), drive.join("Launcher"), h.join("Desktop"), h.join("Downloads"), docs.clone()] {
+            for (launcher, sub, depth) in [
+                ("CurseForge", "curseforge/minecraft/Instances", 1), ("CurseForge", "CurseForge/Instances", 1), ("Prism Launcher", "PrismLauncher/instances", 2),
+                ("Prism Launcher", "Prism Launcher/instances", 2), ("MultiMC", "MultiMC/instances", 2), ("ATLauncher", "ATLauncher/instances", 1),
+                ("Modrinth App", "ModrinthApp/profiles", 1), ("Modrinth App", "Modrinth/profiles", 1)] {
+                roots.push((launcher, base.join(sub), depth, true));
+            }
+            roots.push(("Minecraft Launcher", base.join(".minecraft"), 0, false));
+        }
+    }
     if let Some(od) = onedrive_docs {
         roots.push(("CurseForge", od.join("Curseforge").join("Minecraft").join("Instances"), 1, true));
     }
@@ -456,29 +688,76 @@ fn skip(key: &str) -> bool {
         | "skipMultiplayerWarning" | "onboardAccessibility")
 }
 
-/// Copies one file or folder, counting bytes for the progress bar.
-fn copy_counted(from: &Path, to: &Path, done: &mut u64, total: u64, name: &str, progress: &dyn Fn(u64, u64, &str)) -> std::io::Result<()> {
+/// Copies one file or folder, counting bytes for the progress bar. A file that can't be read (open in the other game,
+/// only in the cloud, no rights) goes on the `failed` list and the rest goes on; a full disk stops it.
+fn copy_counted(from: &Path, to: &Path, done: &mut u64, total: u64, name: &str, failed: &mut Vec<String>, progress: &dyn Fn(u64, u64, &str))
+    -> anyhow::Result<()> {
+    copy_in(from, to, done, total, name, failed, progress, 0)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn copy_in(from: &Path, to: &Path, done: &mut u64, total: u64, name: &str, failed: &mut Vec<String>, progress: &dyn Fn(u64, u64, &str), depth: usize)
+    -> anyhow::Result<()> {
+    let label = || from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     if from.is_dir() {
-        std::fs::create_dir_all(to)?;
-        for e in std::fs::read_dir(from)?.flatten() {
-            copy_counted(&e.path(), &to.join(e.file_name()), done, total, name, progress)?;
+        if depth > MAX_DEPTH {
+            return Ok(());
+        }
+        std::fs::create_dir_all(to).map_err(|e| no_space(&e, to))?;
+        match std::fs::read_dir(from) {
+            Ok(rd) => {
+                for e in rd.flatten() {
+                    copy_in(&e.path(), &to.join(e.file_name()), done, total, name, failed, progress, depth + 1)?;
+                }
+            }
+            Err(_) => failed.push(label()),
         }
         return Ok(());
     }
+    if label() == "session.lock" {
+        return Ok(()); // a running game holds it, and a copied world makes its own
+    }
     use std::io::{Read, Write};
-    let mut r = std::fs::File::open(from)?;
-    let mut w = std::fs::File::create(to)?;
+    let Ok(mut r) = std::fs::File::open(from) else {
+        failed.push(label());
+        return Ok(());
+    };
+    let mut w = std::fs::File::create(to).map_err(|e| no_space(&e, to))?;
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = r.read(&mut buf)?;
+        let n = match r.read(&mut buf) {
+            Ok(n) => n,
+            Err(_) => {
+                drop(w);
+                let _ = std::fs::remove_file(to);
+                failed.push(label());
+                return Ok(());
+            }
+        };
         if n == 0 {
             break;
         }
-        w.write_all(&buf[..n])?;
+        w.write_all(&buf[..n]).map_err(|e| no_space(&e, to))?;
         *done += n as u64;
         progress(*done, total, name);
     }
     Ok(())
+}
+
+fn no_space(e: &std::io::Error, to: &Path) -> anyhow::Error {
+    if matches!(e.raw_os_error(), Some(112) | Some(39) | Some(28)) {
+        anyhow::anyhow!("There isn't enough free space on the drive for this import.")
+    } else {
+        anyhow::anyhow!("Can't write {}: {e}", to.display())
+    }
+}
+
+/// "3 files couldn't be copied (a.zip, b.png)", or nothing.
+fn failed_note(failed: &[String]) -> Option<String> {
+    let n = failed.len();
+    (n > 0).then(|| format!("{n} file{} couldn't be copied ({}{}). Close the other game and import again to get {}.",
+        if n == 1 { "" } else { "s" }, failed.iter().take(3).cloned().collect::<Vec<_>>().join(", "), if n > 3 { " ..." } else { "" },
+        if n == 1 { "it" } else { "them" }))
 }
 
 /// Copies the other instance's resource packs (skips ones that are already there). Returns how many were copied.
@@ -494,17 +773,23 @@ pub fn copy_packs(source: &Path, target: &Path, progress: &dyn Fn(u64, u64, &str
         .collect();
     let total: u64 = todo.iter().map(|p| size_of(p)).sum::<u64>().max(1);
     let mut done = 0u64;
+    let mut failed = Vec::new();
     progress(0, total, "");
     for p in &todo {
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        copy_counted(p, &dest.join(&name), &mut done, total, &name, progress)?;
+        copy_counted(p, &dest.join(&name), &mut done, total, &name, &mut failed, progress)?;
     }
     progress(total, total, "");
+    if failed.len() >= todo.len() && !failed.is_empty() {
+        anyhow::bail!("{}", failed_note(&failed).unwrap_or_default());
+    }
     Ok(todo.len())
 }
 
 /// Copies the chosen parts into `target` (the profile's game folder). Returns what was done.
-pub fn apply(source: &str, target: &Path, settings: bool, keybinds: bool, servers: bool) -> anyhow::Result<String> {
+///
+/// `old`: the profile runs 1.8.9 (None = look at its options.txt).
+pub fn apply(source: &str, target: &Path, settings: bool, keybinds: bool, servers: bool, old: Option<bool>) -> anyhow::Result<String> {
     let src = PathBuf::from(source);
     if !settings && !keybinds && !servers {
         return Ok(String::new());
@@ -520,15 +805,32 @@ pub fn apply(source: &str, target: &Path, settings: bool, keybinds: bool, server
         .collect();
     let mut changed = 0;
     if settings || keybinds {
+        // 1.8.9 writes keybinds as numbers, new versions as names: turned into what this profile's version reads
+        let target_old = old.unwrap_or_else(|| old_keys(&lines.iter().map(|(k, v)| format!("{k}:{v}\n")).collect::<String>()));
+        let source_old = old_keys(&src_opts) || (target_old && !src_opts.lines().any(|l| l.starts_with("version:")));
+        let cross = target_old != source_old;
         for l in src_opts.lines() {
             let Some((k, v)) = l.split_once(':') else { continue };
             let is_key = k.starts_with("key_");
             if skip(k) || (is_key && !keybinds) || (!is_key && !settings) {
                 continue;
             }
+            if cross && !is_key && !same_in_both(k) {
+                continue;
+            }
+            let v = if is_key {
+                match key_for(v, target_old) {
+                    Some(v) => v,
+                    None => continue, // a key the other version doesn't know
+                }
+            } else if cross && target_old && k == "guiScale" {
+                v.trim().parse::<i32>().unwrap_or(0).clamp(0, 3).to_string() // 1.8.9 knows Auto to Large only
+            } else {
+                v.to_string()
+            };
             match lines.iter_mut().find(|(kk, _)| kk == k) {
-                Some(slot) => slot.1 = v.to_string(),
-                None => lines.push((k.to_string(), v.to_string())),
+                Some(slot) => slot.1 = v,
+                None => lines.push((k.to_string(), v)),
             }
             changed += 1;
         }
@@ -538,7 +840,9 @@ pub fn apply(source: &str, target: &Path, settings: bool, keybinds: bool, server
         // The older of the two versions: Minecraft then converts what came from the older game, and nothing else.
         let ver = |t: &str| t.lines().find_map(|l| l.strip_prefix("version:").and_then(|v| v.trim().parse::<u32>().ok()));
         let target_ver = lines.iter().find(|(k, _)| k == "version").and_then(|(_, v)| v.trim().parse::<u32>().ok());
-        let version = match (ver(&src_opts), target_ver) {
+        let version = match (if cross { None } else { ver(&src_opts) }, target_ver) {
+            // from an old version: its settings are already written the way the new one does
+            (None, None) if cross && !target_old => Some(3955),
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
@@ -588,9 +892,16 @@ const OWN_MODS: &[&str] = &["fabric-api", "fabric", "comclient", "replaymod", "f
 /// Speed mods the launcher can add: when the instance brings its own, the profile uses those instead.
 const SPEED_MODS: &[&str] = &["sodium", "lithium", "ferritecore", "entityculling", "immediatelyfast"];
 
-/// Makes a new profile out of another launcher's instance. Returns the new profile's id.
+/// A finished import: the new profile, and what the player should know about it.
+#[derive(Serialize, Clone, Debug)]
+pub struct Imported {
+    pub id: String,
+    pub notes: Vec<String>,
+}
+
+/// Makes a new profile out of another launcher's instance.
 pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &str, parts: Parts, progress: &dyn Fn(u64, u64, &str))
-    -> anyhow::Result<String> {
+    -> anyhow::Result<Imported> {
     use crate::store::{self, Profile, Profiles};
     if !looks_like_game_dir(source) {
         anyhow::bail!("That folder isn't a Minecraft instance");
@@ -609,11 +920,38 @@ pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &st
     }
     store::claim_folder(paths, &Profiles::load(paths).list, &mut p);
     let dir = store::game_dir(paths, &p);
-    std::fs::create_dir_all(&dir)?;
+    let mut notes = Vec::new();
+    match fill_profile(source, &dir, &mut p, parts, &mut notes, progress) {
+        Ok(()) => {}
+        Err(e) => {
+            // nothing half-finished stays behind
+            if dir.starts_with(paths.profiles()) {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+            return Err(e);
+        }
+    }
 
-    // settings and the server list
+    let mut ps = Profiles::load(paths);
+    let id = p.id.clone();
+    ps.list.push(p);
+    ps.save(paths)?;
+    Ok(Imported { id, notes })
+}
+
+/// Copies the picked parts of an instance into the new profile's folder.
+fn fill_profile(source: &Path, dir: &Path, p: &mut crate::store::Profile, parts: Parts, notes: &mut Vec<String>, progress: &dyn Fn(u64, u64, &str))
+    -> anyhow::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mc = crate::config::profile_mc(p);
+    let old = crate::config::LEGACY_VERSIONS.contains(&mc.as_str());
+    // settings and the server list (an instance that was never started has none: that's fine)
     if parts.settings || parts.keybinds || parts.servers {
-        let _ = apply(&source.to_string_lossy(), &dir, parts.settings, parts.keybinds, parts.servers);
+        if let Err(e) = apply(&source.to_string_lossy(), dir, parts.settings, parts.keybinds, parts.servers, Some(old)) {
+            if source.join("options.txt").is_file() && e.to_string() != "Nothing to import" {
+                notes.push(format!("The settings couldn't be copied: {e}"));
+            }
+        }
     }
     // the folders, all counted for one progress bar
     let mut todo: Vec<(PathBuf, PathBuf, &str)> = Vec::new();
@@ -621,6 +959,7 @@ pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &st
         for f in packs_in(source) {
             todo.push((f.clone(), dir.join("resourcepacks").join(f.file_name().unwrap_or_default()), "resource packs"));
         }
+        packs_on(source, dir, old);
     }
     if parts.shaders && source.join("shaderpacks").is_dir() {
         todo.push((source.join("shaderpacks"), dir.join("shaderpacks"), "shader packs"));
@@ -629,15 +968,32 @@ pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &st
         todo.push((source.join("saves"), dir.join("saves"), "worlds"));
     }
     if parts.mods {
+        let (mut foreign, mut other_version) = (Vec::new(), Vec::new());
         for j in jars(source) {
-            let id = fabric_meta(&j).and_then(|m| m["id"].as_str().map(String::from)).unwrap_or_default();
+            let file = j.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let Some(meta) = fabric_meta(&j) else {
+                foreign.push(file); // a Forge mod (or no mod at all): it would stop the game from starting
+                continue;
+            };
+            let id = meta["id"].as_str().unwrap_or_default().to_string();
             if OWN_MODS.contains(&id.as_str()) {
+                continue;
+            }
+            if !meta["depends"]["minecraft"].is_null() && !crate::modcheck::version_fits(&meta["depends"]["minecraft"], &mc) {
+                other_version.push(file);
                 continue;
             }
             if SPEED_MODS.contains(&id.as_str()) {
                 p.performance_mods = false;
             }
-            todo.push((j.clone(), dir.join("mods").join(j.file_name().unwrap_or_default()), "mods"));
+            todo.push((j.clone(), dir.join("mods").join(&file), "mods"));
+        }
+        let list = |l: &[String]| l.iter().take(4).cloned().collect::<Vec<_>>().join(", ") + if l.len() > 4 { " ..." } else { "" };
+        if !foreign.is_empty() {
+            notes.push(format!("Left out, not Fabric mods: {}", list(&foreign)));
+        }
+        if !other_version.is_empty() {
+            notes.push(format!("Left out, not for Minecraft {mc}: {}", list(&other_version)));
         }
         if source.join("config").is_dir() {
             todo.push((source.join("config"), dir.join("config"), "mod settings"));
@@ -645,18 +1001,37 @@ pub fn instance_to_profile(paths: &crate::paths::Paths, source: &Path, name: &st
     }
     let total: u64 = todo.iter().map(|(f, _, _)| size_of(f)).sum();
     let mut done = 0u64;
+    let mut failed = Vec::new();
     for (from, to, what) in &todo {
         if let Some(parent) = to.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        copy_counted(from, to, &mut done, total.max(1), what, progress)?;
+        copy_counted(from, to, &mut done, total.max(1), what, &mut failed, progress)?;
     }
+    notes.extend(failed_note(&failed));
+    Ok(())
+}
 
-    let mut ps = Profiles::load(paths);
-    let id = p.id.clone();
-    ps.list.push(p);
-    ps.save(paths)?;
-    Ok(id)
+/// The packs that were switched on stay on (only the ones from the resourcepacks folder: the others belong to mods).
+fn packs_on(source: &Path, dir: &Path, old: bool) {
+    let src = std::fs::read_to_string(source.join("options.txt")).unwrap_or_default();
+    if src.is_empty() || old_keys(&src) != old {
+        return;
+    }
+    let file = dir.join("options.txt");
+    let mut text = std::fs::read_to_string(&file).unwrap_or_default();
+    if text.lines().any(|l| l.starts_with("resourcePacks:")) || (!old && !text.lines().any(|l| l.starts_with("version:"))) {
+        return;
+    }
+    for key in ["resourcePacks", "incompatibleResourcePacks"] {
+        let Some(v) = src.lines().find_map(|l| l.strip_prefix(key).and_then(|l| l.strip_prefix(':'))) else { continue };
+        let Ok(list) = serde_json::from_str::<Vec<String>>(v) else { continue };
+        let keep: Vec<String> = list.into_iter().filter(|p| old || p == "vanilla" || p.starts_with("file/")).collect();
+        if let Ok(j) = serde_json::to_string(&keep) {
+            text.push_str(&format!("{key}:{j}\n"));
+        }
+    }
+    let _ = std::fs::write(&file, text);
 }
 
 #[cfg(test)]
@@ -675,7 +1050,7 @@ mod tests {
         std::fs::write(dst.join("options.txt"), "version:4000\nrenderDistance:8\nkey_key.jump:key.keyboard.space\nfov:0.5\n").unwrap();
 
         // keybinds only
-        let r = apply(src.to_str().unwrap(), &dst, false, true, false).unwrap();
+        let r = apply(src.to_str().unwrap(), &dst, false, true, false, None).unwrap();
         assert_eq!(r, "Imported 1 settings");
         let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
         assert!(t.contains("key_key.jump:key.keyboard.v"));
@@ -683,7 +1058,7 @@ mod tests {
         assert!(t.contains("version:3955")); // the older one: Minecraft converts what came from the older game
 
         // settings + servers; resource packs are never copied, other lines stay
-        let r = apply(src.to_str().unwrap(), &dst, true, false, true).unwrap();
+        let r = apply(src.to_str().unwrap(), &dst, true, false, true, None).unwrap();
         assert_eq!(r, "Imported 2 settings and the server list");
         let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
         assert!(t.contains("renderDistance:16") && t.contains("mouseSensitivity:0.3") && t.contains("fov:0.5"));
@@ -704,7 +1079,7 @@ mod tests {
 fov:1.0
 key_key.drop:key.keyboard.q
 ").unwrap();
-        apply(src.to_str().unwrap(), &dst, true, true, false).unwrap();
+        apply(src.to_str().unwrap(), &dst, true, true, false, None).unwrap();
         let t = std::fs::read_to_string(dst.join("options.txt")).unwrap();
         assert!(t.starts_with("version:4671\n"));
         assert!(t.contains("key_key.drop:key.keyboard.q") && t.contains("fov:1.0"));
@@ -801,7 +1176,7 @@ key_key.drop:key.keyboard.q
         // settings from an instance without options.txt: nothing to copy, but no error for the server list part
         let empty = base.join("Empty").join(".minecraft");
         std::fs::create_dir_all(empty.join("mods")).unwrap();
-        assert!(apply(&empty.to_string_lossy(), &base.join("target"), true, true, false).is_err()); // "Nothing to import"
+        assert!(apply(&empty.to_string_lossy(), &base.join("target"), true, true, false, None).is_err()); // "Nothing to import"
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -827,7 +1202,7 @@ key_key.drop:key.keyboard.q
         let paths = crate::paths::Paths::new(root.join("launcher"));
         crate::store::Profiles::load(&paths).save(&paths).unwrap();
         let all = Parts { settings: true, keybinds: true, servers: true, packs: true, shaders: true, worlds: true, mods: true };
-        let id = instance_to_profile(&paths, &mc, "My Pack", all, &|_, _, _| {}).unwrap();
+        let id = instance_to_profile(&paths, &mc, "My Pack", all, &|_, _, _| {}).unwrap().id;
         let p = crate::store::Profiles::load(&paths).get(&id);
         let dir = crate::store::game_dir(&paths, &p);
         assert!(dir.join("mods").join("sodium.jar").is_file());
@@ -836,6 +1211,95 @@ key_key.drop:key.keyboard.q
         assert!(dir.join("saves").join("World").join("level.dat").is_file());
         assert!(std::fs::read_to_string(dir.join("options.txt")).unwrap().contains("renderDistance:20"));
         assert!(!p.performance_mods);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn keybinds_between_old_and_new_versions() {
+        let base = std::env::temp_dir().join(format!("cc-keys-{}", uuid::Uuid::new_v4().simple()));
+        let (a, b, c) = (base.join("a"), base.join("b"), base.join("c"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::write(a.join("options.txt"), "fov:0.5\nguiScale:2\nao:2\nkey_key.attack:-100\nkey_key.jump:57\nkey_key.sneak:42\nkey_key.x:-96\n").unwrap();
+        assert_eq!(detect(&a).0, "1.8.9");
+        // 1.8.9 -> new
+        apply(a.to_str().unwrap(), &b, true, true, false, Some(false)).unwrap();
+        let t = std::fs::read_to_string(b.join("options.txt")).unwrap();
+        for l in ["version:3955", "fov:0.5", "key_key.attack:key.mouse.left", "key_key.jump:key.keyboard.space", "key_key.sneak:key.keyboard.left.shift", "key_key.x:key.mouse.5"] {
+            assert!(t.contains(l), "{l} in {t}");
+        }
+        assert!(!t.contains("ao:"));
+        // and back
+        std::fs::write(b.join("options.txt"), t.replace("guiScale:2", "guiScale:5")).unwrap();
+        apply(b.to_str().unwrap(), &c, true, true, false, Some(true)).unwrap();
+        let t = std::fs::read_to_string(c.join("options.txt")).unwrap();
+        for l in ["guiScale:3", "key_key.attack:-100", "key_key.jump:57", "key_key.sneak:42", "key_key.x:-96"] {
+            assert!(t.contains(l), "{l} in {t}");
+        }
+        assert!(!t.contains("version:"));
+        // 1.8.9 -> 1.8.9: as it is
+        let d = base.join("d");
+        apply(a.to_str().unwrap(), &d, true, true, false, Some(true)).unwrap();
+        assert!(std::fs::read_to_string(d.join("options.txt")).unwrap().contains("ao:2"));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn reads_other_launchers_files_and_logs() {
+        let j = |t: &str| instance_json(&serde_json::from_str(t).unwrap());
+        assert_eq!(j(r#"{"game_configuration":{"version":{"release":"1.21.4","modloaders":[{"type":"fabric","version":"0.16"}]}}}"#), Some(("1.21.4".into(), "Fabric".into())));
+        assert_eq!(j(r#"{"id":"1.20.1","launcher":{"loaderVersion":{"type":"Forge"}}}"#), Some(("1.20.1".into(), "Forge".into())));
+        assert_eq!(j(r#"{"runtime":{"minecraft":"1.21.11","fabricLoader":"0.18","forge":""}}"#), Some(("1.21.11".into(), "Fabric".into())));
+        let d = std::env::temp_dir().join(format!("cc-log-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(d.join("logs")).unwrap();
+        std::fs::write(d.join("logs").join("latest.log"), "[12:00:00] [main/INFO]: Loading Minecraft 1.21.11 with Fabric Loader 0.18.1\n").unwrap();
+        assert_eq!(detect(&d), ("1.21.11".into(), "Fabric".into()));
+        std::fs::write(d.join("logs").join("latest.log"), "[main/INFO]: ModLauncher running: args [--launchTarget, forgeclient, --fml.forgeVersion, 47.2.0, --fml.mcVersion, 1.20.1, --fml.forgeGroup]\n").unwrap();
+        assert_eq!(detect(&d), ("1.20.1".into(), "Forge".into()));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn only_mods_that_run_come_along() {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("cc-mix-{}", uuid::Uuid::new_v4().simple()));
+        let mc = root.join("mc");
+        std::fs::create_dir_all(mc.join("mods")).unwrap();
+        std::fs::create_dir_all(mc.join("resourcepacks")).unwrap();
+        std::fs::write(mc.join("resourcepacks").join("a.zip"), b"x").unwrap();
+        std::fs::write(mc.join("options.txt"), "version:4000\nresourcePacks:[\"vanilla\",\"fabric\",\"file/a.zip\"]\n").unwrap();
+        for (file, dep) in [("a.jar", "1.21.11"), ("b.jar", "1.21.11"), ("old.jar", "1.20.1")] {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(mc.join("mods").join(file)).unwrap());
+            z.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(format!(r#"{{"id":"{file}","depends":{{"minecraft":"{dep}"}}}}"#).as_bytes()).unwrap();
+            z.finish().unwrap();
+        }
+        std::fs::write(mc.join("mods").join("forge.jar"), b"not a mod").unwrap();
+        let paths = crate::paths::Paths::new(root.join("launcher"));
+        crate::store::Profiles::load(&paths).save(&paths).unwrap();
+        let all = Parts { settings: true, keybinds: true, servers: true, packs: true, shaders: true, worlds: true, mods: true };
+        let r = instance_to_profile(&paths, &mc, "Mix", all, &|_, _, _| {}).unwrap();
+        let dir = crate::store::game_dir(&paths, &crate::store::Profiles::load(&paths).get(&r.id));
+        assert!(dir.join("mods").join("a.jar").is_file() && dir.join("mods").join("b.jar").is_file());
+        assert!(!dir.join("mods").join("old.jar").exists() && !dir.join("mods").join("forge.jar").exists());
+        assert_eq!(r.notes.len(), 2, "{:?}", r.notes);
+        assert!(std::fs::read_to_string(dir.join("options.txt")).unwrap().contains(r#"resourcePacks:["vanilla","file/a.zip"]"#));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_zipped_instance() {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("cc-zip-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&root).unwrap();
+        let f = root.join("My Export.zip");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&f).unwrap());
+        for (n, t) in [("Pack/mmc-pack.json", r#"{"components":[{"uid":"net.minecraft","version":"1.21.4"},{"uid":"net.fabricmc.fabric-loader"}]}"#), ("Pack/.minecraft/options.txt", "key_key.jump:key.keyboard.v\n")] {
+            z.start_file(n, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(t.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+        let s = source_from_zip(&f, &root.join("cache")).unwrap();
+        assert_eq!((s.version.as_str(), s.loader.as_str(), s.keybinds, s.name.as_str()), ("1.21.4", "Fabric", 1, "Pack"));
         let _ = std::fs::remove_dir_all(&root);
     }
 }
