@@ -6,6 +6,13 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.1",
+    items: [
+      ["sparkle", "Your locker in the browser", "Settings, Website: see your points, buy cosmetics and change your outfit on comclient.xyz."],
+      ["chat", "Discord linking works again", "Getting a code, blocking and reporting players had stopped working in the launcher."],
+    ],
+  },
+  {
     version: "0.9.0",
     items: [
       ["chat", "Status above your name", "Pick a picture and write a short text. Everyone with the new Com Client version sees it."],

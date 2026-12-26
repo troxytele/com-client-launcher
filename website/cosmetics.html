@@ -17,12 +17,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="stylesheet" href="/assets/style.css?v=a383e448">
-  <link rel="stylesheet" href="/assets/pages.css?v=e4f28314">
+  <link rel="stylesheet" href="/assets/pages.css?v=983d8971">
   <script src="/assets/i18n.js?v=440b08b4"></script>
   <script src="/assets/main.js?v=4d2a617e" defer></script>
   <script src="/assets/site.js?v=d7799ddd" defer></script>
   <script src="/assets/viewer.js?v=b1ed9025" defer></script>
-  <script src="/assets/cosmetics.js?v=1527ce6c" defer></script>
+  <script src="/assets/cosmetics.js?v=d55eab58" defer></script>
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -47,6 +47,7 @@
       <h2>Try everything on</h2>
       <p>Click something and your player wears it. Type your Minecraft name and every picture shows your own skin, and press Background to put the player in a block world.</p>
     </section>
+    <div class="g-account glass" id="g-account"></div>
     <section class="gallery">
       <div class="g-stage glass">
         <div class="g-view" id="g-view"><canvas id="g-canvas" aria-label="3D preview"></canvas></div>
@@ -81,6 +82,7 @@
           <button class="tab" data-kind="nametags">Name tags</button>
           <button class="tab" data-kind="icons">Icons</button>
           <button class="tab" data-kind="emotes">Emotes</button>
+          <button class="tab" data-kind="status" hidden>Status</button>
         </div>
         <div class="g-filter"><input id="g-search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search this category"><button class="g-new-only" id="g-new-only" type="button" aria-pressed="false" hidden>✦ New only</button></div>
         <div class="g-colors" id="g-colors" hidden></div>

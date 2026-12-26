@@ -7,6 +7,7 @@ import { toast } from "../stores";
 import Icon from "../components/Icon";
 import { Spinner, Switch } from "../components/Ui";
 import DiscordLink from "../components/DiscordLink";
+import WebsiteLogin from "../components/WebsiteLogin";
 import { SCENES } from "../scenes";
 import { getLook, isHex, Look, onLook, setLook, THEMES } from "../theme";
 import { getSounds, setSounds, sfx, SoundPrefs } from "../sounds";
@@ -189,6 +190,7 @@ export default function Settings({ info, reload, running }: { info: Info; reload
           <Switch on={s.discord_rpc} onChange={(v) => setSetting({ ...s, discord_rpc: v })} />
         </div>
         <DiscordLink />
+        <WebsiteLogin />
         <div className="setting">
           <div>
             <b>Repair game files</b>

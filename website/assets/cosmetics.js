@@ -29,6 +29,10 @@
     if (catalog) render();
   }).catch(() => {});
   function priceTag(id) {
+    if (me) {
+      const it = me.items.get(SHOP_KIND[kind] + ":" + id);
+      if (it && it.owned) return el("span", "g-price free", it.price ? "Yours" : "Free");
+    }
     if (!prices) return null;
     const p = prices.get(SHOP_KIND[kind] + ":" + id) ?? null;
     if (p === null) return null;
@@ -83,11 +87,13 @@
   const hex = (n) => "#" + (n & 0xffffff).toString(16).padStart(6, "0");
 
   function apply() {
+    showAccount();
     if (!viewer) return;
     const cape = look.cape !== "none" ? capeUrl(look.cape) : null;
     const wings = look.wings !== "none" ? `/assets/cosmetics/wings/${look.wings}.png` : null;
     viewer.setLook(look, cape, wings);
     showNametag();
+    showStatus();
     showPet();
     const w = $("g-wearing");
     w.textContent = "";
@@ -244,6 +250,218 @@
     return plain;
   }
 
+  // ------------------------------------------------------------------ your account: signed in with a code from the launcher
+  const TOKEN = "cc-web-token";
+  const STATUS = [["none", "No picture"], ["st_tiktok", "TikTok"], ["st_twitch", "Twitch"], ["st_youtube", "YouTube"], ["st_kick", "Kick"], ["st_instagram", "Instagram"], ["st_snapchat", "Snapchat"], ["st_x", "X"],
+    ["st_discord", "Discord"], ["st_spotify", "Spotify"], ["st_soundcloud", "SoundCloud"], ["st_steam", "Steam"], ["st_roblox", "Roblox"], ["st_reddit", "Reddit"], ["st_telegram", "Telegram"], ["st_github", "GitHub"],
+    ["st_sleep", "Away"], ["trophy", "Winning"]];
+  let me = null; // {name, points, items: Map "kind:id" -> item, look: as the server has it}
+  let saving = false;
+  let note = ""; // the last answer (an error, or what was just done)
+  let asked = ""; // the item whose Buy button was pressed once
+  let token = "";
+  try {
+    token = localStorage.getItem(TOKEN) || "";
+  } catch { /* private window */ }
+  function keepToken(t) {
+    token = t;
+    try {
+      if (t) localStorage.setItem(TOKEN, t);
+      else localStorage.removeItem(TOKEN);
+    } catch { /* private window: signed in until the page is closed */ }
+  }
+  async function web(path, body) {
+    const r = await fetch(API + "/web/" + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Accept: "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const out = await r.json().catch(() => null);
+    if (!r.ok) {
+      if (r.status === 401 && path !== "login") signedOut();
+      throw new Error((out && typeof out.detail === "string" && out.detail) || `Error ${r.status}`);
+    }
+    return out;
+  }
+  function signedOut() {
+    keepToken("");
+    me = null;
+    document.querySelector('.g-tabs .tab[data-kind="status"]').hidden = true;
+    if (kind === "status") document.querySelector('.g-tabs .tab[data-kind="capes"]').click();
+  }
+  const has = (f, id) => id === "none" || !!me.items.get(SHOP_KIND[f] + ":" + id)?.owned;
+  /** What you try on but don't have yet. */
+  const missing = () => (me ? Object.entries(FIELD).filter(([k, f]) => look[f] !== "none" && !has(k, look[f])).map(([k, f]) => me.items.get(SHOP_KIND[k] + ":" + look[f])).filter(Boolean) : []);
+  const WORN = [...Object.values(FIELD), "haloColor", "hatColor", "auraColor", "statusIcon", "statusText"];
+  const changed = () => me && WORN.some((f) => (look[f] ?? "") !== (me.look[f] ?? ""));
+
+  async function loadMe(wearIt) {
+    const r = await web("me");
+    me = { name: r.name, points: r.wallet.points, items: new Map(r.items.map((i) => [i.kind + ":" + i.id, i])), look: r.look };
+    document.querySelector('.g-tabs .tab[data-kind="status"]').hidden = false;
+    look.statusIcon = r.look.statusIcon;
+    look.statusText = r.look.statusText;
+    if (wearIt) for (const f of WORN) if (r.look[f] !== undefined) look[f] = r.look[f];
+    $("g-skin-name").value = r.name;
+    wearSkin([`${API}/public/skin/${r.uuid}`, ...window.CC.STEVE], r.model === "slim", r.name);
+    apply();
+  }
+  async function signIn(code) {
+    note = "";
+    try {
+      const r = await web("login", { code });
+      keepToken(r.token);
+      await loadMe(true);
+      note = "You're signed in. What you save here, you wear in game a few seconds later.";
+    } catch (e) {
+      note = e.message;
+    }
+    showAccount(true);
+  }
+  async function save() {
+    if (saving || !me) return;
+    saving = true;
+    note = "";
+    showAccount(true);
+    try {
+      const mine = { ...me.look, ...Object.fromEntries(WORN.map((f) => [f, look[f] ?? me.look[f]])) };
+      for (const [k, f] of Object.entries(FIELD)) if (!has(k, mine[f])) mine[f] = "none"; // tried on, not bought
+      const r = await web("look", mine);
+      if (mine.statusText && !r.statusText) note = "Your status has a link or a bad word in it, so it isn't shown.";
+      else note = "Saved. In game you wear it in a few seconds.";
+      look.statusText = r.statusText;
+      for (const f of Object.keys(me.look)) if (r[f] !== undefined) me.look[f] = r[f];
+    } catch (e) {
+      note = e.message;
+    }
+    saving = false;
+    apply();
+    if (kind === "status") render();
+    showAccount(true);
+  }
+  async function buy(it) {
+    const key = it.kind + ":" + it.id;
+    if (asked !== key) {
+      asked = key; // points are spent with the second press
+      return showAccount(true);
+    }
+    asked = "";
+    saving = true;
+    showAccount(true);
+    try {
+      const r = await web("buy", { kind: it.kind, id: it.id });
+      me.points = r.wallet.points;
+      for (const i of me.items.values()) if (i.kind === it.kind && (i.id === it.id || (i.variant_of || i.id) === (it.variant_of || it.id))) i.owned = true;
+      note = `${it.name} is yours. Press Save to wear it in game.`;
+    } catch (e) {
+      note = e.message;
+    }
+    saving = false;
+    render();
+    showAccount(true);
+  }
+
+  let shownAs = "";
+  /** The bar over the locker. Built again only when something in it changed, so typing a code isn't interrupted. */
+  function showAccount(force) {
+    const box = $("g-account");
+    const need = missing();
+    const state = JSON.stringify([!!me, me?.points, need.map((i) => i.id), changed(), saving, note, asked]);
+    if (!force && state === shownAs) return;
+    shownAs = state;
+    const typed = box.querySelector("input")?.value || "";
+    box.textContent = "";
+    const say = (t) => t && box.append(el("p", "g-acc-note", t));
+    if (!me) {
+      const txt = el("div", "grow");
+      txt.append(el("b", null, "Wear it in game"), el("small", null, "Sign in with a code from the launcher: Settings, Website, Sign in. You see your points, buy cosmetics and change your outfit right here."));
+      const form = el("form", "g-acc-form");
+      const input = el("input");
+      Object.assign(input, { placeholder: "Your code", maxLength: 14, autocomplete: "off", spellcheck: false, value: typed });
+      input.setAttribute("aria-label", "Sign-in code from the launcher");
+      const go = el("button", "btn primary small", "Sign in");
+      form.append(input, go);
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return input.focus();
+        go.disabled = true;
+        signIn(input.value);
+      });
+      box.append(txt, form);
+      return say(note);
+    }
+    const who = el("div", "grow");
+    const name = el("b", "notranslate", me.name);
+    const pts = el("small");
+    pts.append(window.CC.coins(me.points, 14));
+    who.append(name, pts);
+    const btn = el("button", "btn primary small g-save", saving ? "Saving…" : changed() ? "Save" : "Saved");
+    btn.type = "button";
+    btn.disabled = saving || !changed();
+    btn.addEventListener("click", save);
+    const out = el("button", "btn ghost small", "Sign out");
+    out.type = "button";
+    out.addEventListener("click", async () => {
+      await web("logout", {}).catch(() => {});
+      signedOut();
+      note = "";
+      render();
+      showAccount(true);
+    });
+    box.append(who, btn, out);
+    for (const it of need) {
+      const row = el("div", "g-buy");
+      const cant = it.only === "advent" ? "Advent calendar only" : it.season && !(Date.now() / 1000 >= it.season.start && Date.now() / 1000 < it.season.end) ? "Not in the shop right now" : me.points < it.price ? `${(it.price - me.points).toLocaleString()} points missing` : "";
+      row.append(el("span", "grow", it.name));
+      if (cant) row.append(el("small", null, cant));
+      else {
+        row.append(window.CC.coins(it.price, 14));
+        const b = el("button", "btn primary small" + (asked === it.kind + ":" + it.id ? " sure" : ""), asked === it.kind + ":" + it.id ? "Really buy?" : "Buy");
+        b.type = "button";
+        b.disabled = saving;
+        b.addEventListener("click", () => buy(it));
+        row.append(b);
+      }
+      box.append(row);
+    }
+    say(note);
+  }
+
+  function showStatus() {
+    const tag = $("g-nametag");
+    $("g-status")?.remove();
+    if (!me || (!look.statusText && (look.statusIcon || "none") === "none")) return;
+    const s = el("div", "g-status");
+    s.id = "g-status";
+    if (look.statusIcon && look.statusIcon !== "none") s.append(iconImg(look.statusIcon, ""));
+    if (look.statusText) s.append(el("span", "notranslate", look.statusText));
+    tag.before(s);
+  }
+  function renderStatus(box) {
+    const f = el("div", "g-status-form");
+    f.append(el("b", null, "Your status"), el("small", null, "A line above your name that everyone with Com Client sees. No links or bad words."));
+    const input = el("input");
+    Object.assign(input, { placeholder: "For example: Live now", maxLength: 28, value: look.statusText || "", spellcheck: false });
+    input.setAttribute("aria-label", "Your status");
+    input.addEventListener("input", () => {
+      look.statusText = input.value.replace(/\s+/g, " ").trimStart();
+      showStatus();
+      showAccount();
+    });
+    f.append(input);
+    box.append(f);
+    for (const [id, name] of STATUS) {
+      const b = el("button", "g-item" + ((look.statusIcon || "none") === id ? " on" : ""));
+      b.append(id === "none" ? el("span", "art none", "✕") : iconImg(id, "art nameicon"), el("small", null, name));
+      b.addEventListener("click", () => {
+        look.statusIcon = id;
+        apply();
+        render();
+      });
+      box.append(b);
+    }
+  }
+
   /** Puts a skin on the big player and on every card. */
   function wearSkin(urls, slim, name) {
     viewer?.setSkin(urls, slim);
@@ -320,13 +538,19 @@
   }
 
   function render() {
+    showAccount();
     const box = $("g-items");
     stopCard?.();
     stopCard = null;
     box.textContent = "";
     $("g-colors").hidden = true;
+    document.querySelector(".g-filter").hidden = kind === "status";
     if (kind === "emotes") {
       renderEmotes(box);
+      return;
+    }
+    if (kind === "status") {
+      renderStatus(box);
       return;
     }
     const field = FIELD[kind];
@@ -401,6 +625,7 @@
   }
 
   function pick(id) {
+    note = asked = "";
     look[FIELD[kind]] = id;
     apply();
     render();
@@ -476,6 +701,7 @@
   $("g-clear").addEventListener("click", () => {
     if (!catalog) return;
     for (const f of Object.values(FIELD)) look[f] = "none";
+    asked = "";
     playEmote(null);
     refresh();
   });
@@ -517,7 +743,7 @@
   // ---- what's new: a dot on tabs with new items, a "New only" filter, and the strip of new things at the top
   const newBtn = $("g-new-only");
   function syncNewFilter() {
-    const has = catalog && catalog[kind].some((i) => i.new);
+    const has = catalog && catalog[kind]?.some((i) => i.new);
     newBtn.hidden = !has;
     newBtn.classList.toggle("on", newOnly);
     newBtn.setAttribute("aria-pressed", String(newOnly));
@@ -528,7 +754,7 @@
     render();
   });
   function markNewTabs() {
-    document.querySelectorAll(".g-tabs .tab").forEach((t) => t.classList.toggle("has-new", catalog[t.dataset.kind]?.some((i) => i.new)));
+    document.querySelectorAll(".g-tabs .tab").forEach((t) => t.classList.toggle("has-new", !!catalog[t.dataset.kind]?.some((i) => i.new)));
     syncNewFilter();
   }
   fetch("/assets/cosmetics/catalog.json")
@@ -563,6 +789,11 @@
       markNewTabs();
       apply();
       render();
+      // signed in: your own skin and outfit. The launcher opens the page with the code after the #, which never reaches a server log
+      const code = /^#login=([\w-]{8,14})$/.exec(location.hash)?.[1];
+      if (code) history.replaceState(null, "", location.pathname + location.search);
+      if (code && !token) return void signIn(code);
+      if (token) return void loadMe(!shared).catch((e) => ((note = token ? e.message : ""), showAccount(true)));
       // the name you typed in last time: your skin is back on everything
       let mine = "";
       try {

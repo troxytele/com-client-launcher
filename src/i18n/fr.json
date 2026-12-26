@@ -1025,7 +1025,17 @@
 "· server list": "· liste des serveurs",
 "· you have everything unlocked": "· tu as tout débloqué",
 "Necklaces": "Colliers",
-"Emotes": "Emotes"
+"Emotes": "Emotes",
+"Website": "Site web",
+"Your browser opens signed in. On another device, type this code on comclient.xyz. Never give it to anybody: it opens your account.": "Ton navigateur s'ouvre connecté. Sur un autre appareil, saisis ce code sur comclient.xyz. Ne le donne à personne : il ouvre ton compte.",
+"Signed in with": "Connecté avec",
+"See your points, buy cosmetics and change your outfit and status in the browser": "Vois tes points, achète des cosmétiques et change ta tenue et ton statut dans le navigateur",
+"Sign out everywhere": "Se déconnecter partout",
+"Signed out everywhere": "Déconnecté partout",
+"Your locker in the browser": "Ton vestiaire dans le navigateur",
+"Settings, Website: see your points, buy cosmetics and change your outfit on comclient.xyz.": "Paramètres, Site web : vois tes points, achète des cosmétiques et change ta tenue sur comclient.xyz.",
+"Discord linking works again": "La liaison Discord remarche",
+"Getting a code, blocking and reporting players had stopped working in the launcher.": "Obtenir un code, bloquer et signaler des joueurs ne marchait plus dans le launcher."
 },
 "templates": {
 "{0} keybinds": "{0} touches",

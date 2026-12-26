@@ -540,3 +540,23 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 .release.quiet li::before { content: none; }
 
 .art.worn { width: 92px; height: 92px; margin: -4px 0; object-fit: contain; image-rendering: auto; }
+
+/* the locker's account bar: sign in with a code, points, save, buy */
+.g-account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px; margin-bottom: 14px; border-radius: 18px; }
+.g-account .grow { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
+.g-account small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.g-acc-form { display: flex; gap: 6px; }
+.g-acc-form input { width: 150px; font: inherit; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line2); border-radius: 11px; padding: 8px 12px; }
+.g-acc-form input::placeholder { text-transform: none; letter-spacing: 0; color: #8c8b99; }
+.g-acc-note { flex-basis: 100%; margin: 0; font-size: 13.5px; color: var(--text); }
+.g-account .btn:disabled { opacity: .5; cursor: default; }
+.g-buy { flex-basis: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 14px; }
+.g-buy .grow { display: block; min-width: 0; }
+.g-buy .btn.sure { background: #ffd36b; color: #1a1300; }
+.g-status { position: absolute; z-index: 2; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 99px; background: rgba(0,0,0,.55); border: 1px solid var(--line2); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.g-status img { width: 15px; height: 15px; }
+.g-status + .g-nametag { top: 38px; }
+.g-status-form { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.g-status-form small { color: var(--muted); }
+.g-status-form input { font: inherit; font-size: 15px; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line2); border-radius: 11px; padding: 9px 14px; }
+.g-tabs .tab[hidden], .g-filter[hidden] { display: none; }
