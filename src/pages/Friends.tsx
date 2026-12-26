@@ -299,7 +299,7 @@ function ChatView({ uuid, name, onChanged }: { uuid: string; name: string; onCha
   const [blocking, setBlocking] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     api.serverGet<Chat>("/chats/" + uuid).then(setChat).catch((e) => toast(msg(e), "error"));
@@ -313,7 +313,9 @@ function ChatView({ uuid, name, onChanged }: { uuid: string; name: string; onCha
 
   const count = chat?.messages.length ?? 0;
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: count ? "smooth" : "auto" });
+    // only the list itself: scrollIntoView would also push the whole window up, and nothing brings it back
+    const l = list.current;
+    l?.scrollTo({ top: l.scrollHeight, behavior: count ? "smooth" : "auto" });
   }, [count]);
 
   async function send() {
@@ -378,7 +380,7 @@ function ChatView({ uuid, name, onChanged }: { uuid: string; name: string; onCha
           </div>
         </Modal>
       )}
-      <div className="chat-msgs">
+      <div className="chat-msgs" ref={list}>
         {!chat ? (
           <div className="center pad">
             <Spinner />
@@ -408,7 +410,6 @@ function ChatView({ uuid, name, onChanged }: { uuid: string; name: string; onCha
         {chat && chat.messages.length > 0 && chat.messages[chat.messages.length - 1].from !== uuid && chat.other_read >= chat.messages[chat.messages.length - 1].at && (
           <div className="msg-seen">Seen</div>
         )}
-        <div ref={end} />
       </div>
       {chat?.request ? (
         <div className="chat-request">

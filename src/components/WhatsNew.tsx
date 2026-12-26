@@ -7,7 +7,11 @@ import { Modal } from "./Ui";
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
     version: "0.8.9",
-    items: [["link", "Link your Discord", "The Discord button on the left gives you the code that links your account, on every page."]],
+    items: [
+      ["link", "Link your Discord", "The Discord button on the left gives you the code that links your account, on every page."],
+      ["chat", "Chats stay in place", "Opening a chat no longer pushes the whole window up."],
+      ["download", "Import button back in view", "Copying settings from another launcher fits in narrow windows and longer languages."],
+    ],
   },
   {
     version: "0.8.8",

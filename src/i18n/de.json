@@ -1,5 +1,9 @@
 {
 "exact": {
+"Chats stay in place": "Chats bleiben an ihrem Platz",
+"Opening a chat no longer pushes the whole window up.": "Beim Öffnen eines Chats rutscht nicht mehr das ganze Fenster nach oben.",
+"Import button back in view": "Import-Button wieder sichtbar",
+"Copying settings from another launcher fits in narrow windows and longer languages.": "Einstellungen aus einem anderen Launcher zu kopieren passt jetzt auch in schmale Fenster und längere Sprachen.",
 "Loading...": "Lädt...",
 "Link your Discord account": "Discord-Konto verknüpfen",
 "Add a Microsoft account first": "Füge zuerst ein Microsoft-Konto hinzu",
@@ -982,6 +986,10 @@
 "Bringing your settings from a newer profile into a 1.8.9 one keeps your keybinds.": "Wenn du Einstellungen aus einem neueren Profil in eines mit 1.8.9 holst, bleiben deine Tasten erhalten."
 },
 "templates": {
+"{0} keybinds": "{0} Tasten",
+"Last seen {0} d ago": "Zuletzt online vor {0} T.",
+"Last seen {0} h ago": "Zuletzt online vor {0} Std.",
+"Last seen {0} min ago": "Zuletzt online vor {0} Min.",
 "Tasks {0} / {1}": "Aufgaben {0} / {1}",
 "Weekly task: {0}": "Wochenaufgabe: {0}",
 "Weekly task done: {0}. +{1} points": "Wochenaufgabe geschafft: {0}. +{1} Punkte",

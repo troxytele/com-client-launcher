@@ -79,6 +79,8 @@ select {
   display: flex;
   flex-direction: column;
   position: relative;
+  /* clip, not hidden: the window can never be scrolled, also not by focusing something further down */
+  overflow: clip;
 }
 .bg {
   position: absolute;
@@ -868,6 +870,8 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 12px;
 }
 .block-head h2 {
@@ -1342,8 +1346,9 @@ html[data-theme="black"] .sweep {
 .content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   padding: 6px 22px 20px;
-  overflow: hidden;
+  overflow: clip;
   animation: fade-in 0.28s ease;
 }
 @keyframes fade-in {
@@ -1676,6 +1681,7 @@ html[data-theme="black"] .rail button.on svg {
 .main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -2428,8 +2434,9 @@ html[data-theme="black"] .news-tag {
 }
 .import-what {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 10px 18px;
   margin-bottom: 6px;
 }
 .import-what label {
