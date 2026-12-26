@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.4",
+    items: [["sparkle", "Four emotes are gone", "Crowd Clap, Robot Moves, Conductor and Victory Spin were removed."]],
+  },
+  {
     version: "0.9.3",
     items: [
       ["sparkle", "Black looks black", "The Black square in Settings, Appearance is black now, not white."],
