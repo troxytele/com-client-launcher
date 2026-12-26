@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.6",
+    items: [["sparkle", "Hmph without the storm", "The Hmph emote no longer has a storm cloud over your head."]],
+  },
+  {
     version: "0.9.5",
     items: [
       ["sparkle", "Six new emotes", "Moonwalk, Chicken Dance, Floss, The Worm, Noodle Arms and Hmph, each with its own effects. Playing them needs the new Com Client version."],

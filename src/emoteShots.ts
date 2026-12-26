@@ -19,7 +19,7 @@ const BEST: Record<string, number> = { wave: 0.45, clap: 0.42, cake: 0.3, popcor
   air_guitar: 0.31, grand_bow: 0.5, tantrum: 0.43, bobblehead: 0.23, zen_float: 0.38, snow_angel: 0.58, push_ups: 0.38, jumping_jacks: 0.57, sleepy_nod: 0.48, moon_hop: 0.34, drama_faint: 0.13, brrr: 0.41, snowball_throw: 0.48, hot_cocoa: 0.22, rocket_launch: 0.6,
   moonwalk: 0.157, chicken_dance: 0.116, floss: 0.218, worm: 0.274, noodle_arms: 0.321, hmph: 0.315 };
 /** Emotes that need more room than a standing player: half as wide, half as high (pixels). */
-const WIDE: Record<string, [number, number]> = { moonwalk: [19, 18], worm: [23, 16], noodle_arms: [34, 23], hmph: [15, 22], chicken_dance: [18, 19] };
+const WIDE: Record<string, [number, number]> = { moonwalk: [19, 18], worm: [23, 16], noodle_arms: [34, 23], chicken_dance: [18, 19] };
 const CAR = new Set(["larp", "maybach_bounce"]);
 
 function stage(): Stage {
