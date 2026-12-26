@@ -4,19 +4,23 @@ import hoverUrl from "./assets/sounds/hover.ogg";
 
 export type SoundPrefs = { on: boolean; volume: number };
 const KEY = "sounds";
+/** Quiet unless you turn it up: the slider's lowest step. Before 0.9.3 it was 0.45. */
+const VOLUME = 0.05;
+const OLD_VOLUME = 0.45;
 
 export function getSounds(): SoundPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { on: v.on !== false, volume: typeof v.volume === "number" ? v.volume : 0.45 };
+    const untouched = typeof v.volume !== "number" || (!v.v && v.volume === OLD_VOLUME);
+    return { on: v.on !== false, volume: untouched ? VOLUME : v.volume };
   } catch {
-    return { on: true, volume: 0.45 };
+    return { on: true, volume: VOLUME };
   }
 }
 
 export function setSounds(p: SoundPrefs) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    localStorage.setItem(KEY, JSON.stringify({ ...p, v: 2 }));
   } catch {
     // ignore
   }

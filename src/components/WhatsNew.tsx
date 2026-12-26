@@ -6,6 +6,13 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.3",
+    items: [
+      ["sparkle", "Black looks black", "The Black square in Settings, Appearance is black now, not white."],
+      ["gear", "Quieter clicks", "Button sounds start at the lowest volume. Settings, Sounds turns them up."],
+    ],
+  },
+  {
     version: "0.9.2",
     items: [
       ["user", "Every account keeps its own look", "Switching accounts no longer carries over cosmetics, status or shield from the one before."],

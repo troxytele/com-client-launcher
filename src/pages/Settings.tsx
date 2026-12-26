@@ -60,7 +60,7 @@ export default function Settings({ info, reload, running }: { info: Info; reload
         <div className="themes">
           {THEMES.map((t) => (
             <button key={t.id} className={"theme-swatch" + (look.theme === t.id ? " on" : "")} onClick={() => setLook({ ...look, theme: t.id })}>
-              <i style={{ background: `linear-gradient(135deg, ${t.hi}, ${t.accent} 55%, ${t.accent2})` }}>
+              <i style={t.id === "black" ? { background: "linear-gradient(135deg, #2a2a2e, #0a0a0b 55%, #000000)", color: "#ffffff" } : { background: `linear-gradient(135deg, ${t.hi}, ${t.accent} 55%, ${t.accent2})` }}>
                 {look.theme === t.id && <Icon name="check" size={16} />}
               </i>
               {t.name}
