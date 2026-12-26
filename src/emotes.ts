@@ -355,5 +355,47 @@ export const EMOTES: EmoteInfo[] = [
     "desc": "Light it, run, enjoy the sky.",
     "emoji": "🎆",
     "new": true
+  },
+  {
+    "id": "moonwalk",
+    "name": "Moonwalk",
+    "desc": "Forwards is overrated.",
+    "emoji": "🕺",
+    "new": true
+  },
+  {
+    "id": "chicken_dance",
+    "name": "Chicken Dance",
+    "desc": "Bawk. Bawk. Bawk.",
+    "emoji": "🐔",
+    "new": true
+  },
+  {
+    "id": "floss",
+    "name": "Floss",
+    "desc": "Too fast to follow.",
+    "emoji": "⚡",
+    "new": true
+  },
+  {
+    "id": "worm",
+    "name": "The Worm",
+    "desc": "The floor is yours.",
+    "emoji": "🪱",
+    "new": true
+  },
+  {
+    "id": "noodle_arms",
+    "name": "Noodle Arms",
+    "desc": "No bones, no problem. You can walk with it.",
+    "emoji": "🍜",
+    "new": true
+  },
+  {
+    "id": "hmph",
+    "name": "Hmph",
+    "desc": "I am not talking to you.",
+    "emoji": "😤",
+    "new": true
   }
 ];

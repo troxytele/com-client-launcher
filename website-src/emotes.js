@@ -93,6 +93,7 @@ function keyframes(json) {
     loopFrom: loop ? back / 20 : -1,
     loopLen: span / 20,
     hidden: (json.comclient_hide || []).map(part),
+    noodle: !!json.comclient_noodle,
     bursts: (json.comclient_particles || []).map((b) => ({ t: b.tick / 20, count: b.count ?? 5, part: b.part || "head" })),
     sample(sec) {
       const ticks = Math.max(0, sec * 20);
@@ -113,6 +114,7 @@ function keyframes(json) {
       s.whole = [0, 1, 2, 3, 4, 5, 7, 8, 9].map((c) => or(get("whole", c), c > 6 ? 1 : 0));
       s.prop = [0, 1, 2, 3, 4, 5, 7, 8].map((c) => (Number.isNaN(get("prop", c)) ? (c === 7 ? 1 : 0) : get("prop", c)));
       s.weight = w;
+      s.tick = tick + ticks - t0;
       return s;
     },
   };
@@ -224,6 +226,60 @@ function bentBox(x0, y0, z0, w, h, d, u, v, r0, r1, grow) {
   return { g, set };
 }
 
+/**
+ * Noodle Arms (EmoteRig.noodle in the game): an arm of many short pieces, a wave runs through it. The shoulder and the hand
+ * keep their size, what is between them gets long. set(sine and cosine of the wave, how long 0..1, the elbow's bend).
+ */
+const NOODLE = 16;
+function noodle(x0, w, u, v, grow, left) {
+  const quads = NOODLE * 4 + 2, P = new Float32Array(quads * 18), N = new Float32Array(quads * 18), T = new Float32Array(quads * 12);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(T, 2));
+  g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
+  const x1 = x0 - grow, x2 = x0 + w + grow, z1 = -2 - grow, z2 = 2 + grow, d = 4, f4 = u, f5 = u + d, f6 = f5 + w, f7 = f6 + w, f8 = f6 + d, f9 = f8 + w, b = v + d;
+  const rows = Array.from({ length: NOODLE + 1 }, (_, k) => (k === 0 ? 0 : k === NOODLE ? 12 : 3 + ((k - 1) * 6) / (NOODLE - 2)));
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const set = (sin, cos, k, bend) => {
+    if (left) (sin = -sin), (cos = -cos);
+    const rings = [], turns = [];
+    p.set(0, -2 - grow, 0);
+    q.identity();
+    for (let i = 0; i <= NOODLE; i++) {
+      rings.push([[x1, z1], [x2, z1], [x2, z2], [x1, z2]].map(([x, z]) => new THREE.Vector3(x, 0, z).applyQuaternion(q).add(p)));
+      turns.push(q.clone());
+      if (i === NOODLE) break;
+      const row = rows[i + 1] - rows[i], end = i === 0 || i === NOODLE - 1;
+      p.add(new THREE.Vector3(0, end ? row + grow : row * (1 + 3.2 * k), 0).applyQuaternion(q));
+      const a = (i * 2 * PI * 1.45) / NOODLE, m = k * Math.sqrt((i + 1) / NOODLE);
+      q.multiply(new THREE.Quaternion().setFromEuler(e.set(bend / NOODLE + 0.48 * m * (Math.sin(a) * cos - Math.cos(a) * sin), 0, (left ? -1 : 1) * 0.42 * m * (Math.cos(a) * cos + Math.sin(a) * sin))));
+    }
+    let n = 0;
+    const quad = (t, nx, ny, nz, ...c) => {
+      const o = new THREE.Vector3(nx, ny, nz).applyQuaternion(t);
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const [r, a, b2] = c[i];
+        P.set([r.x, r.y, r.z], n * 3), N.set([o.x, o.y, o.z], n * 3), T.set([a / 64, 1 - b2 / 64], n * 2);
+        n++;
+      }
+    };
+    const A = rings[0], Z = rings[NOODLE];
+    quad(turns[0], 0, -1, 0, [A[2], f6, v], [A[3], f5, v], [A[0], f5, b], [A[1], f6, b]);
+    quad(turns[NOODLE], 0, 1, 0, [Z[1], f7, b], [Z[0], f6, b], [Z[3], f6, v], [Z[2], f7, v]);
+    for (let i = 0; i < NOODLE; i++) {
+      const [a, c, t] = [rings[i], rings[i + 1], turns[i]], V1 = b + rows[i], V2 = b + rows[i + 1];
+      quad(t, -1, 0, 0, [a[0], f5, V1], [a[3], f4, V1], [c[3], f4, V2], [c[0], f5, V2]);
+      quad(t, 0, 0, -1, [a[1], f6, V1], [a[0], f5, V1], [c[0], f5, V2], [c[1], f6, V2]);
+      quad(t, 1, 0, 0, [a[2], f8, V1], [a[1], f6, V1], [c[1], f6, V2], [c[2], f8, V2]);
+      quad(t, 0, 0, 1, [a[3], f9, V1], [a[2], f8, V1], [c[2], f8, V2], [c[3], f9, V2]);
+    }
+    g.boundingBox = null;
+    for (const k2 of ["position", "uv", "normal"]) g.attributes[k2].needsUpdate = true;
+  };
+  return { g, set };
+}
+
 const M = () => new THREE.Matrix4();
 const move = (x, y, z) => M().makeTranslation(x, y, z);
 const turn = (p, y, r) => M().makeRotationFromEuler(new THREE.Euler(p, y, r, "ZYX"));
@@ -269,12 +325,24 @@ function makeRig(player) {
     };
     made[p] = p === "head" ? [half(0, 8, true, true)] : [half(0, 6, true, true), half(6, 12, true, true)];
   }
+  const long = {}; // Noodle Arms
+  const stretch = (p) => {
+    if (long[p]) return long[p];
+    const [x, , , bw, , , u, v, lu, lv, g] = DEF[p], o = new THREE.Group();
+    const A = noodle(x, bw, u, v, 0, p === "leftArm"), B = noodle(x, bw, lu, lv, g, p === "leftArm");
+    const b = new THREE.Mesh(B.g, outer);
+    b.renderOrder = 1;
+    o.matrixAutoUpdate = false;
+    o.add(new THREE.Mesh(A.g, inner), b);
+    root.add(o);
+    return (long[p] = { o, set: (...n) => (A.set(...n), B.set(...n)) });
+  };
   const upper = M(); // what the torso's fold does to the head and the arms
   return {
     root,
     arm: { rightArm: M(), leftArm: M() },
     /** s: parts (6 numbers each), bend; hidden: parts that aren't drawn. Moves the real parts along. */
-    apply(s, hidden) {
+    apply(s, hidden, noodles) {
       if (inner.map !== skin.map) {
         inner.map = outer.map = skin.map; // another skin was loaded
         inner.needsUpdate = outer.needsUpdate = true;
@@ -296,6 +364,12 @@ function makeRig(player) {
         const show = !hidden.includes(p);
         a.visible = show;
         if (b) b.visible = show;
+        if (noodles && p.endsWith("Arm")) {
+          const n = stretch(p);
+          n.o.matrix.copy(top);
+          n.set(s.prop[0], s.prop[1], s.prop[7 - 1] * s.weight, s.bend[p] || 0);
+          a.visible = b.visible = false;
+        }
         if (this.arm[p]) this.arm[p].copy(top);
         const real = skin[p];
         real.matrixAutoUpdate = false;
@@ -534,6 +608,42 @@ function makeThing(id) {
   };
 }
 
+// Effects of an emote (EmoteFx.java): small boxes, each with a place, turn and size for every tick it is there
+// (made by tools/emotes/r3emotes.py, the same file as in the game)
+const EFFECTS = new Set(["moonwalk", "chicken_dance", "floss", "worm", "hmph"]);
+function makeEffects(data) {
+  const made = [], group = new THREE.Group(), mats = new Map();
+  const items = data.items.map((i) => {
+    const [x0, y0, z0, x1, y1, z1] = i.b, g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const key = i.c + (i.g ? "g" : "");
+    if (!mats.has(key)) mats.set(key, i.g ? new THREE.MeshBasicMaterial({ color: i.c }) : new THREE.MeshStandardMaterial({ color: i.c }));
+    const m = new THREE.Mesh(g, mats.get(key));
+    m.frustumCulled = false;
+    made.push(g);
+    group.add(m);
+    return { m, t: i.t, k: i.k };
+  });
+  made.push(...mats.values());
+  const q = new THREE.Quaternion();
+  return {
+    group,
+    show(s) {
+      for (const { m, t, k } of items) {
+        const at = s.tick - t, i = Math.floor(at);
+        m.visible = at >= 0 && i < k.length - 1;
+        if (!m.visible) continue;
+        const a = k[i], b = k[i + 1], f = at - i, size = (a[7] + (b[7] - a[7]) * f) * s.weight;
+        m.visible = size > 0.03;
+        if (!m.visible) continue;
+        m.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f);
+        m.quaternion.set(a[3], a[4], a[5], a[6]).slerp(q.set(b[3], b[4], b[5], b[6]), f);
+        m.scale.setScalar(size);
+      }
+    },
+    dispose: () => made.forEach((x) => x.dispose()),
+  };
+}
+
 // Rocket Launch (EmoteProps.java): the rocket on its stick, then a ball of sparks; its pitch is the burst (10 to 190 degrees)
 const SPARKS = [0xffd75a, 0xff5a4e, 0xffffff, 0x5ac8ff, 0xffd75a, 0xff7ac0];
 function makeRocket() {
@@ -590,7 +700,8 @@ function makeRocket() {
 
 // ---------------------------------------------------------------- loading
 const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
-  "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch"]);
+  "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch",
+  "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph"]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {
@@ -600,7 +711,8 @@ export function loadEmote(id) {
       if (KEYFRAMED.has(id)) {
         const k = keyframes(await fetch(`${BASE}/anim/${id}.json`).then((r) => r.json()));
         const props = id === "maybach_bounce" || id === "money_spread" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
-        return { kind: "keys", seconds: k.seconds, k, props };
+        const boxes = EFFECTS.has(id) ? await fetch(`${BASE}/anim/${id}.fx.json`).then((r) => r.json()) : null;
+        return { kind: "keys", seconds: k.seconds, k, props, boxes };
       }
       const fx = await unzip(`${BASE}/fx/${id}.dat`);
       return { kind: "flex", seconds: fx.frames.length / fx.fps, fx };
@@ -640,6 +752,7 @@ export function playEmote(player, id, emote) {
     if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
     if (THINGS[id]) thing = add(makeThing(id), rig.root);
     if (id === "rocket_launch") thing = add(makeRocket(), rig.root);
+    if (emote.boxes) thing = add(makeEffects(emote.boxes), rig.root);
   } else if (id === "cake") cake = add(makeCake(rig), rig.root);
   else if (poses().prop) {
     own = poses().prop(id, THREE);
@@ -663,7 +776,7 @@ export function playEmote(player, id, emote) {
       if (emote.kind === "keys") {
         if (emote.k.loopFrom < 0) t %= emote.seconds + 0.4;
         const s = emote.k.sample(t);
-        rig.apply(s, emote.k.hidden);
+        rig.apply(s, emote.k.hidden, emote.k.noodle);
         whole(s.whole);
         const L = emote.k;
         if (id === "love") sprites?.show(t < 5 ? t : 1.6 + ((t - 1.6) % 3.4));
