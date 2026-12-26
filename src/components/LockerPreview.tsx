@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { CUSTOM_CAPES, auraColour, auraPoints, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape, setHatBase, setShieldBase } from "../../website-src/helpers.js";
 import { loadFollower } from "../../website-src/followers.js";
 import { loadPet, setMiniSkin } from "../../website-src/pets.js";
+import { dressMini, miniKey } from "../../website-src/mini.js";
 import { wearer } from "../../website-src/wear.js";
 import { makeWings } from "../../website-src/wings.js";
 import { setGameTextures, setWorldBase, worldPicker } from "../../website-src/world.js";
@@ -22,6 +23,13 @@ import "../../website/assets/emote-poses.js"; // window.CCEmotes: the simple pos
 import { emoteYaw, loadEmote, playEmote } from "../../website-src/emotes.js";
 
 
+
+/** A Mini You that wears your cosmetics too, when the Locker says so. */
+function dressed<T extends { parts: Record<string, THREE.Object3D>; tick(now: number): void; dispose(): void }>(p: T, id: string, look: Look): T {
+  if (!id.startsWith("mini_you") || !look.miniWear) return p;
+  const on = dressMini(p.parts, look, "/cosmetics/capes", "/cosmetics/wings");
+  return { ...p, tick: (now: number) => (p.tick(now), on.tick(now)), dispose: () => (on.dispose(), p.dispose()) };
+}
 
 // A 3D player wearing the look: cape or wings on the back, halo and hat on the head, the aura around the body.
 export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.78, front = false, emote = null, worlds = false, tag }: { skin: string; slim: boolean; look: Look; cape: string | null; wings: string | null; zoom?: number; front?: boolean; emote?: string | null; worlds?: boolean; tag?: React.RefObject<HTMLElement | null> }) {
@@ -299,6 +307,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     let mine: typeof follower.current = null;
     loadFollower(id, "/cosmetics/followers").then((p) => {
       if (!p) return;
+      p = dressed(p, id, lookRef.current);
       if (gone) return p.dispose();
       mine = p;
       follower.current = p;
@@ -312,7 +321,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
         if (follower.current === mine) follower.current = null;
       }
     };
-  }, [look.follower]);
+  }, [look.follower, look.follower?.startsWith("mini_you") ? miniKey(look) : "", skin]);
 
   // the buddy on (or beside) the shoulder
   useEffect(() => {
@@ -322,6 +331,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
     let mine: typeof pet.current = null;
     loadPet(look.pet, "/cosmetics/pets", look.petLeft).then((p) => {
       if (!p) return;
+      p = dressed(p, look.pet, lookRef.current);
       if (gone) return p.dispose();
       mine = p;
       pet.current = p;
@@ -336,7 +346,7 @@ export default function LockerPreview({ skin, slim, look, cape, wings, zoom = 0.
         if (pet.current === mine) pet.current = null;
       }
     };
-  }, [look.pet, look.petLeft]);
+  }, [look.pet, look.petLeft, look.pet.startsWith("mini_you") ? miniKey(look) : "", skin]);
 
   // the pet's color (own colors, a tint or a rainbow), the same as in game
   useEffect(() => {

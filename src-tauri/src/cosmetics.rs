@@ -117,7 +117,10 @@ const ICONS: &[(&str, &str)] = &[
     ("diamond", "Diamond"), ("lightning", "Lightning"), ("music", "Music note"), ("skull", "Skull"), ("sparkle", "Sparkle"),
     // animated
     ("heartbeat", "Beating heart"), ("flame", "Living flame"), ("twinkle", "Twinkling star"), ("bolt", "Flashing bolt"), ("orb", "Rainbow orb"), ("ghost", "Ghost"),
+    ("flower", "Flower"), ("clover", "Lucky clover"), ("sword", "Sword"), ("trophy", "Trophy"), ("gamepad", "Controller"), ("paw", "Paw"), ("cloud", "Happy cloud"), ("sun", "Sun"), ("cherry", "Cherries"), ("mushroom", "Mushroom"), ("cat", "Cat"), ("alien", "Alien"), ("boba", "Bubble tea"), ("planet", "Ringed planet"), ("rocket", "Rocket"), ("butterfly", "Butterfly"), ("equalizer", "Equalizer"),
 ];
+/// The pictures of the status line above the name (free for everybody).
+const STATUS_ICONS: &[&str] = &["st_tiktok", "st_twitch", "st_youtube", "st_kick", "st_instagram", "st_snapchat", "st_x", "st_discord", "st_spotify", "st_soundcloud", "st_steam", "st_roblox", "st_reddit", "st_telegram", "st_github", "st_sleep", "trophy"];
 /// Com Client's capes (bundled in the mod, many animated), in the mod's Locker order. No official Minecraft capes.
 const CUSTOM_CAPES: &[(&str, &str)] = &[
     ("cc_northpole", "North Pole"), ("cc_snowfall", "Snowfall"), ("cc_lights", "Christmas Lights"), ("cc_candy_cane", "Candy Cane"),
@@ -271,6 +274,11 @@ pub struct Look {
     pub face_y: i64,
     pub face_x: i64,
     pub face_flip: bool,
+    /// the line above the name: a picture and a short text
+    pub status_icon: String,
+    pub status_text: String,
+    /// the Mini You wears these cosmetics too
+    pub mini_wear: bool,
 }
 
 impl Default for Look {
@@ -302,6 +310,9 @@ impl Default for Look {
             face_y: 0,
             face_x: 0,
             face_flip: false,
+            status_icon: "none".into(),
+            status_text: String::new(),
+            mini_wear: false,
         }
     }
 }
@@ -338,6 +349,9 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("faceY".into(), json!(look.face_y.clamp(-4, 4)));
     o.insert("faceX".into(), json!(look.face_x.clamp(-4, 4)));
     o.insert("faceFlip".into(), json!(look.face_flip));
+    o.insert("statusIcon".into(), json!(look.status_icon));
+    o.insert("statusText".into(), json!(look.status_text));
+    o.insert("miniWear".into(), json!(look.mini_wear));
     o.insert("auraRainbow".into(), json!(look.aura_color == -1));
     // the server has this look now: nothing waiting to be sent from the game
     o.insert("lookPending".into(), json!(false));
@@ -409,6 +423,10 @@ fn sanitize(look: &Look) -> Look {
     fix(&mut l.orbit, ORBITS);
     l.face_y = l.face_y.clamp(-4, 4);
     l.face_x = l.face_x.clamp(-4, 4);
+    if !STATUS_ICONS.contains(&l.status_icon.as_str()) {
+        l.status_icon = "none".into();
+    }
+    l.status_text = l.status_text.chars().take(28).collect();
     l
 }
 
@@ -477,6 +495,9 @@ fn look_from_config(cfg: &Value) -> Look {
     l.face_y = cfg["faceY"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_x = cfg["faceX"].as_i64().unwrap_or(0).clamp(-4, 4);
     l.face_flip = cfg["faceFlip"].as_bool().unwrap_or(false);
+    l.status_icon = st("statusIcon", "none");
+    l.status_text = st("statusText", "");
+    l.mini_wear = cfg["miniWear"].as_bool().unwrap_or(false);
     l.halo_color = cfg["haloColor"].as_i64().unwrap_or(l.halo_color);
     l.hat_color = cfg["hatColor"].as_i64().unwrap_or(l.hat_color);
     l.aura_color = if cfg["auraRainbow"].as_bool().unwrap_or(false) { -1 } else { cfg["auraColor"].as_i64().unwrap_or(l.aura_color) };

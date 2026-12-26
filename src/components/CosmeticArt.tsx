@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BODY_SPAN, BODY_YAW, itemShot, ShotKind } from "../itemShots";
+import type { Look } from "../api";
+import { BODY_SPAN, BODY_YAW, itemShot, outfitShot, ShotKind } from "../itemShots";
 import { EARS, earPalette, auraPoints, auraRgb } from "../../website-src/helpers.js";
 
 // The Locker card pictures, drawn the same way as the client's Locker (LockerScreen.java): glowing halos made of soft
@@ -302,14 +303,50 @@ export function HatArt({ id, color }: { id: string; color: number }) {
  */
 export function WornArt({ kind, id, color, skin, slim, fallback }: { kind: ShotKind; id: string; color: number; skin: string; slim: boolean; fallback: string }) {
   const whole = kind === "overlay" || kind === "orbit";
+  const ref = useRef<HTMLImageElement>(null);
+  const seen = useSeen(ref);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let gone = false;
     setUrl(null);
-    if (skin) itemShot(kind, id, color, skin, slim).then((u) => !gone && setUrl(u)).catch(() => {});
+    if (skin && seen) itemShot(kind, id, color, skin, slim, () => gone).then((u) => !gone && setUrl(u)).catch(() => {});
     return () => {
       gone = true;
     };
-  }, [kind, id, color, skin, slim]);
-  return <img className={"voxel-art" + (whole ? " whole" : "")} src={url ?? fallback} alt="" />;
+  }, [kind, id, color, skin, slim, seen]);
+  return <img ref={ref} className={"voxel-art" + (whole ? " whole" : "")} src={url ?? fallback} alt="" />;
+}
+
+/** True once it has been on screen: pictures further down the list are only made when you get there. */
+function useSeen(ref: React.RefObject<Element | null>) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setSeen(true), { rootMargin: "200px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [seen, ref]);
+  return seen;
+}
+
+/** You in a whole outfit. Pointing at it shows the back. */
+export function OutfitArt({ look, cape, skin, slim }: { look: Look; cape: string; skin: string; slim: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useSeen(ref);
+  const [urls, setUrls] = useState<(string | null)[]>([null, null]);
+  const key = JSON.stringify({ ...look, statusIcon: "", statusText: "" });
+  useEffect(() => {
+    let gone = false;
+    if (skin && seen)
+      for (const side of [1, 0] as const) // (the last one asked for is made first)
+        outfitShot(look, cape, side, skin, slim, () => gone).then((u) => !gone && setUrls((x) => x.map((o, i) => (i === side ? u : o)))).catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [key, cape, skin, slim, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div ref={ref} className="outfit-you">
+      {urls.map((u, i) => u && <img key={i} className={i ? "behind" : "front"} src={u} alt="" />)}
+    </div>
+  );
 }

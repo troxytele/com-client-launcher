@@ -218,6 +218,7 @@ export function setMiniSkin(canvas, slim) {
   SKIN.slim = !!slim;
   for (const t of SKIN.live) t.needsUpdate = true;
 }
+export const miniSkin = () => [SKIN.canvas, SKIN.slim];
 /** The model (slim skins have their own) and its texture. models = the parsed models.json. */
 export async function modelAndTex(models, id, base) {
   let m = models[id];
@@ -227,7 +228,7 @@ export async function modelAndTex(models, id, base) {
     const t = new THREE.CanvasTexture(SKIN.canvas);
     t.magFilter = t.minFilter = THREE.NearestFilter;
     t.flipY = false;
-    t.colorSpace = THREE.SRGBColorSpace;
+    t.colorSpace = THREE.NoColorSpace; // like the player's own skin, or it would be a good deal darker than you
     SKIN.live.add(t);
     return [m, t];
   }
@@ -278,6 +279,7 @@ export async function loadPet(id, base, left) {
   const spinY = (n) => id === "bat" || id === "allay";
   return {
     group: holder,
+    parts,
     setColor(c) {
       tint = c ?? -1;
       if (tint === -1) for (const m of mats) m.color.setRGB(1, 1, 1);

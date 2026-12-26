@@ -6,6 +6,15 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.0",
+    items: [
+      ["chat", "Status above your name", "Pick a picture and write a short text. Everyone with the new Com Client version sees it."],
+      ["sparkle", "Your own outfits", "The preset sets are gone. Save up to 12 looks of your own, each with a picture of you."],
+      ["user", "Your skin everywhere", "Necklaces, Mini You and saved outfits show you, not a stranger."],
+      ["gift", "17 new name icons", "A cat, a rocket, a clover, a controller and more, four of them animated in game."],
+    ],
+  },
+  {
     version: "0.8.9",
     items: [
       ["link", "Link your Discord", "The Discord button on the left gives you the code that links your account, on every page."],

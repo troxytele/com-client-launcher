@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Advent, api, Catalog, CosmeticItem, CurrentSkin, Deal, Look, msg, Outfit, Shop, ShopItem, ShopKind, ShopSet, Wallet } from "../api";
+import { Advent, api, Catalog, CosmeticItem, CurrentSkin, Deal, Look, msg, Outfit, Shop, ShopItem, ShopKind, Wallet } from "../api";
 import { toast } from "../stores";
 import Icon from "../components/Icon";
 import Coin from "../components/Coin";
 import LockerPreview from "../components/LockerPreview";
 import EmotesPanel from "../components/EmotesPanel";
-import { AuraArt, HaloArt, WornArt } from "../components/CosmeticArt";
+import { AuraArt, HaloArt, OutfitArt, WornArt } from "../components/CosmeticArt";
 import { Empty, Modal, Spinner } from "../components/Ui";
 import GiftDialog from "../components/GiftDialog";
 import NameTag from "../components/NameTag";
@@ -46,7 +46,7 @@ const PET_COLORS = [-1, 0xffd24a, 0x6fd3ff, 0xff7ab8, 0x8cff9e, 0xb48cff, 0x3a3a
 const AURA_COLORS = [0xa77bff, 0x8fd8ff, 0xff5aa8, 0xffd36b, 0x6bffb0, 0xff6b4a, 0xffffff, 0x4f7bff];
 
 const hex = (c: number) => "#" + (c & 0xffffff).toString(16).padStart(6, "0");
-const NONE: Look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, pet: "none", petLeft: false, nametag: "none", icon: "none", petName: "", petColor: -1, plainTag: false, shield: "none", trail: "none", face: "none", back: "none", neck: "none", follower: "none", overlay: "none", orbit: "none" };
+const NONE: Look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe07a, hat: "none", hatColor: 0xededed, aura: "none", auraColor: 0xa77bff, pet: "none", petLeft: false, nametag: "none", icon: "none", petName: "", petColor: -1, plainTag: false, shield: "none", trail: "none", face: "none", back: "none", neck: "none", follower: "none", overlay: "none", orbit: "none", statusIcon: "none", statusText: "", miniWear: false };
 
 // what you're trying on, kept while you look at other pages (cleared once it's saved). An unsaved pick survives leaving the page, but only while the server still has the look it was made from:
 // if you changed something in game (or on another device) since, the newer look wins
@@ -68,7 +68,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
   const [earnOpen, setEarnOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [adventOpen, setAdventOpen] = useState(false);
-  const [view, setView] = useState<"shop" | "outfits" | "emotes">("shop");
+  const [view, setView] = useState<"shop" | "outfits" | "emotes" | "status">("shop");
   const [emote, setEmote] = useState<string | null>(null); // the emote the 3D player is doing (Emotes tab)
 
   useEffect(() => {
@@ -228,8 +228,11 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       case "orbit":
         return <WornArt kind={kind} id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/wear/${id}.png`} />;
       case "follower":
+        // the Mini You is you: in your skin
+        if (id.startsWith("mini_you")) return <WornArt kind="mini" id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/followers/${id}.png`} />;
         return <img className="voxel-art" src={`/cosmetics/followers/${id}.png`} alt="" />;
       case "pet":
+        if (id.startsWith("mini_you")) return <WornArt kind="mini" id={id} color={0} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} fallback={`/cosmetics/pets/${id}.png`} />;
         return <img className="voxel-art" src={`/cosmetics/pets/${id}.png`} alt="" />;
       case "shield":
         return <img className="voxel-art" src={`/cosmetics/shields/${id}.${SHAPED_SHIELDS.has(id) ? "png" : "webp"}`} alt="" />; // animated, like in game
@@ -312,9 +315,10 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       </div>
       <div className="locker-layout">
         <div className="locker-stage glass">
-          <LockerPreview skin={skin?.data ?? ""} slim={skin?.variant === "slim"} look={look} cape={capeTex} wings={wingTex} emote={view === "emotes" ? emote : null} worlds />
-          {(look.nametag !== "none" || look.icon !== "none") && (
+          <LockerPreview skin={skin?.data ?? ""} slim={skin?.variant === "slim"} look={look} cape={capeTex} wings={wingTex} emote={view === "emotes" ? emote : null} zoom={0.66} worlds />
+          {(look.nametag !== "none" || look.icon !== "none" || (look.statusIcon ?? "none") !== "none" || look.statusText) && (
             <span className="locker-nametag">
+              <StatusLine icon={look.statusIcon} text={look.statusText} />
               {look.icon !== "none" && <img className="nametag-icon before" src={`/cosmetics/icons/${look.icon}.png`} alt="" />}
               {look.nametag !== "none" ? <NameTag style={look.nametag} name={skin?.name || "You"} /> : skin?.name || "You"}
             </span>
@@ -385,13 +389,16 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
           <div className="toolbar">
             <div className="seg">
               <button className={view === "outfits" ? "on" : ""} onClick={() => setView("outfits")}>
-                <Icon name="sparkle" size={13} /> Outfits & sets
+                <Icon name="sparkle" size={13} /> Outfits
               </button>
               {TABS.filter((x) => !shop || shop.items.some((i) => i.kind === x.field)).map((x) => (
                 <button key={x.id} className={view === "shop" && x.id === tab ? "on" : ""} onClick={() => (setView("shop"), setTab(x.id))}>
                   {x.label}
                 </button>
               ))}
+              <button className={view === "status" ? "on" : ""} onClick={() => setView("status")}>
+                Status
+              </button>
               <button className={view === "emotes" ? "on" : ""} onClick={() => setView("emotes")}>
                 Emotes
               </button>
@@ -410,10 +417,12 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
               look={look}
               catalog={catalog}
               onWear={(l) => setLook({ ...l })}
-              onWallet={setWallet}
-              onOwned={(ks) => setShop((sh) => (sh ? { ...sh, items: sh.items.map((i) => (ks.includes(i.kind + ":" + i.id) ? { ...i, owned: true } : i)) } : sh))}
-              art={art}
+              cape={skin?.cape || ""}
+              skin={skin?.data ?? ""}
+              slim={skin?.variant === "slim"}
             />
+          ) : view === "status" ? (
+            <StatusPanel look={look} onChange={(l) => setLook((o) => ({ ...o, ...l }))} />
           ) : (
             <>
           {tab === "pets" && (
@@ -444,6 +453,15 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
                 </button>
               ))}
             </div>
+          )}
+          {((tab === "pets" && look.pet.startsWith("mini_you")) || (tab === "followers" && look.follower?.startsWith("mini_you"))) && (
+            <label className="plain-tag">
+              <input type="checkbox" checked={!!look.miniWear} onChange={(e) => setLook({ ...look, miniWear: e.target.checked })} />
+              <span>
+                <b>Mini You wears your cosmetics</b>
+                <small className="muted">Your hat, cape, wings and more, in small. Everyone sees it. Off: only your skin.</small>
+              </span>
+            </label>
           )}
           {view === "shop" && tab === "nametags" && (
             <label className="plain-tag">
@@ -882,19 +900,18 @@ function AdventDialog({ onClose, onGot }: { onClose: () => void; onGot: (w: Wall
 }
 
 
-/** Outfits (saved looks, the same as in game) and sets (items that go together, cheaper together). */
-function OutfitsPanel({ look, catalog, onWear, onWallet, onOwned, art }: {
-  look: Look; catalog: Catalog | null; onWear: (l: Look) => void; onWallet: (w: Wallet) => void; onOwned: (keys: string[]) => void;
-  art: (kind: ShopKind, id: string) => JSX.Element;
-}) {
+/** What belongs to an outfit: everything you wear, not your status or how your Mini You behaves. */
+function outfitOf(l: Look): Look {
+  const { statusIcon: _a, statusText: _b, miniWear: _c, ...rest } = l;
+  return Object.fromEntries(Object.entries({ ...NONE, ...rest }).filter(([k, v]) => v != null && !["statusIcon", "statusText", "miniWear"].includes(k))) as unknown as Look;
+}
+
+/** Your own outfits: saved looks with a picture of you in them, the same ones as in game. */
+function OutfitsPanel({ look, catalog, onWear, cape, skin, slim }: { look: Look; catalog: Catalog | null; onWear: (l: Look) => void; cape: string; skin: string; slim: boolean }) {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
-  const [sets, setSets] = useState<ShopSet[] | null>(null);
-  const [name, setName] = useState("");
   const [renaming, setRenaming] = useState(-1);
-  const [busy, setBusy] = useState("");
   useEffect(() => {
     api.outfits().then((r) => setOutfits(r.outfits)).catch(() => setOutfits([]));
-    api.sets().then((r) => setSets(r.sets)).catch(() => setSets([]));
   }, []);
   async function store(list: Outfit[]) {
     setOutfits(list);
@@ -905,80 +922,53 @@ function OutfitsPanel({ look, catalog, onWear, onWallet, onOwned, art }: {
       toast(msg(e), "error");
     }
   }
-  const same = (a: Look, b: Look) => (["cape", "wings", "halo", "hat", "aura", "pet", "nametag", "icon"] as const).every((k) => a[k] === b[k])
-    && (a.trail ?? "none") === (b.trail ?? "none") && (a.face ?? "none") === (b.face ?? "none") && (a.back ?? "none") === (b.back ?? "none")
-    && (a.neck ?? "none") === (b.neck ?? "none") && (a.follower ?? "none") === (b.follower ?? "none")
-    && (["overlay", "orbit"] as const).every((k) => (a[k] ?? "none") === (b[k] ?? "none"));
+  const same = (a: Look, b: Look) => TABS.every((t) => ((a[t.field] ?? "none") as string) === ((b[t.field] ?? "none") as string));
   const nameOf = (kind: ShopKind, id: string) => {
     const tab = TABS.find((x) => x.field === kind);
     return (tab && catalog?.[tab.id].find((i) => i.id === id)?.name) || id.replace(/^cc_/, "").replace(/_/g, " ");
   };
-  async function buySet(st: ShopSet) {
-    setBusy(st.id);
-    try {
-      const r = await api.setBuy(st.id);
-      onWallet(r.wallet);
-      onOwned(st.items.map((i) => i.kind + ":" + i.id));
-      setSets((ss) => ss && ss.map((x) => (x.id === st.id ? { ...x, owned: true, items: x.items.map((i) => ({ ...i, owned: true })) } : x)));
-      wearSet(st);
-      toast(`The ${st.name} set is yours!`, "ok");
-    } catch (e) {
-      toast(msg(e), "error");
-    } finally {
-      setBusy("");
-    }
-  }
-  function wearSet(st: ShopSet) {
-    const l: Look = { ...look };
-    for (const it of st.items) (l as Record<string, unknown>)[it.kind] = it.id;
-    Object.assign(l, st.colors ?? {}); // the set's halo / hat / aura colors, so it all matches
-    onWear(l);
-  }
+  const wearsNow = outfitOf(look);
+  const saved = !!outfits?.some((o) => same(o.look, look));
   return (
     <div className="outfits">
       <div className="outfits-head">
         <b>Your outfits</b>
         <span className="muted small">{outfits?.length ?? 0} / 12 · the same in game (Locker → Outfits)</span>
-        <div className="outfits-save">
-          <input placeholder="Name for what you wear now" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
-          <button
-            className="btn small primary"
-            disabled={!outfits || outfits.length >= 12}
-            onClick={() => {
-              store([...(outfits ?? []), { name: name.trim() || `Outfit ${(outfits?.length ?? 0) + 1}`, look }]);
-              setName("");
-              toast("Outfit saved", "ok");
-            }}
-          >
-            <Icon name="plus" size={13} /> Save outfit
-          </button>
-        </div>
       </div>
       {!outfits ? (
         <div className="center pad">
           <Spinner />
         </div>
-      ) : outfits.length === 0 ? (
-        <p className="muted small">No outfits yet: put something on and save it here, then switch looks with one click.</p>
       ) : (
         <div className="outfit-grid">
+          {outfits.length < 12 && (
+            <button
+              className="outfit-card glass new"
+              onClick={() => {
+                store([...outfits, { name: `Outfit ${outfits.length + 1}`, look: wearsNow }]);
+                setRenaming(outfits.length); // give it a name right away
+              }}
+            >
+              <OutfitArt look={wearsNow} cape={cape} skin={skin} slim={slim} />
+              <span className="outfit-plus">
+                <Icon name="plus" size={18} />
+              </span>
+              <b>Save this outfit</b>
+              <small className="muted">{saved ? "You have this one already" : "What you wear right now"}</small>
+            </button>
+          )}
           {outfits.map((o, i) => {
-            const parts = (["wings", "cape", "halo", "hat", "follower", "overlay", "orbit", "aura", "pet", "nametag", "icon"] as const).filter((k) => (o.look[k] ?? "none") !== "none");
+            const parts = TABS.map((t) => t.field).filter((k) => ((o.look[k] ?? "none") as string) !== "none");
+            const l = outfitOf(o.look);
             return (
-              <div key={i} className={"outfit-card glass" + (same(o.look, look) ? " on" : "")} onClick={() => onWear(o.look)}>
-                <div className="outfit-art">
-                  {parts.slice(0, 3).map((k) => (
-                    <div key={k} className="outfit-thumb">
-                      {art(k, o.look[k] as string)}
-                    </div>
-                  ))}
-                  {parts.length === 0 && <Icon name="x" size={18} />}
-                </div>
+              <div key={i} className={"outfit-card glass" + (same(o.look, look) ? " on" : "")} onClick={() => renaming !== i && onWear({ ...look, ...l })} title={parts.map((k) => nameOf(k, o.look[k] as string)).join(" · ")}>
+                <OutfitArt look={l} cape={cape} skin={skin} slim={slim} />
                 {renaming === i ? (
                   <input
                     autoFocus
                     defaultValue={o.name}
                     maxLength={24}
+                    onFocus={(e) => e.currentTarget.select()}
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
@@ -992,12 +982,12 @@ function OutfitsPanel({ look, catalog, onWear, onWallet, onOwned, art }: {
                 ) : (
                   <b>{o.name}</b>
                 )}
-                <small className="muted">{parts.map((k) => nameOf(k, o.look[k] as string)).join(" · ") || "Nothing on"}</small>
+                <small className="muted">{same(o.look, look) ? "Wearing it" : parts.length === 0 ? "Nothing on" : parts.length === 1 ? "1 item" : `${parts.length} items`}</small>
                 <div className="outfit-actions" onClick={(e) => e.stopPropagation()}>
                   <button title="Rename" onClick={() => setRenaming(i)}>
                     <Icon name="edit" size={13} />
                   </button>
-                  <button title="Save what you wear now into this outfit" onClick={() => (store(outfits.map((x, j) => (j === i ? { ...x, look } : x))), toast("Outfit updated", "ok"))}>
+                  <button title="Save what you wear now into this outfit" onClick={() => (store(outfits.map((x, j) => (j === i ? { ...x, look: wearsNow } : x))), toast("Outfit updated", "ok"))}>
                     <Icon name="refresh" size={13} />
                   </button>
                   <button title="Delete" onClick={() => store(outfits.filter((_, j) => j !== i))}>
@@ -1009,52 +999,74 @@ function OutfitsPanel({ look, catalog, onWear, onWallet, onOwned, art }: {
           })}
         </div>
       )}
+    </div>
+  );
+}
 
+const STATUS_ICONS: [string, string][] = [["st_tiktok", "TikTok"], ["st_twitch", "Twitch"], ["st_youtube", "YouTube"], ["st_kick", "Kick"], ["st_instagram", "Instagram"], ["st_snapchat", "Snapchat"], ["st_x", "X"], ["st_discord", "Discord"], ["st_spotify", "Spotify"], ["st_soundcloud", "SoundCloud"], ["st_steam", "Steam"], ["st_roblox", "Roblox"], ["st_reddit", "Reddit"], ["st_telegram", "Telegram"], ["st_github", "GitHub"], ["st_sleep", "Away"], ["trophy", "Winning"]];
+const STATUS_LENGTH = 28;
+
+/** The line above the name, the way others see it. */
+function StatusLine({ icon, text }: { icon?: string; text?: string }) {
+  const known = STATUS_ICONS.some(([id]) => id === icon);
+  if (!known && !text) return null;
+  return (
+    <span className={"status-line" + (/^live\b/i.test(text ?? "") ? " live" : "")}>
+      {known && <img src={`/cosmetics/icons/${icon}.png`} alt="" />}
+      {text && <span data-no-i18n>{text}</span>}
+    </span>
+  );
+}
+
+/** One click: the platform's picture and a text that says where. The text can be changed afterwards. */
+const QUICK_STATUS: [string, string][] = [
+  ["st_tiktok", "Live on TikTok"],
+  ["st_twitch", "Live on Twitch"],
+  ["st_youtube", "Live on YouTube"],
+  ["st_kick", "Live on Kick"],
+  ["st_youtube", "New video out"],
+  ["st_discord", "Join my Discord"],
+];
+
+/** Status: a picture and a short text above your name, seen by everyone with Com Client. */
+function StatusPanel({ look, onChange }: { look: Look; onChange: (l: Partial<Look>) => void }) {
+  const [text, setText] = useState(look.statusText ?? "");
+  useEffect(() => setText(look.statusText ?? ""), [look.statusText]);
+  const keep = () => {
+    const t = text.replace(/\s+/g, " ").trim();
+    if (t !== (look.statusText ?? "")) onChange({ statusText: t });
+  };
+  const icon = look.statusIcon ?? "none";
+  return (
+    <div className="status-panel">
       <div className="outfits-head">
-        <b>Sets</b>
-        <span className="muted small">Cheaper together: you only pay for the parts you don't have</span>
+        <b>Your status</b>
+        <span className="muted small">A line above your name that everyone with Com Client sees. Free for everyone.</span>
       </div>
-      {!sets ? (
-        <div className="center pad">
-          <Spinner />
-        </div>
-      ) : (
-        <div className="set-list">
-          {sets.map((st) => (
-            <div key={st.id} className={"set-card glass" + (st.owned ? " owned" : "")}>
-              <div className="set-art" onClick={() => wearSet(st)} title="Try it on">
-                {st.items.slice(0, 5).map((it) => (
-                  <div key={it.kind + it.id} className={"outfit-thumb" + (it.owned ? " have" : "")} title={it.name}>
-                    {art(it.kind, it.id)}
-                  </div>
-                ))}
-              </div>
-              <div className="set-info">
-                <b>{st.name}</b>
-                <small className="muted">{st.items.map((it) => (it.owned ? "✓ " : "") + it.name).join(" · ")}</small>
-              </div>
-              <div className="set-buy">
-                {st.owned ? (
-                  <button className="btn small" onClick={() => wearSet(st)}>
-                    <Icon name="check" size={13} /> Wear set
-                  </button>
-                ) : st.why ? (
-                  <span className="muted small">{st.why}</span>
-                ) : (
-                  <>
-                    <span className="price cost deal">
-                      <s>{st.full_price.toLocaleString()}</s> <Coin size={13} /> {st.price.toLocaleString()}
-                    </span>
-                    <button className="btn small primary" disabled={busy !== ""} onClick={() => buySet(st)}>
-                      {busy === st.id ? <Spinner size={12} /> : <Coin size={14} />} Buy set (-{st.off}%)
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <form className="status-form" onSubmit={(e) => (e.preventDefault(), keep())}>
+        <input placeholder="Your text, for example: Live now" value={text} maxLength={STATUS_LENGTH} onChange={(e) => setText(e.target.value)} onBlur={keep} />
+        <span className="muted small">{STATUS_LENGTH - text.length}</span>
+        <button type="button" className="btn small" disabled={icon === "none" && !text} onClick={() => (setText(""), onChange({ statusIcon: "none", statusText: "" }))}>
+          <Icon name="x" size={13} /> Clear
+        </button>
+      </form>
+      <p className="muted small">No links or bad words: texts like that aren't shown.</p>
+      <div className="status-quick">
+        {QUICK_STATUS.map(([id, t]) => (
+          <button key={t} type="button" className="btn small" onClick={() => (setText(t), onChange({ statusIcon: id, statusText: t }))}>
+            <img src={`/cosmetics/icons/${id}.png`} alt="" />
+            <span data-no-i18n>{t}</span>
+          </button>
+        ))}
+      </div>
+      <div className="status-grid">
+        {[["none", "No picture"] as [string, string], ...STATUS_ICONS].map(([id, name]) => (
+          <button key={id} className={"shop-card" + (icon === id ? " on" : "")} onClick={() => onChange({ statusIcon: id })}>
+            <div className={"shop-art" + (id === "none" ? " none" : "")}>{id === "none" ? <Icon name="x" size={20} /> : <img className="icon-art" src={`/cosmetics/icons/${id}.png`} alt="" />}</div>
+            <b>{name}</b>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

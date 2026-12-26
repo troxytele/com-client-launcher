@@ -5,6 +5,7 @@ import { IdleAnimation, SkinViewer } from "skinview3d";
 import { CUSTOM_CAPES, auraColour, auraPoints, ownColour, fitFace, glow, makeHalo, makeHat, makeShield, makeVoxel, playCape } from "./helpers.js";
 import { loadPet } from "./pets.js";
 import { loadFollower } from "./followers.js";
+import { dressMini, miniKey } from "./mini.js";
 import { setMiniSkin } from "./pets.js";
 import { wearer } from "./wear.js";
 import { makeWings } from "./wings.js";
@@ -239,7 +240,8 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
         }
       }
       wears.set(look, slimNow);
-      const fkey = look.follower && look.follower !== "none" ? look.follower : "";
+      const dress = (p, id) => (id.startsWith("mini_you") && look.miniWear ? wearing(p, dressMini(p.parts, look, PET_BASE.replace(/pets$/, "capes"), PET_BASE.replace(/pets$/, "wings"))) : p);
+      const fkey = look.follower && look.follower !== "none" ? look.follower + (look.follower.startsWith("mini_you") ? miniKey(look) : "") : "";
       if (fkey !== followerKey) {
         followerKey = fkey;
         const mine3 = ++followerCall;
@@ -249,15 +251,16 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
           follower = null;
         }
         if (fkey)
-          loadFollower(fkey, PET_BASE.replace(/pets$/, "followers")).then((p) => {
+          loadFollower(look.follower, PET_BASE.replace(/pets$/, "followers")).then((p) => {
             if (!p) return;
+            p = dress(p, look.follower);
             if (mine3 !== followerCall) return p.dispose();
             follower = p;
             v.playerObject.add(p.group);
           });
       }
       // the buddy on (or beside) the shoulder
-      const key = look.pet && look.pet !== "none" ? look.pet + (look.petLeft ? ":left" : "") : "";
+      const key = look.pet && look.pet !== "none" ? look.pet + (look.petLeft ? ":left" : "") + (look.pet.startsWith("mini_you") ? miniKey(look) : "") : "";
       if (pet) pet.setColor(look.petColor ?? -1);
       if (key !== petKey) {
         petKey = key;
@@ -270,6 +273,7 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
         if (key)
           loadPet(look.pet, PET_BASE, !!look.petLeft).then((p) => {
             if (!p) return;
+            p = dress(p, look.pet);
             if (mine2 !== petCall) return p.dispose();
             pet = p;
             p.setColor(look.petColor ?? -1);
@@ -291,6 +295,11 @@ function create(canvas, { width = 320, height = 420, rotate = true, fromBehind =
       v.dispose();
     },
   };
+}
+
+/** A pet together with what it wears. */
+function wearing(p, on) {
+  return { ...p, tick: (now) => (p.tick(now), on.tick(now)), dispose: () => (on.dispose(), p.dispose()) };
 }
 
 // where pets' models and textures are (the launcher sets its own before creating a viewer)

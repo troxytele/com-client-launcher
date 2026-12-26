@@ -2,12 +2,17 @@
 // renders them one after another and keeps the pictures (dozens of live 3D views would be too heavy).
 import * as THREE from "three";
 import { SkinViewer } from "skinview3d";
-import { makeHat, makeVoxel, setHatBase } from "../website-src/helpers.js";
+import { capeFrames, CUSTOM_CAPES, fitFace, makeHalo, makeHat, makeVoxel, setHatBase } from "../website-src/helpers.js";
+import { loadFollower } from "../website-src/followers.js";
+import { dressMini } from "../website-src/mini.js";
+import { loadPet, miniSkin, setMiniSkin } from "../website-src/pets.js";
 import { wearOn } from "../website-src/wear.js";
+import { makeWings } from "../website-src/wings.js";
+import type { Look } from "./api";
 
 setHatBase("/cosmetics/hats"); // where the launcher keeps the voxel hats
 
-export type ShotKind = "hat" | "face" | "back" | "neck" | BodyKind;
+export type ShotKind = "hat" | "face" | "back" | "neck" | "mini" | BodyKind;
 /** The whole player: with an overlay or orbit on, or plain ("front" / "side", what auras and trails are drawn around). */
 type BodyKind = "overlay" | "orbit" | "front" | "side";
 /** Which way the player on a "front" / "side" picture looks, and how much of the world it shows (blocks, 1 block = 16 units). */
@@ -17,7 +22,43 @@ export const BODY_SPAN = 2.4;
 const SIZE = 192;
 const cache = new Map<string, string>();
 let viewer: SkinViewer | null = null;
-let chain: Promise<unknown> = Promise.resolve();
+
+// One picture at a time, what was asked for last first: the cards you are looking at don't wait for a whole tab you left.
+type Job = { run: () => Promise<void>; drop?: () => boolean };
+const jobs: Job[] = [];
+let busy = false;
+async function work() {
+  if (busy) return;
+  busy = true;
+  try {
+    for (let j = jobs.pop(); j; j = jobs.pop()) if (!j.drop?.()) await j.run().catch(() => undefined);
+  } finally {
+    busy = false;
+  }
+}
+function queued<T>(make: () => Promise<T>, drop?: () => boolean): Promise<T> {
+  return new Promise((ok, no) => {
+    jobs.push({ run: () => make().then(ok, no), drop });
+    void work();
+  });
+}
+
+/** Your skin on the hidden player, also for the Mini You things (they are made while fn runs). */
+async function withSkin<T>(skin: string, slim: boolean, fn: (v: SkinViewer) => Promise<T>): Promise<T> {
+  const v = getViewer();
+  if (loadedSkin !== skin + slim) {
+    await v.loadSkin(skin, { model: slim ? "slim" : "default" });
+    loadedSkin = skin + slim;
+  }
+  const [cv, was] = miniSkin();
+  setMiniSkin(v.skinCanvas, slim);
+  try {
+    return await fn(v);
+  } finally {
+    setMiniSkin(cv, was);
+  }
+}
+
 let loadedSkin = "";
 
 function getViewer() {
@@ -51,23 +92,25 @@ async function loaded(g: THREE.Object3D) {
 /**
  * The item on your head (hat, face) or back, as a PNG data URL (cached). skin: the skin data URL; empty = no picture.
  */
-export function itemShot(kind: ShotKind, id: string, color: number, skin: string, slim: boolean): Promise<string> {
+export function itemShot(kind: ShotKind, id: string, color: number, skin: string, slim: boolean, drop?: () => boolean): Promise<string> {
   if (!skin) return Promise.reject(new Error("no skin"));
   const k = `${kind}:${id}:${color}:${slim ? "s" : "c"}:${skin.length}:${skin.slice(-32)}`;
   const hit = cache.get(k);
   if (hit) return Promise.resolve(hit);
-  const job = chain.then(async () => {
-    const v = getViewer();
-    if (loadedSkin !== skin + slim) {
-      await v.loadSkin(skin, { model: slim ? "slim" : "default" });
-      loadedSkin = skin + slim;
-    }
+  return queued(() => withSkin(skin, slim, async (v) => {
+    const again = cache.get(k);
+    if (again) return again;
     v.loadCape(null);
     const p = v.playerObject;
     const s = p.skin;
     for (const part of [s.leftArm, s.rightArm, s.leftLeg, s.rightLeg]) part.rotation.set(0, 0, 0);
     if (kind === "overlay" || kind === "orbit" || kind === "front" || kind === "side") {
       const url = await bodyShot(v, kind, id, slim);
+      cache.set(k, url);
+      return url;
+    }
+    if (kind === "mini") {
+      const url = await miniShot(v, id);
       cache.set(k, url);
       return url;
     }
@@ -104,9 +147,131 @@ export function itemShot(kind: ShotKind, id: string, color: number, skin: string
       g.userData.dispose?.();
       s.leftArm.visible = s.rightArm.visible = s.leftLeg.visible = s.rightLeg.visible = s.body.visible = true;
     }
-  });
-  chain = job.catch(() => undefined);
-  return job;
+  }), drop);
+}
+
+/** Puts the camera so that the box fills the picture. */
+function aim(v: SkinViewer, box: THREE.Box3, room: number, up: number) {
+  const centre = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const span = Math.max(size.x, size.y, size.z) * room;
+  v.camera.position.set(centre.x, centre.y + span * up, centre.z + span / 2 / Math.tan((v.camera.fov * Math.PI) / 360));
+  v.camera.lookAt(centre);
+  v.controls.target.copy(centre);
+}
+
+/** A Mini You alone: it is you, so it wears your skin and not the one on the ready-made picture. */
+async function miniShot(v: SkinViewer, id: string) {
+  const p = v.playerObject;
+  const m = id === "mini_you_sit" ? await loadPet(id, "/cosmetics/pets", false) : await loadFollower(id, "/cosmetics/followers");
+  if (!m) throw new Error("no model " + id);
+  p.add(m.group);
+  p.skin.visible = false;
+  try {
+    m.tick(0);
+    m.group.scale.setScalar(1);
+    m.group.rotation.y = 0;
+    p.rotation.y = -0.4;
+    await wait(40); // the clothes of a festive one
+    p.updateMatrixWorld(true);
+    aim(v, new THREE.Box3().setFromObject(m.group), 1.12, 0.1);
+    v.render();
+    return v.canvas.toDataURL("image/png");
+  } finally {
+    p.remove(m.group);
+    m.dispose();
+    p.skin.visible = true;
+  }
+}
+
+const image = (src: string) => new Promise<HTMLImageElement | null>((ok) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => ok(null);
+  i.src = src;
+});
+
+/** You in a whole outfit, from the front (0) or from behind (1). cape: the picture of your own Minecraft cape, if you have one. */
+export function outfitShot(look: Look, cape: string, side: 0 | 1, skin: string, slim: boolean, drop?: () => boolean): Promise<string> {
+  if (!skin) return Promise.reject(new Error("no skin"));
+  const { statusIcon: _a, statusText: _b, ...what } = look;
+  const k = `outfit${side}:${JSON.stringify(what)}:${cape.length}:${slim ? "s" : "c"}:${skin.length}:${skin.slice(-32)}`;
+  const hit = cache.get(k);
+  if (hit) return Promise.resolve(hit);
+  return queued(() => withSkin(skin, slim, async (v) => {
+    const again = cache.get(k);
+    if (again) return again;
+    const p = v.playerObject, s = p.skin, undo: (() => void)[] = [];
+    const on = (x?: string) => !!x && x !== "none";
+    const put = async (to: THREE.Object3D, g: THREE.Object3D) => {
+      to.add(g);
+      undo.push(() => {
+        to.remove(g);
+        g.userData.dispose?.();
+      });
+      await loaded(g);
+      g.userData.tick?.(1000);
+    };
+    try {
+      for (const [part, z] of [[s.leftArm, 0.06], [s.rightArm, -0.06]] as const) part.rotation.set(0, 0, z);
+      v.loadCape(null);
+      if (CUSTOM_CAPES[look.cape]) {
+        const img = await image(`/cosmetics/capes/${look.cape.slice(3)}.png`);
+        if (img) v.loadCape(capeFrames(img, CUSTOM_CAPES[look.cape][0])[0], { backEquipment: "cape" });
+      } else if (cape) await v.loadCape(cape, { backEquipment: "cape" });
+      if (on(look.wings)) {
+        const w = await makeWings(look.wings, `/cosmetics/wings/${look.wings}.png`);
+        if (w) {
+          p.add(w.group);
+          w.tick(400);
+          undo.push(() => (p.remove(w.group), w.dispose()));
+        }
+      }
+      if (on(look.halo)) {
+        const h = makeHalo(look.halo, look.haloColor & 0xffffff);
+        h.position.y = 11;
+        s.head.add(h);
+        undo.push(() => s.head.remove(h));
+      }
+      if (on(look.hat)) await put(s.head, makeHat(look.hat, look.hatColor & 0xffffff));
+      if (on(look.face)) await put(s.head, fitFace(makeVoxel(look.face!, false), look));
+      if (on(look.back)) await put(s.body, makeVoxel(look.back!, true));
+      if (on(look.neck)) await put(s.body, makeVoxel(look.neck!, true));
+      for (const id of [look.overlay, look.orbit])
+        if (on(id)) {
+          const w = await wearOn(v, id!, "/cosmetics/wear", slim);
+          w?.tick(1000);
+          undo.push(() => w?.dispose());
+        }
+      for (const [id, load] of [[look.follower, () => loadFollower(look.follower!, "/cosmetics/followers")], [look.pet, () => loadPet(look.pet, "/cosmetics/pets", look.petLeft)]] as const)
+        if (on(id)) {
+          const m = await load();
+          if (!m) continue;
+          const dress = look.miniWear && id!.startsWith("mini_you") ? dressMini(m.parts, look, "/cosmetics/capes", "/cosmetics/wings") : null;
+          p.add(m.group);
+          await wait(dress ? 160 : 0);
+          m.tick(1000);
+          dress?.tick(1000);
+          m.group.scale.setScalar(1);
+          undo.push(() => (p.remove(m.group), dress?.dispose(), m.dispose()));
+        }
+      p.rotation.y = side ? Math.PI - 0.5 : -0.4;
+      p.updateMatrixWorld(true);
+      const box = new THREE.Box3(new THREE.Vector3(-9, -17, -6), new THREE.Vector3(9, 18, 6)); // the same size on every card
+      if (on(look.wings)) box.expandByVector(new THREE.Vector3(14, 4, 0));
+      if (on(look.follower)) box.expandByVector(new THREE.Vector3(5, 0, 0));
+      aim(v, box, 1.05, 0.06);
+      v.render();
+      const url = v.canvas.toDataURL("image/png");
+      cache.set(k, url);
+      return url;
+    } finally {
+      for (const u of undo) u();
+      v.loadCape(null);
+      s.leftArm.rotation.set(0, 0, 0);
+      s.rightArm.rotation.set(0, 0, 0);
+    }
+  }), drop);
 }
 
 /** The whole player from far away with a narrow lens (no perspective), so points can be drawn onto the picture exactly. */

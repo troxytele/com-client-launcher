@@ -35,6 +35,7 @@ export async function loadFollower(id, base) {
   const born = performance.now();
   return {
     group: holder,
+    parts,
     tick(now) {
       const t = now / 1000;
       const P = (n) => parts[n];
