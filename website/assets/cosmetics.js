@@ -169,11 +169,13 @@
   // halos, hats and auras: a real 3D picture of each one on Steve (rendered once, one after another, then kept)
   const thumbs = new Map();
   let thumbViewer = null;
+  let thumbSkin = "";
   let thumbQueue = Promise.resolve();
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   function iconArt(k, id) {
     const color = COLOR[k] ? look[COLOR[k]] : 0;
-    const key = `${k}:${id}:${color}`;
+    const [urls, slim] = cardSkin;
+    const key = `${k}:${id}:${color}:${urls[0]}:${slim}`;
     const img = el("img", `art thumb ${k}`);
     img.alt = "";
     if (thumbs.has(key)) {
@@ -185,8 +187,11 @@
       if (!thumbs.has(key)) {
         if (!thumbViewer) {
           thumbViewer = window.CCViewer.create(document.createElement("canvas"), { width: 160, height: 160, rotate: false, fromBehind: false });
-          await thumbViewer.setSkin(window.CC.STEVE, false);
           thumbViewer.viewer.animation = null;
+        }
+        if (thumbSkin !== urls[0] + slim) {
+          await thumbViewer.setSkin(urls, slim);
+          thumbSkin = urls[0] + slim;
         }
         const v = thumbViewer.viewer;
         const lk = { cape: "none", wings: "none", halo: "none", haloColor: look.haloColor, hat: "none", hatColor: look.hatColor, aura: "none", auraColor: look.auraColor, trail: "none", pet: "none", nametag: "none", icon: "none" };
@@ -205,6 +210,52 @@
       img.src = thumbs.get(key);
     }).catch(() => {});
     return img;
+  }
+
+  // everything you wear, shown on Steve or on your own skin (made when a card comes into view, then kept)
+  const SHOT = { capes: "cape", wings: "wings", halos: "halo", hats: "hat", faces: "face", backs: "back", necks: "neck", overlays: "overlay", orbits: "orbit", shields: "shield", followers: "mini", pets: "mini" };
+  const shots = new Map();
+  let cardSkin = [window.CC.STEVE, false];
+  const shotSeen = new IntersectionObserver((list) => {
+    for (const e of list) {
+      if (!e.isIntersecting) continue;
+      shotSeen.unobserve(e.target);
+      e.target.shoot?.();
+    }
+  }, { rootMargin: "250px" });
+  function wornArt(k, id, plain) {
+    if (!window.CCViewer?.itemPicture || !SHOT[k] || (SHOT[k] === "mini" && !id.startsWith("mini_you"))) return plain;
+    const color = COLOR[k] ? look[COLOR[k]] : 0;
+    const [urls, slim] = cardSkin;
+    const key = [k, id, color, urls[0], slim].join("|");
+    const show = (u) => {
+      plain.className = "art worn";
+      plain.src = u;
+    };
+    if (shots.has(key)) show(shots.get(key));
+    else {
+      plain.shoot = () => window.CCViewer.itemPicture(SHOT[k], id, color, urls, slim, () => !plain.isConnected)
+        .then((u) => {
+          shots.set(key, u);
+          show(u);
+        }).catch(() => {}); // the ready-made picture stays
+      shotSeen.observe(plain);
+    }
+    return plain;
+  }
+
+  /** Puts a skin on the big player and on every card. */
+  function wearSkin(urls, slim, name) {
+    viewer?.setSkin(urls, slim);
+    skinNow = [urls[0], slim];
+    cardSkin = [name ? urls : window.CC.STEVE, slim];
+    skinName = name || "Player";
+    try {
+      if (name) localStorage.setItem("cc-skin-name", name);
+      else localStorage.removeItem("cc-skin-name");
+    } catch { /* private window */ }
+    if (catalog) render();
+    showNametag();
   }
 
   // items that come in colours (wings, pets): one card, the colours as dots on it
@@ -296,8 +347,8 @@
       const art = kind === "capes" ? capeArt(item.id) : kind === "wings" ? wingArt(item.id) : kind === "pets" || kind === "followers" ? petArt(item.id, kind) : WEAR.has(kind) ? petArt(item.id, "wear")
         : kind === "shields" ? shieldArt(item.id)
         : kind === "hats" || kind === "faces" || kind === "backs" || kind === "necks" ? iconImg(item.id, "art voxel", kind)
-        : kind === "nametags" ? nametagArt(item) : kind === "icons" ? iconImg(item.id, "art nameicon") : iconArt(kind, item.id);
-      b.append(art, el("small", null, item.name));
+        : kind === "nametags" ? nametagArt(item) : kind === "icons" ? iconImg(item.id, "art nameicon") : kind === "halos" ? el("img", "art worn") : iconArt(kind, item.id);
+      b.append(wornArt(kind, item.id, art), el("small", null, item.name));
       if (kind === "wings") b.append(el("small", "g-type", wingType(item.id)));
       if (group) {
         const dots = el("span", "g-dots");
@@ -374,11 +425,7 @@
     const input = $("g-skin-name");
     const name = input.value.trim().replace(/^@/, "");
     if (!name) {
-      viewer.setSkin(window.CC.HOUSE, false);
-      skinNow = [window.CC.HOUSE[0], false];
-      if (kind === "emotes") render();
-      skinName = "Player";
-      showNametag();
+      wearSkin(window.CC.HOUSE, false, "");
       return;
     }
     const btn = $("g-skin").querySelector("button");
@@ -386,12 +433,8 @@
     btn.textContent = "Loading…";
     get("/public/mc/" + encodeURIComponent(name))
       .then((p) => {
-        viewer.setSkin([p.skin, ...window.CC.STEVE], p.model === "slim");
-        skinNow = [p.skin, p.model === "slim"];
-        if (kind === "emotes") render();
         input.value = p.name;
-        skinName = p.name;
-        showNametag();
+        wearSkin([p.skin, ...window.CC.STEVE], p.model === "slim", p.name);
       })
       .catch((err) => {
         input.value = "";
@@ -402,30 +445,6 @@
         btn.textContent = "Try on";
       });
   });
-
-  // sets: a few items that go together, cheaper together; clicking one puts it on the 3D model
-  get("/public/sets").then((r) => {
-    const grid = $("sets-grid");
-    for (const st of r.sets) {
-      const card = el("button", "sets-web-card");
-      card.append(el("b", null, st.name));
-      card.append(el("small", null, st.items.map((i) => i.name).join(" · ")));
-      const price = el("span", "g-price");
-      price.append(el("s", null, st.full_price.toLocaleString()), document.createTextNode(" " + st.price.toLocaleString() + " points"));
-      card.append(price);
-      if (st.why) card.append(el("small", "muted", st.why));
-      card.addEventListener("click", () => {
-        if (!catalog) return;
-        for (const it of st.items) look[it.kind] = it.id;
-        Object.assign(look, st.colors || {});
-        apply();
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-      grid.append(card);
-    }
-    $("sets").hidden = r.sets.length === 0;
-  }).catch(() => {});
 
   // the advent calendar: which doors are open, and what is only in there
   get("/public/advent").then((a) => {
@@ -544,5 +563,14 @@
       markNewTabs();
       apply();
       render();
+      // the name you typed in last time: your skin is back on everything
+      let mine = "";
+      try {
+        mine = localStorage.getItem("cc-skin-name") || "";
+      } catch { /* private window */ }
+      if (/^\w{1,16}$/.test(mine) && !$("g-skin-name").value) {
+        $("g-skin-name").value = mine;
+        $("g-skin").requestSubmit();
+      }
     });
 })();

@@ -11,9 +11,33 @@ import { wearer } from "./wear.js";
 import { makeWings } from "./wings.js";
 import { worldPicker, worldSwitch } from "./world.js";
 import { emoteYaw, loadEmote, playEmote, setEmoteBase } from "./emotes.js";
+import { itemShot, setShotBase } from "../src/itemShots"; // the cards of everything worn
 import { emotePicture, emotePlay } from "../src/emoteShots"; // the emote cards, the same as in the launcher
 
 setEmoteBase("/assets/emotes");
+setShotBase("/assets/cosmetics");
+
+// the cosmetics cards: every item worn on Steve or on the skin you typed in, the same pictures as in the launcher
+const skinData = new Map();
+function skinFor(urls) {
+  const key = urls.join("|");
+  if (!skinData.has(key))
+    skinData.set(key, (async () => {
+      for (const u of urls) {
+        const img = await loadImage(u, 7000);
+        if (!img) continue;
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        c.getContext("2d").drawImage(img, 0, 0);
+        return c.toDataURL("image/png");
+      }
+      skinData.delete(key); // offline: the next card tries again
+      return "";
+    })());
+  return skinData.get(key);
+}
+const itemPicture = async (kind, id, color, urls, slim, drop) => itemShot(kind, id, color, await skinFor(urls), slim, drop);
 
 const loadImage = (url, ms) =>
   new Promise((resolve) => {
@@ -304,4 +328,4 @@ function wearing(p, on) {
 
 // where pets' models and textures are (the launcher sets its own before creating a viewer)
 let PET_BASE = "/assets/cosmetics/pets";
-window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b), ownColour, emotePicture, emotePlay };
+window.CCViewer = { create, setPetBase: (b) => (PET_BASE = b), ownColour, emotePicture, emotePlay, itemPicture };

@@ -538,3 +538,5 @@ button.btn.ghost { color: var(--text); font: inherit; font-weight: 700; }
 .release.quiet h3 { font-size: 16px; }
 .release.quiet li { color: var(--muted); font-size: 14px; padding: 0; }
 .release.quiet li::before { content: none; }
+
+.art.worn { width: 92px; height: 92px; margin: -4px 0; object-fit: contain; image-rendering: auto; }
