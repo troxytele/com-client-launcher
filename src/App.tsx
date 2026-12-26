@@ -294,7 +294,7 @@ export default function App() {
               onSelectProfile={selectProfile}
             />
           )}
-          {page === "locker" && <Locker signedIn={!!active} onAccounts={() => setAccountsOpen(true)} skinKey={skinKey} />}
+          {page === "locker" && <Locker key={active?.uuid ?? ""} account={active?.uuid ?? ""} signedIn={!!active} onAccounts={() => setAccountsOpen(true)} skinKey={skinKey} />}
           {page === "friends" && (
             <Friends
               signedIn={!!active}

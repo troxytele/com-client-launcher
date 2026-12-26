@@ -50,11 +50,11 @@ const NONE: Look = { cape: "none", wings: "none", halo: "none", haloColor: 0xffe
 
 // what you're trying on, kept while you look at other pages (cleared once it's saved). An unsaved pick survives leaving the page, but only while the server still has the look it was made from:
 // if you changed something in game (or on another device) since, the newer look wins
-let draft: { base: string; look: Look } | null = null;
+let draft: { account: string; base: string; look: Look } | null = null;
 
 // Locker + shop: everything you can wear on Com Client, tried on your own skin in 3D. Most items cost points
 // (earned by playing, daily streaks and invites); staff own everything. Saving wears it in game for everyone.
-export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: boolean; onAccounts: () => void; skinKey: number }) {
+export default function Locker({ signedIn, account, onAccounts, skinKey }: { signedIn: boolean; account: string; onAccounts: () => void; skinKey: number }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [saved, setSaved] = useState<Look | null>(null);
   const [look, setLook] = useState<Look>(NONE);
@@ -80,7 +80,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
       .lookGet()
       .then((l) => {
         setSaved(l);
-        setLook(draft && draft.base === JSON.stringify(l) ? draft.look : l);
+        setLook(draft && draft.account === account && draft.base === JSON.stringify(l) ? draft.look : l);
         draft = null;
       })
       .catch((e) => toast(msg(e), "error"));
@@ -136,7 +136,7 @@ export default function Locker({ signedIn, onAccounts, skinKey }: { signedIn: bo
 
   const dirty = saved !== null && JSON.stringify(saved) !== JSON.stringify(look);
   useEffect(() => {
-    draft = dirty && saved ? { base: JSON.stringify(saved), look } : null;
+    draft = dirty && saved ? { account, base: JSON.stringify(saved), look } : null;
   }, [look, dirty]);
   // what you change in game shows up here too: check again when the launcher comes back to the front, and now and then
   useEffect(() => {

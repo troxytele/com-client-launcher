@@ -1035,7 +1035,9 @@
 "Your locker in the browser": "Tu armario en el navegador",
 "Settings, Website: see your points, buy cosmetics and change your outfit on comclient.xyz.": "Ajustes, Sitio web: mira tus puntos, compra cosméticos y cambia tu outfit en comclient.xyz.",
 "Discord linking works again": "Vincular Discord vuelve a funcionar",
-"Getting a code, blocking and reporting players had stopped working in the launcher.": "Obtener un código, bloquear y denunciar jugadores no funcionaba en el launcher."
+"Getting a code, blocking and reporting players had stopped working in the launcher.": "Obtener un código, bloquear y denunciar jugadores no funcionaba en el launcher.",
+"Every account keeps its own look": "Cada cuenta conserva su aspecto",
+"Switching accounts no longer carries over cosmetics, status or shield from the one before.": "Al cambiar de cuenta ya no se pasan los cosméticos, el estado ni el escudo de la anterior."
 },
 "templates": {
 "{0} keybinds": "{0} teclas",

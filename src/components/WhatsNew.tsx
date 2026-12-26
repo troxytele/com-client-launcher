@@ -6,6 +6,12 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.2",
+    items: [
+      ["user", "Every account keeps its own look", "Switching accounts no longer carries over cosmetics, status or shield from the one before."],
+    ],
+  },
+  {
     version: "0.9.1",
     items: [
       ["sparkle", "Your locker in the browser", "Settings, Website: see your points, buy cosmetics and change your outfit on comclient.xyz."],

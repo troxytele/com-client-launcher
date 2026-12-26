@@ -318,7 +318,7 @@ impl Default for Look {
 }
 
 /// Writes a look into one profile's Com Client config (the game wears it when it starts).
-fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
+fn write_config(game_dir: &std::path::Path, look: &Look, uuid: &str) -> Result<()> {
     let file = game_dir.join("config").join("comclient").join("client.json");
     let mut cfg: Value = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}));
     if !cfg.is_object() {
@@ -355,6 +355,8 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     o.insert("auraRainbow".into(), json!(look.aura_color == -1));
     // the server has this look now: nothing waiting to be sent from the game
     o.insert("lookPending".into(), json!(false));
+    // whose look it is: the game (and this launcher) never put it on another account
+    o.insert("lookAccount".into(), json!(dashed(uuid)));
     if look.aura_color != -1 {
         o.insert("auraColor".into(), json!(look.aura_color & 0xFFFFFF));
     }
@@ -365,35 +367,60 @@ fn write_config(game_dir: &std::path::Path, look: &Look) -> Result<()> {
     Ok(())
 }
 
-/// Your look as the server has it (None when the server can't be reached or you have no look there yet).
+/// The way Java writes a UUID (the game compares it with the account it was started with).
+fn dashed(uuid: &str) -> String {
+    let u: String = uuid.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>().to_lowercase();
+    if u.len() != 32 {
+        return uuid.to_lowercase();
+    }
+    format!("{}-{}-{}-{}-{}", &u[..8], &u[8..12], &u[12..16], &u[16..20], &u[20..])
+}
+
+/// Your look as the server has it: None when the server can't be reached, an empty look when you wear nothing there.
 async fn server_look(acc: &Account) -> Option<Look> {
     let v = social::request(acc, "GET", &format!("/cosmetics?uuids={}", acc.uuid), None).await.ok()?;
-    let c = v["cosmetics"].get(&acc.uuid).or_else(|| v["cosmetics"].as_object().and_then(|o| o.values().next()))?;
-    serde_json::from_value::<Look>(c.clone()).ok()
+    let all = v["cosmetics"].as_object()?;
+    match all.get(&acc.uuid).or_else(|| all.values().next()) {
+        Some(c) => serde_json::from_value::<Look>(c.clone()).ok(),
+        None => Some(Look::default()),
+    }
 }
 
 /// Before a game starts: puts what you wear right now (the server's look, which has your latest changes from the
 /// launcher, the website or another game) into that profile's config. Otherwise a profile you haven't played for a
-/// while starts with its old look and sends it to the server, undoing your newer choice.
+/// while starts with its old look and sends it to the server, undoing your newer choice. A look that belongs to
+/// another account is never sent or kept: the account you play with now gets its own.
 pub async fn sync_profile(game_dir: &std::path::Path, acc: &Account) {
     // the game changed your look but couldn't send it (signed out, invalid session, backend asleep): that one is
     // newer than the server's, so send it now instead of putting the old one back
-    if let Some((local, true)) = read_config(game_dir) {
-        let body = match serde_json::to_value(sanitize(&local)) {
+    let there = read_config(game_dir);
+    let foreign = there.as_ref().is_some_and(|c| !belongs(&c.2, &acc.uuid));
+    if let (Some((local, true, _)), false) = (&there, foreign) {
+        let body = match serde_json::to_value(sanitize(local)) {
             Ok(b) => b,
             Err(_) => return,
         };
         let sent = tokio::time::timeout(std::time::Duration::from_secs(6), social::request(acc, "POST", "/cosmetics", Some(body))).await;
         if let Ok(Ok(v)) = sent {
             if let Ok(kept) = serde_json::from_value::<Look>(v) {
-                let _ = write_config(game_dir, &kept);
+                let _ = write_config(game_dir, &kept, &acc.uuid);
             }
         }
         return; // not sent: keep the game's look, the game sends it itself once it can
     }
+    if foreign && there.as_ref().is_some_and(|c| c.1) {
+        return; // the other account's look isn't on the server yet: the game puts it away for that account and swaps
+    }
     let got = tokio::time::timeout(std::time::Duration::from_secs(4), server_look(acc)).await;
-    if let Ok(Some(look)) = got {
-        let _ = write_config(game_dir, &look);
+    match got {
+        Ok(Some(look)) => {
+            let _ = write_config(game_dir, &look, &acc.uuid);
+        }
+        // no answer: better nothing than somebody else's cosmetics (the game asks the server again)
+        _ if foreign => {
+            let _ = write_config(game_dir, &Look::default(), &acc.uuid);
+        }
+        _ => {}
     }
 }
 
@@ -430,11 +457,16 @@ fn sanitize(look: &Look) -> Look {
     l
 }
 
-/// The look in a profile's Com Client config, and whether the game still has to send it to the server.
-fn read_config(game_dir: &std::path::Path) -> Option<(Look, bool)> {
+/// Is a look from this account? ("" = written before accounts were noted: it counts as yours.)
+fn belongs(owner: &str, uuid: &str) -> bool {
+    owner.is_empty() || dashed(owner) == dashed(uuid)
+}
+
+/// The look in a profile's Com Client config, whether the game still has to send it to the server, and whose it is.
+fn read_config(game_dir: &std::path::Path) -> Option<(Look, bool, String)> {
     let text = std::fs::read_to_string(game_dir.join("config/comclient/client.json")).ok()?;
     let cfg: Value = serde_json::from_str(&text).ok()?;
-    Some((look_from_config(&cfg), cfg["lookPending"].as_bool().unwrap_or(false)))
+    Some((look_from_config(&cfg), cfg["lookPending"].as_bool().unwrap_or(false), cfg["lookAccount"].as_str().unwrap_or("").to_string()))
 }
 
 fn valid(id: &str, list: &[(&str, &str)]) -> bool {
@@ -445,8 +477,11 @@ fn valid(id: &str, list: &[(&str, &str)]) -> bool {
 pub async fn get(paths: &Paths, acc: &Account) -> Look {
     // changed in game but not on the server yet: that's what you really wear
     let active = store::game_dir(paths, &Profiles::load(paths).get(&store::Settings::load(paths).active_profile));
-    if let Some((local, true)) = read_config(&active) {
-        return sanitize(&local);
+    let local = read_config(&active);
+    if let Some((look, true, owner)) = &local {
+        if belongs(owner, &acc.uuid) {
+            return sanitize(look);
+        }
     }
     if let Ok(v) = social::request(acc, "GET", &format!("/cosmetics?uuids={}", acc.uuid), None).await {
         if let Some(c) = v["cosmetics"].get(&acc.uuid).or_else(|| v["cosmetics"].as_object().and_then(|o| o.values().next())) {
@@ -456,13 +491,10 @@ pub async fn get(paths: &Paths, acc: &Account) -> Look {
         }
         return Look::default();
     }
-    let s = store::Settings::load(paths);
-    let dir = store::game_dir(paths, &Profiles::load(paths).get(&s.active_profile));
-    let cfg: Value = std::fs::read_to_string(dir.join("config/comclient/client.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null);
-    look_from_config(&cfg)
+    match local {
+        Some((look, _, owner)) if belongs(&owner, &acc.uuid) => look,
+        _ => Look::default(),
+    }
 }
 
 fn look_from_config(cfg: &Value) -> Look {
@@ -514,7 +546,7 @@ pub async fn save(paths: &Paths, acc: &Account, look: &Look) -> Result<Look> {
     let v = social::request(acc, "POST", "/cosmetics", Some(body)).await?;
     let look = &serde_json::from_value::<Look>(v).unwrap_or_else(|_| look.clone());
     for p in Profiles::load(paths).list {
-        write_config(&store::game_dir(paths, &p), look)?;
+        write_config(&store::game_dir(paths, &p), look, &acc.uuid)?;
     }
     Ok(look.clone())
 }
@@ -557,9 +589,13 @@ mod tests {
         // a setting the launcher doesn't know, and a look the game still had to send
         std::fs::write(&file, r#"{"menuBlur": true, "lookPending": true, "cape": "cc_lava"}"#).unwrap();
 
-        write_config(&dir, &sample()).unwrap();
-        let (back, pending) = read_config(&dir).unwrap();
+        write_config(&dir, &sample(), "069a79f444e94726a5befca90e38aaf5").unwrap();
+        let (back, pending, owner) = read_config(&dir).unwrap();
         assert!(!pending, "the written look is what the server has: nothing pending");
+        assert_eq!(owner, "069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        assert!(belongs(&owner, "069A79F444E94726A5BEFCA90E38AAF5"));
+        assert!(!belongs(&owner, "853c80ef3c3749fdaa49938b674adae6"), "another account never gets this look");
+        assert!(belongs("", "853c80ef3c3749fdaa49938b674adae6"), "older files count as yours");
         assert_eq!(back.cape, "cc_galaxy");
         assert_eq!(back.wings, "phoenix");
         assert_eq!(back.shield, "flame");
@@ -579,8 +615,8 @@ mod tests {
     fn rainbow_aura_survives_the_config() {
         let dir = temp_game_dir("rainbow");
         let look = Look { aura: "sparkles".into(), aura_color: -1, ..Look::default() };
-        write_config(&dir, &look).unwrap();
-        let (back, _) = read_config(&dir).unwrap();
+        write_config(&dir, &look, "").unwrap();
+        let (back, _, _) = read_config(&dir).unwrap();
         assert_eq!(back.aura_color, -1);
         let _ = std::fs::remove_dir_all(&dir);
     }
