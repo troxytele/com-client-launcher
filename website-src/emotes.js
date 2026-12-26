@@ -590,7 +590,7 @@ function makeRocket() {
 
 // ---------------------------------------------------------------- loading
 const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
-  "air_guitar", "grand_bow", "tantrum", "crowd_clap", "bobblehead", "robot_moves", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "victory_spin", "moon_hop", "conductor", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch"]);
+  "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch"]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {

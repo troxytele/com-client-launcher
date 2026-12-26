@@ -273,24 +273,10 @@ export const EMOTES: EmoteInfo[] = [
     "new": true
   },
   {
-    "id": "crowd_clap",
-    "name": "Crowd Clap",
-    "desc": "Hands up high, everybody clap along.",
-    "emoji": "👏",
-    "new": true
-  },
-  {
     "id": "bobblehead",
     "name": "Bobblehead",
     "desc": "Somebody tapped the dashboard.",
     "emoji": "🤪",
-    "new": true
-  },
-  {
-    "id": "robot_moves",
-    "name": "Robot Moves",
-    "desc": "Beep. Boop. Does. Not. Compute.",
-    "emoji": "🤖",
     "new": true
   },
   {
@@ -329,24 +315,10 @@ export const EMOTES: EmoteInfo[] = [
     "new": true
   },
   {
-    "id": "victory_spin",
-    "name": "Victory Spin",
-    "desc": "Wind up, jump, spin, win.",
-    "emoji": "🏆",
-    "new": true
-  },
-  {
     "id": "moon_hop",
     "name": "Moon Hop",
     "desc": "One small hop for you.",
     "emoji": "🌙",
-    "new": true
-  },
-  {
-    "id": "conductor",
-    "name": "Conductor",
-    "desc": "The orchestra is all in your head.",
-    "emoji": "🎼",
     "new": true
   },
   {
