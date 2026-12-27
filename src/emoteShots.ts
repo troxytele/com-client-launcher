@@ -17,9 +17,9 @@ const frames = new Map<string, { centre: THREE.Vector3; radius: number }>();
 /** The moment (part of one round) that shows an emote best; the rest use 0.4. */
 const BEST: Record<string, number> = { wave: 0.267, clap: 0.708, cake: 0.333, popcorn: 0.214, high_five: 0.267, ak_spray: 0.252, champagne: 0.472, trophy_lift: 0.484, briefcase: 0.488, watch_flex: 0.541, gold_chain: 0.505, car_keys: 0.721, cigar: 0.268, stonks_phone: 0.693, mogged: 0.24, stretch: 0.3, blow_kiss: 0.75, breakdance_flare: 0.7, gangnam_style: 0.3, love: 0.95, larp: 0.65,
   air_guitar: 0.31, grand_bow: 0.5, tantrum: 0.43, bobblehead: 0.23, zen_float: 0.38, snow_angel: 0.58, push_ups: 0.38, jumping_jacks: 0.57, sleepy_nod: 0.48, moon_hop: 0.34, drama_faint: 0.13, brrr: 0.41, snowball_throw: 0.48, hot_cocoa: 0.22, rocket_launch: 0.6,
-  moonwalk: 0.157, chicken_dance: 0.116, floss: 0.218, worm: 0.274, noodle_arms: 0.321, hmph: 0.315, make_it_rain: 0.647, money_gun: 0.243, money_spread: 0.194, cheer: 0.246, point: 0.221, facepalm: 0.289, dab: 0.34, sit: 0.185, tpose: 0.102, chair: 0.605 };
+  moonwalk: 0.157, chicken_dance: 0.116, floss: 0.218, worm: 0.274, noodle_arms: 0.321, hmph: 0.315, make_it_rain: 0.647, money_gun: 0.243, money_spread: 0.194, cheer: 0.246, point: 0.221, facepalm: 0.289, dab: 0.34, sit: 0.185, tpose: 0.102, chair: 0.605, head_dribble: 0.375, headspin: 0.5, gold_throne: 0.581, money_bath: 0.574 };
 /** Emotes that need more room than a standing player: half as wide, half as high (pixels). */
-const WIDE: Record<string, [number, number]> = { moonwalk: [19, 18], worm: [23, 16], noodle_arms: [34, 23], chicken_dance: [18, 19], make_it_rain: [16, 22], money_gun: [21, 19], champagne: [16, 24], stonks_phone: [21, 21], ak_spray: [21, 19], money_spread: [17, 19], cheer: [17, 22], dab: [16, 19], cake: [15, 19] };
+const WIDE: Record<string, [number, number]> = { moonwalk: [19, 18], worm: [23, 16], noodle_arms: [34, 23], chicken_dance: [18, 19], make_it_rain: [16, 22], money_gun: [21, 19], champagne: [16, 24], stonks_phone: [21, 21], ak_spray: [21, 19], money_spread: [17, 19], cheer: [17, 22], dab: [16, 19], cake: [15, 19], gold_throne: [16, 24], money_bath: [22, 20] };
 const CAR = new Set(["larp", "maybach_bounce"]);
 
 function stage(): Stage {

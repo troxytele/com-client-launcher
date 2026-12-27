@@ -397,5 +397,33 @@ export const EMOTES: EmoteInfo[] = [
     "desc": "I am not talking to you.",
     "emoji": "😤",
     "new": true
+  },
+  {
+    "id": "head_dribble",
+    "name": "Head Dribble",
+    "desc": "Finally using your head.",
+    "emoji": "🏀",
+    "new": true
+  },
+  {
+    "id": "headspin",
+    "name": "Headspin",
+    "desc": "The world turns. So do you.",
+    "emoji": "🌀",
+    "new": true
+  },
+  {
+    "id": "gold_throne",
+    "name": "Gold Throne",
+    "desc": "Take a seat. The gold comes by itself.",
+    "emoji": "👑",
+    "new": true
+  },
+  {
+    "id": "money_bath",
+    "name": "Money Bath",
+    "desc": "Clean money, literally.",
+    "emoji": "🛁",
+    "new": true
   }
 ];

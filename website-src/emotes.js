@@ -582,7 +582,9 @@ function makeThing(id) {
 // The old emotes, made new (tools/emotes/r4emotes.py)
 const REMADE = ["make_it_rain", "money_spread", "money_gun", "watch_flex", "champagne", "trophy_lift", "stonks_phone", "gold_chain", "car_keys", "briefcase", "cigar", "ak_spray",
   "wave", "clap", "cheer", "point", "facepalm", "dab", "sit", "tpose", "chair", "popcorn", "high_five", "cake"];
-const EFFECTS = new Set(["moonwalk", "chicken_dance", "floss", "worm", "hmph", ...REMADE.filter((id) => id !== "sit" && id !== "high_five")]);
+// tools/emotes/r5emotes.py
+const PICKED = ["head_dribble", "headspin", "gold_throne", "money_bath"];
+const EFFECTS = new Set([...PICKED, "moonwalk", "chicken_dance", "floss", "worm", "hmph", ...REMADE.filter((id) => id !== "sit" && id !== "high_five")]);
 function makeEffects(data) {
   const made = [], group = new THREE.Group(), mats = new Map();
   const items = data.items.map((i) => {
@@ -677,7 +679,7 @@ function makeRocket() {
 // ---------------------------------------------------------------- loading
 const KEYFRAMED = new Set(["maybach_bounce", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
   "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch",
-  "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph", ...REMADE]);
+  "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph", ...REMADE, ...PICKED]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {
