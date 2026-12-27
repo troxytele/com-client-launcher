@@ -5,6 +5,7 @@ use anyhow::{anyhow, Result};
 use serde::Serialize;
 use std::path::Path;
 
+use crate::config;
 use crate::paths::Paths;
 use crate::store::{self, Profiles};
 
@@ -114,6 +115,95 @@ pub fn scan() -> Plan {
     }
 }
 
+/// The plan's video settings the way this version writes them in options.txt: 1.21.11 and newer split the graphics mode
+/// into single settings, and 1.8.9 has fewer settings and no quotes.
+fn for_version(mc: &str, video: &[(String, String)]) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut put = |k: &str, v: &str| out.push((k.to_string(), v.to_string()));
+    for (k, v) in video {
+        if config::is_legacy(mc) {
+            match k.as_str() {
+                "simulationDistance" | "biomeBlendRadius" | "entityDistanceScaling" => {}
+                "graphicsMode" => put("fancyGraphics", if v == "0" { "false" } else { "true" }),
+                _ => put(k, v.trim_matches('"')),
+            }
+        } else if k == "graphicsMode" && mc != "1.21.4" {
+            put("graphicsPreset", "\"custom\"");
+            put("improvedTransparency", "false");
+            put("cutoutLeaves", if v == "0" { "false" } else { "true" });
+        } else {
+            put(k, v);
+        }
+    }
+    out
+}
+
+/// A new options.txt needs a "version" line: without one Minecraft takes it for an ancient file and throws it away.
+/// (1.8.9 has no such line.)
+fn version_line(mc: &str) -> Option<&'static str> {
+    if config::is_legacy(mc) {
+        None
+    } else if mc == "1.21.4" {
+        Some("4189")
+    } else {
+        Some("4671") // newer versions bring it up to date themselves
+    }
+}
+
+/// Minecraft starts with VSync on and at most 120 FPS. New profiles start without both limits, and a profile that still
+/// has exactly these two untouched gets them removed once. After that it's never touched again, so your own choice in
+/// Video Settings stays.
+pub fn unlock_fps(dir: &Path, mc: &str) -> Result<()> {
+    let marker = dir.join("config").join("comclient").join("fps-limit-checked");
+    if marker.is_file() {
+        return Ok(());
+    }
+    let file = dir.join("options.txt");
+    let open = [("enableVsync".to_string(), "false".to_string()), ("maxFps".to_string(), "260".to_string())];
+    match std::fs::read_to_string(&file) {
+        Ok(text) => {
+            let has = |line: &str| text.lines().any(|l| l.trim() == line);
+            if has("enableVsync:true") && has("maxFps:120") {
+                write_options(&file, &open)?;
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let mut lines: Vec<(String, String)> = version_line(mc).map(|v| ("version".to_string(), v.to_string())).into_iter().collect();
+            lines.extend(open);
+            write_options(&file, &lines)?;
+        }
+        Err(e) => return Err(e.into()), // can't be read right now: try again next time
+    }
+    if let Some(parent) = marker.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(marker, "")?;
+    Ok(())
+}
+
+/// Laptops with two graphics cards: Windows often runs Java on the slow one. This picks the fast one for our own Java
+/// (Windows Settings > Display > Graphics), unless you already chose something for it there.
+#[cfg(windows)]
+pub fn prefer_fast_gpu(java: &Path) {
+    use std::os::windows::process::CommandExt;
+    const KEY: &str = r"HKCU\Software\Microsoft\DirectX\UserGpuPreferences";
+    let name = crate::paths::native(java);
+    let reg = |args: &[&str]| {
+        std::process::Command::new("reg")
+            .args(args)
+            .creation_flags(0x0800_0000)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    };
+    if !reg(&["query", KEY, "/v", name.as_str()]) {
+        reg(&["add", KEY, "/v", name.as_str(), "/t", "REG_SZ", "/d", "GpuPreference=2;", "/f"]);
+    }
+}
+
+#[cfg(not(windows))]
+pub fn prefer_fast_gpu(_java: &Path) {}
+
 /// options.txt: replaces these keys (adds the missing ones), keeps every other line.
 fn write_options(file: &Path, values: &[(String, String)]) -> Result<()> {
     let text = std::fs::read_to_string(file).unwrap_or_default();
@@ -139,9 +229,15 @@ pub fn apply(paths: &Paths, profile: &str, plan: &Plan, video: bool) -> Result<(
     p.ram_mb = plan.ram_mb.clamp(1024, store::total_ram_mb().max(2048));
     p.performance_mods = true;
     let dir = store::game_dir(paths, p);
+    let mc = config::profile_mc(p);
     ps.save(paths)?;
     if video {
-        write_options(&dir.join("options.txt"), &plan.video)?;
+        let file = dir.join("options.txt");
+        let mut lines = for_version(&mc, &plan.video);
+        if let (false, Some(v)) = (file.is_file(), version_line(&mc)) {
+            lines.insert(0, ("version".into(), v.into()));
+        }
+        write_options(&file, &lines)?;
     }
     Ok(())
 }
@@ -157,6 +253,42 @@ mod tests {
         let t = std::fs::read_to_string(&f).unwrap();
         assert!(t.contains("fov:0.5") && t.contains("renderDistance:12") && t.contains("maxFps:260") && !t.contains(":32"));
         let _ = std::fs::remove_file(f);
+    }
+
+    #[test]
+    fn fps_limit_goes_once() {
+        let dir = std::env::temp_dir().join(format!("cc-fps-{}", uuid::Uuid::new_v4().simple()));
+        let file = dir.join("options.txt");
+        let read = || std::fs::read_to_string(&file).unwrap();
+        // a new profile: a version line first, or Minecraft throws the file away
+        unlock_fps(&dir, "1.21.11").unwrap();
+        assert_eq!(read(), "version:4671\nenableVsync:false\nmaxFps:260\n");
+        // chosen by the player afterwards: stays
+        std::fs::write(&file, "version:4671\nenableVsync:true\nmaxFps:120\n").unwrap();
+        unlock_fps(&dir, "1.21.11").unwrap();
+        assert!(read().contains("enableVsync:true"));
+        // untouched defaults of an older profile: changed, the rest stays
+        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&file, "fov:0.5\nenableVsync:true\nmaxFps:120\n").unwrap();
+        unlock_fps(&dir, "1.8.9").unwrap();
+        assert_eq!(read(), "fov:0.5\nenableVsync:false\nmaxFps:260\n");
+        // one of them changed by the player: left alone
+        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&file, "enableVsync:true\nmaxFps:144\n").unwrap();
+        unlock_fps(&dir, "1.21.4").unwrap();
+        assert_eq!(read(), "enableVsync:true\nmaxFps:144\n");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn options_per_version() {
+        let v = vec![("graphicsMode".to_string(), "0".to_string()), ("renderClouds".to_string(), "\"fast\"".to_string()), ("biomeBlendRadius".to_string(), "2".to_string())];
+        let t = |mc: &str| for_version(mc, &v).iter().map(|(k, v)| format!("{k}:{v}")).collect::<Vec<_>>().join(" ");
+        assert_eq!(t("1.8.9"), "fancyGraphics:false renderClouds:fast");
+        assert_eq!(t("1.21.4"), "graphicsMode:0 renderClouds:\"fast\" biomeBlendRadius:2");
+        assert!(t("1.21.11").contains("cutoutLeaves:false") && !t("1.21.11").contains("graphicsMode"));
     }
 
     #[test]

@@ -639,6 +639,8 @@ async fn prepare_and_start(app: &AppHandle, state: &AppState, server: Option<Str
     }
 
     rep.stage("Starting Minecraft", 0, 0);
+    let _ = optimise::unlock_fps(&game_dir, &mc);
+    optimise::prefer_fast_gpu(&java);
     let plan = launch::Plan { java, vanilla, fabric, extra_mods, game_dir: game_dir.clone(), profile: profile.clone(), account, join: server.clone(), replay };
     let app_log = app.clone();
     if !state.any_running() {

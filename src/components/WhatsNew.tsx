@@ -6,6 +6,14 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.9",
+    items: [
+      ["bolt", "No more hidden FPS limit", "Minecraft starts with VSync on and 120 FPS at most. Profiles that still have these defaults now start without both. You can turn them back on in Video Settings and they stay."],
+      ["play", "The fast graphics card", "On laptops with two graphics cards, the game now asks Windows for the fast one. If you already picked one yourself, it stays."],
+      ["wrench", "Auto-optimise fixed", "The graphics setting now also works on 1.21.11, 26.3 and 1.8.9, and the settings also stick on a new profile."],
+    ],
+  },
+  {
     version: "0.9.8",
     items: [["sparkle", "Four new emotes", "Head Dribble, Headspin, Gold Throne and Money Bath. Playing them needs the new Com Client version."]],
   },
