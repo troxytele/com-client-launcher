@@ -554,37 +554,6 @@ function pixelBoxes(list, made) {
   }
   return o;
 }
-function makeCake(rig) {
-  const made = [];
-  const plate = 0xe9e9ef, rim = 0xc9cbd3, sponge = 0x5c3521, glaze = 0x3a1f12, shine = 0x6e4630, steel = 0xd5d9e0;
-  const L = [[-5.5, -0.6, -5.5, 5.5, 0, 5.5, plate], [-6, -0.9, -6, 6, -0.5, -5.5, rim], [-6, -0.9, 5.5, 6, -0.5, 6, rim], [-6, -0.9, -5.5, -5.5, -0.5, 5.5, rim], [5.5, -0.9, -5.5, 6, -0.5, 5.5, rim],
-    [-4.5, -5, -3.5, 4.5, -0.6, 3.5, sponge], [-3.5, -5, -4.5, 3.5, -0.6, 4.5, sponge], [-4.65, -5.5, -3.6, 4.65, -4.6, 3.6, glaze], [-3.6, -5.5, -4.65, 3.6, -4.6, 4.65, glaze],
-    [-4.8, -4.6, -1.2, -4.5, -2.6, -0.3, glaze], [4.5, -4.6, 0.5, 4.8, -3.2, 1.4, glaze], [-1.2, -5.55, -1.2, 1.2, -5.45, 1.2, 0x1c0f08], [-3.4, -5.56, -2.6, -2.2, -5.5, -1.8, shine], [1.8, -5.56, 2.2, 2.9, -5.5, 3, shine]];
-  for (const [x, z, h] of [[-3.2, -4.65, 1.6], [-0.6, -4.65, 2.4], [2.1, -4.65, 1.2], [-2, 4.5, 2.2], [1, 4.5, 1.4], [3, 4.5, 2]]) L.push([x, -4.6, z < 0 ? z - 0.15 : z, x + 0.9, -4.6 + h, z < 0 ? z + 0.15 : z + 0.15, glaze]);
-  const cake = pixelBoxes(L, made);
-  const F = [[-1.3, 8.5, -0.3, -0.7, 14, 0.3, steel], [-1.75, 14, -0.25, -0.25, 14.6, 0.25, steel]];
-  for (const x of [-1.75, -1.15, -0.55]) F.push([x, 14.6, -0.2, x + 0.3, 16.6, 0.2, steel]);
-  const fork = pixelBoxes(F, made);
-  const bite = pixelBoxes([[-1.9, 14.8, -0.8, -0.1, 16.4, 0.8, 0x4a2a18], [-1.95, 14.7, -0.85, -0.05, 15.2, 0.85, glaze]], made);
-  fork.add(bite);
-  fork.matrixAutoUpdate = false;
-  const group = new THREE.Group();
-  group.add(cake, fork);
-  return {
-    group,
-    show(t, b) {
-      const k = (1 - smooth((t - 4.75) / 0.25) + smooth((t - 7.3) / 0.3)) * b;
-      cake.visible = k > 0.01;
-      cake.scale.setScalar(Math.max(0.01, k));
-      cake.position.set(4.5, -2.5 + 2.5 * k, -8); // on the left hand, held straight out
-      fork.visible = t < 1.2 && b > 0.5;
-      bite.visible = 0.5 - 0.5 * Math.cos((t * PI * 2) / 0.55) > 0.45;
-      fork.matrix.copy(rig.arm.rightArm);
-    },
-    dispose: () => made.forEach((m) => m.dispose()),
-  };
-}
-
 // the mug of Hot Cocoa and the ball of Snowball Throw (EmoteProps.java): the emote's own prop track moves them
 const THINGS = {
   hot_cocoa: [[-1.6, -1.8, -1.6, 1.6, 2, 1.6, 0xd2453e], [-1.75, -2.2, -1.75, 1.75, -1.7, 1.75, 0xf4efe6], [-1.7, 0, -1.7, 1.7, 0.7, 1.7, 0xf4efe6], [-1.25, -2.35, -1.25, 1.25, -2.1, 1.25, 0x5a3420],
@@ -610,16 +579,23 @@ function makeThing(id) {
 
 // Effects of an emote (EmoteFx.java): small boxes, each with a place, turn and size for every tick it is there
 // (made by tools/emotes/r3emotes.py, the same file as in the game)
-const EFFECTS = new Set(["moonwalk", "chicken_dance", "floss", "worm", "hmph"]);
+// The old emotes, made new (tools/emotes/r4emotes.py)
+const REMADE = ["make_it_rain", "money_spread", "money_gun", "watch_flex", "champagne", "trophy_lift", "stonks_phone", "gold_chain", "car_keys", "briefcase", "cigar", "ak_spray",
+  "wave", "clap", "cheer", "point", "facepalm", "dab", "sit", "tpose", "chair", "popcorn", "high_five", "cake"];
+const EFFECTS = new Set(["moonwalk", "chicken_dance", "floss", "worm", "hmph", ...REMADE.filter((id) => id !== "sit" && id !== "high_five")]);
 function makeEffects(data) {
   const made = [], group = new THREE.Group(), mats = new Map();
   const items = data.items.map((i) => {
-    const [x0, y0, z0, x1, y1, z1] = i.b, g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    const key = i.c + (i.g ? "g" : "");
-    if (!mats.has(key)) mats.set(key, i.g ? new THREE.MeshBasicMaterial({ color: i.c }) : new THREE.MeshStandardMaterial({ color: i.c }));
-    const m = new THREE.Mesh(g, mats.get(key));
-    m.frustumCulled = false;
-    made.push(g);
+    // one box (b, c, g), or a small model of several (p: colour, self-lit, corners)
+    const m = new THREE.Group();
+    for (const [c, glow, x0, y0, z0, x1, y1, z1] of i.p || [[i.c, i.g, ...i.b]]) {
+      const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), key = c + (glow ? "g" : "");
+      if (!mats.has(key)) mats.set(key, glow ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshStandardMaterial({ color: c }));
+      const part = new THREE.Mesh(g, mats.get(key));
+      part.frustumCulled = false;
+      made.push(g);
+      m.add(part);
+    }
     group.add(m);
     return { m, t: i.t, k: i.k };
   });
@@ -699,19 +675,19 @@ function makeRocket() {
 }
 
 // ---------------------------------------------------------------- loading
-const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
+const KEYFRAMED = new Set(["maybach_bounce", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
   "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch",
-  "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph"]);
+  "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph", ...REMADE]);
 const cache = new Map();
 /** What an emote does, loaded once. */
 export function loadEmote(id) {
   if (!cache.has(id)) {
     const p = (async () => {
-      if (poses()?.posed(id)) return { kind: "pose", seconds: poses().loop(id) };
+      if (!KEYFRAMED.has(id) && poses()?.posed(id)) return { kind: "pose", seconds: poses().loop(id) };
       if (KEYFRAMED.has(id)) {
         const k = keyframes(await fetch(`${BASE}/anim/${id}.json`).then((r) => r.json()));
-        const props = id === "maybach_bounce" || id === "money_spread" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
-        const boxes = EFFECTS.has(id) ? await fetch(`${BASE}/anim/${id}.fx.json`).then((r) => r.json()) : null;
+        const props = id === "maybach_bounce" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
+        const boxes = EFFECTS.has(id) ? await fetch(`${BASE}/anim/${id}.fx.json`).then((r) => (r.ok ? r.json() : null)) : null;
         return { kind: "keys", seconds: k.seconds, k, props, boxes };
       }
       const fx = await unzip(`${BASE}/fx/${id}.dat`);
@@ -731,7 +707,7 @@ export function playEmote(player, id, emote) {
   const seen = [];
   for (const p of PARTS) for (const l of [skin[p].innerLayer, skin[p].outerLayer]) if (l) seen.push([l, l.visible]), (l.visible = false);
   // lying, sitting and dancing: no cape, wings or pet (they'd go through the body or the ground), like in game
-  const bare = emote.kind === "keys" && id !== "maybach_bounce" && id !== "money_spread";
+  const bare = emote.kind === "keys" && id !== "maybach_bounce";
   const others = new Set();
   const undress = () => {
     // every frame: an animated cape shows itself again, wings load later
@@ -740,7 +716,7 @@ export function playEmote(player, id, emote) {
   const old = { auto: player.matrixAutoUpdate, m: player.matrix.clone() };
   const extra = [];
   const add = (x, to = player) => (to.add(x.group), extra.push(x), x);
-  let fx = null, sprites = null, car = null, fans = null, own = null, cake = null, thing = null;
+  let fx = null, sprites = null, car = null, own = null, thing = null;
   if (emote.kind === "flex") {
     fx = add(flexProps(emote.fx));
     if (id === "make_it_rain") sprites = add(rain());
@@ -749,12 +725,10 @@ export function playEmote(player, id, emote) {
     const love = id === "love" ? Array.from({ length: 12 }, (_, i) => ({ t: 0.9 + i * 0.35, count: 2, part: ["head", "rightArm", "leftArm"][i % 3] })) : emote.k.bursts;
     if (love.length) sprites = add(hearts(love, id === "love"), player.parent || player);
     if (id === "maybach_bounce") car = add(makeCar(emote.props));
-    if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
     if (THINGS[id]) thing = add(makeThing(id), rig.root);
     if (id === "rocket_launch") thing = add(makeRocket(), rig.root);
     if (emote.boxes) thing = add(makeEffects(emote.boxes), rig.root);
-  } else if (id === "cake") cake = add(makeCake(rig), rig.root);
-  else if (poses().prop) {
+  } else if (poses().prop) {
     own = poses().prop(id, THREE);
     if (own) player.add(own);
   }
@@ -782,7 +756,6 @@ export function playEmote(player, id, emote) {
         if (id === "love") sprites?.show(t < 5 ? t : 1.6 + ((t - 1.6) % 3.4));
         else sprites?.show(L.loopFrom < 0 || t < L.loopFrom + L.loopLen ? t : L.loopFrom + ((t - L.loopFrom) % L.loopLen));
         car?.show(s, player);
-        fans?.show(s);
         thing?.show(s);
         return;
       }
@@ -821,7 +794,6 @@ export function playEmote(player, id, emote) {
       rig.apply(s, []);
       player.matrixAutoUpdate = false;
       player.matrix.makeTranslation(0, -drop * b, 0);
-      cake?.show(u, b);
       if (own) {
         own.position.y = drop * b * (id === "chair" ? 0 : 1);
         own.scale.setScalar(Math.max(0.001, b));
@@ -878,25 +850,5 @@ function makeCar(d) {
     dispose: () => made.forEach((m) => m.dispose()),
   };
 }
-/** The bills fanned out in both hands. */
-function makeFans(d, rig) {
-  const made = [];
-  const group = new THREE.Group();
-  const right = d.frames.map((f) => meshOf(f.r, "cash", made));
-  const left = d.frames.map((f) => meshOf(f.l, "cash", made));
-  group.add(...right, ...left);
-  return {
-    group,
-    show(s) {
-      const i = Math.floor(((s.cycle % 1) + 1) % 1 * d.frames.length);
-      [right, left].forEach((l, h) => l.forEach((m, k) => {
-        m.visible = k === i;
-        if (k === i && s.weight > 0.5) m.matrix.copy(rig.arm[h ? "leftArm" : "rightArm"]).multiply(M().makeScale(16, 16, 16));
-      }));
-    },
-    dispose: () => made.forEach((m) => m.dispose()),
-  };
-}
-
 /** How far the player is turned to show an emote best (skinview3d's playerWrapper.rotation.y). */
 export const emoteYaw = (id) => (id === "cake" ? 0.75 : -0.45);
