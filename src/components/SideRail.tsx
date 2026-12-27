@@ -16,7 +16,7 @@ export default function SideRail({
   accounts = [],
   onAccounts,
   onSwitched,
-  onDiscord,
+  onConnect,
   badge,
 }: {
   tabs: Tab[];
@@ -26,7 +26,7 @@ export default function SideRail({
   accounts?: Account[];
   onAccounts: () => void;
   onSwitched?: (a: Account[]) => void;
-  onDiscord: () => void;
+  onConnect: () => void;
   badge?: Record<string, number>;
 }) {
   // quick switch: click the head for a list of your accounts (Manage opens the full dialog)
@@ -75,9 +75,9 @@ export default function SideRail({
         ))}
       </nav>
       <div className="rail-bottom">
-        <button onClick={onDiscord} title="Link your Discord account">
+        <button onClick={onConnect} title="Discord and website">
           <Icon name="link" size={19} />
-          <span>Discord</span>
+          <span>Connect</span>
         </button>
         <button className={page === "settings" ? "on" : ""} onClick={() => onPage("settings")} title="Settings">
           <Icon name="gear" size={19} />

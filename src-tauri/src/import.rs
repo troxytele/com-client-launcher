@@ -32,6 +32,38 @@ pub struct Source {
     pub from_zip: bool,
 }
 
+/// Does `f` for every item on a few threads at once; the results stay in order. Reading folders and small files is mostly
+/// waiting for Windows, so several at a time are a lot faster.
+fn at_once<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let threads = workers().min(items.len());
+    if threads < 2 {
+        return items.iter().map(f).collect();
+    }
+    let mut all: Vec<(usize, R)> = std::thread::scope(|sc| {
+        let hands: Vec<_> = (0..threads)
+            .map(|_| {
+                sc.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(i) else { return out };
+                        out.push((i, f(item)));
+                    }
+                })
+            })
+            .collect();
+        hands.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    all.sort_by_key(|(i, _)| *i);
+    all.into_iter().map(|(_, r)| r).collect()
+}
+
+fn workers() -> usize {
+    std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(4, 8)
+}
+
 fn count_dir(p: &Path, f: impl Fn(&Path) -> bool) -> usize {
     std::fs::read_dir(p).map(|rd| rd.flatten().filter(|e| f(&e.path())).count()).unwrap_or(0)
 }
@@ -124,7 +156,7 @@ fn norisk(dir: &Path) -> Option<(String, Vec<PathBuf>)> {
 /// A mod jar's fabric.mod.json (None for non-Fabric jars).
 fn fabric_meta(jar: &Path) -> Option<serde_json::Value> {
     use std::io::Read;
-    let mut z = zip::ZipArchive::new(std::fs::File::open(jar).ok()?).ok()?;
+    let mut z = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(jar).ok()?)).ok()?;
     let mut e = z.by_name("fabric.mod.json").ok()?;
     let mut t = String::new();
     e.read_to_string(&mut t).ok()?;
@@ -182,22 +214,18 @@ fn detect(dir: &Path) -> (String, String) {
     if list.is_empty() {
         return logged.unwrap_or_else(|| (old_options(dir), String::new()));
     }
-    let mut fabric = 0;
-    let mut deps: Vec<serde_json::Value> = Vec::new();
-    for j in list.iter().take(120) {
-        if let Some(meta) = fabric_meta(j) {
-            fabric += 1;
-            deps.push(meta["depends"]["minecraft"].clone());
+    // a version the launcher runs, straight from the log: surer than guessing from the mods (and no need to open them
+    // all: one Fabric mod is enough to know the log is right)
+    if let Some((v, l)) = &logged {
+        if crate::config::supported(v) && (l == "Fabric" || l == "Quilt") && list.iter().take(120).any(|j| fabric_meta(j).is_some()) {
+            return (v.clone(), l.clone());
         }
     }
+    let some = &list[..list.len().min(120)];
+    let deps: Vec<serde_json::Value> = at_once(some, |j| fabric_meta(j).map(|m| m["depends"]["minecraft"].clone())).into_iter().flatten().collect();
+    let fabric = deps.len();
     if fabric == 0 {
         return logged.filter(|(_, l)| l != "Fabric" && l != "Vanilla").unwrap_or((String::new(), "Not Fabric".into()));
-    }
-    // a version the launcher runs, straight from the log: surer than guessing from the mods
-    if let Some((v, l)) = logged {
-        if crate::config::supported(&v) && (l == "Fabric" || l == "Quilt") {
-            return (v, l);
-        }
     }
     // the Minecraft version (one the launcher runs) that most of the mods are made for
     let mut best = (0, String::new());
@@ -339,18 +367,36 @@ fn same_in_both(key: &str) -> bool {
 
 /// Size of a file or a whole folder.
 fn size_of(p: &Path) -> u64 {
-    size_in(p, 0)
+    let mut n = 0;
+    walk(p, Path::new(""), 0, &mut |_, _, size| n += size.unwrap_or(0), &mut |_| {});
+    n
 }
 
-/// Folders linked into themselves (junctions) end at some depth instead of going round forever.
-fn size_in(p: &Path, depth: usize) -> u64 {
-    if p.is_file() {
-        return std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+/// Every file (its size) and folder (size None, before what's in it) in `p`, with the path below `p`; `bad` gets the
+/// folders that can't be read. The sizes come with the folder listing, so the files themselves aren't touched. Folders
+/// linked into themselves (junctions) end at some depth instead of going round forever.
+fn walk(p: &Path, rel: &Path, depth: usize, each: &mut dyn FnMut(&Path, &Path, Option<u64>), bad: &mut dyn FnMut(&Path)) {
+    match std::fs::metadata(p) {
+        Ok(m) if m.is_dir() => walk_dir(p, rel, depth, each, bad),
+        Ok(m) => each(p, rel, Some(m.len())),
+        Err(_) => bad(p),
     }
+}
+
+fn walk_dir(p: &Path, rel: &Path, depth: usize, each: &mut dyn FnMut(&Path, &Path, Option<u64>), bad: &mut dyn FnMut(&Path)) {
     if depth > MAX_DEPTH {
-        return 0;
+        return;
     }
-    std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size_in(&e.path(), depth + 1)).sum()).unwrap_or(0)
+    each(p, rel, None);
+    let Ok(rd) = std::fs::read_dir(p) else { return bad(p) };
+    for e in rd.flatten() {
+        let (path, below) = (e.path(), rel.join(e.file_name()));
+        match e.metadata() {
+            Ok(m) if m.is_dir() => walk_dir(&path, &below, depth + 1, each, bad),
+            Ok(m) if m.is_file() => each(&path, &below, Some(m.len())),
+            _ => walk(&path, &below, depth + 1, each, bad), // a link: what it points to
+        }
+    }
 }
 
 const MAX_DEPTH: usize = 24;
@@ -415,8 +461,9 @@ fn find(root: &Path, depth: usize, loose: bool, out: &mut Vec<PathBuf>) {
         for e in rd.flatten() {
             let p = e.path();
             let n = e.file_name().to_string_lossy().to_lowercase();
-            // big folders that never hold an instance
-            if p.is_dir() && !matches!(n.as_str(), "mods" | "saves" | "assets" | "libraries" | "versions" | "logs" | "crash-reports"
+            // big folders that never hold an instance (a link counts as what it points to)
+            let folder = e.file_type().map(|t| t.is_dir() || (t.is_symlink() && p.is_dir())).unwrap_or(false);
+            if folder && !matches!(n.as_str(), "mods" | "saves" | "assets" | "libraries" | "versions" | "logs" | "crash-reports"
                 | "resourcepacks" | "shaderpacks" | "screenshots" | "cache" | "natives" | "jre" | "java" | "runtime")
             {
                 find(&p, depth - 1, loose, out);
@@ -490,7 +537,7 @@ fn source_for(launcher: &str, d: &Path) -> Source {
         worlds,
         worlds_bytes: if worlds > 0 { size_of(&saves) } else { 0 },
         packs: packs.len(),
-        packs_bytes: packs.iter().map(|p| size_of(p)).sum(),
+        packs_bytes: at_once(&packs, |p| size_of(p)).into_iter().sum(),
         from_zip: false,
         launcher: launcher.to_string(),
         name: named.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| launcher.to_string()),
@@ -544,7 +591,25 @@ fn instance_dir_from_cfg(data: &Path, cfg: &str) -> Option<PathBuf> {
 /// The other drives of this PC (D:, E: ...).
 fn drives() -> Vec<PathBuf> {
     if cfg!(windows) {
-        ('C'..='Z').map(|c| PathBuf::from(format!("{c}:\\"))).filter(|d| d.is_dir()).collect()
+        // a network drive that isn't there makes Windows wait for many seconds: all are asked at once, and one that
+        // doesn't answer quickly is left out
+        let (tx, rx) = std::sync::mpsc::channel();
+        for c in 'C'..='Z' {
+            let tx = tx.clone();
+            std::thread::spawn(move || {
+                let d = PathBuf::from(format!("{c}:\\"));
+                let there = d.is_dir();
+                let _ = tx.send(there.then_some(d));
+            });
+        }
+        drop(tx);
+        let until = std::time::Instant::now() + std::time::Duration::from_millis(1500);
+        let mut out = Vec::new();
+        while let Ok(d) = rx.recv_timeout(until.saturating_duration_since(std::time::Instant::now())) {
+            out.extend(d);
+        }
+        out.sort();
+        out
     } else {
         vec![]
     }
@@ -566,7 +631,7 @@ const MAX_UNPACKED: u64 = 40_000_000_000;
 
 /// An exported instance (a .zip from Prism, MultiMC or ATLauncher, or just a zipped game folder): unpacked, ready to import.
 pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
-    let mut z = zip::ZipArchive::new(std::fs::File::open(file)?).map_err(|_| anyhow::anyhow!("That zip file can't be opened"))?;
+    let z = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(file)?)).map_err(|_| anyhow::anyhow!("That zip file can't be opened"))?;
     let marks = |n: &str| n.ends_with("mmc-pack.json") || n.ends_with("options.txt") || n.ends_with("instance.json") || n.contains("mods/") || n.contains("saves/");
     if !z.file_names().any(marks) {
         anyhow::bail!("There's no Minecraft instance in that zip");
@@ -575,31 +640,14 @@ pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
     let _ = std::fs::remove_dir_all(cache); // the last one
     let out = cache.join(crate::store::folder_name(&name));
     std::fs::create_dir_all(&out)?;
-    let mut size = 0u64;
-    for i in 0..z.len() {
-        let mut e = z.by_index(i)?;
-        let Some(rel) = e.enclosed_name() else { continue }; // never outside the folder
-        let to = out.join(&rel);
-        if e.is_dir() {
-            std::fs::create_dir_all(&to)?;
-            continue;
-        }
-        if let Some(p) = to.parent() {
-            std::fs::create_dir_all(p)?;
-        }
-        // someone else's sign-ins never come along
-        let name = rel.to_string_lossy().to_string();
-        if crate::profiles::has_logins(&name) {
-            continue;
-        }
-        // counted while unpacking: the size written in the zip can be a lie
-        let mut w = std::fs::File::create(&to).map_err(|x| no_space(&x, &to))?;
-        size += std::io::copy(&mut std::io::Read::take(&mut e, MAX_UNPACKED + 1 - size), &mut w).map_err(|x| no_space(&x, &out))?;
-        if size > MAX_UNPACKED {
-            drop(w);
-            let _ = std::fs::remove_dir_all(cache);
-            anyhow::bail!("That zip is too big");
-        }
+    let all: Vec<usize> = (0..z.len()).collect();
+    drop(z);
+    let size = std::sync::atomic::AtomicU64::new(0);
+    let parts: Vec<&[usize]> = all.chunks(all.len().div_ceil(workers() * 4).max(1)).collect();
+    let results = at_once(&parts, |part| unpack(file, &out, part, &size));
+    if let Some(e) = results.into_iter().find_map(|r| r.err()) {
+        let _ = std::fs::remove_dir_all(cache);
+        return Err(e);
     }
     // the instance may be a folder inside the zip
     let mut at = out.clone();
@@ -611,6 +659,43 @@ pub fn source_from_zip(file: &Path, cache: &Path) -> anyhow::Result<Source> {
         at = next;
     }
     anyhow::bail!("There's no Minecraft instance in that zip")
+}
+
+/// Unpacks some of a zip's files (each thread reads the zip on its own).
+fn unpack(file: &Path, out: &Path, which: &[usize], size: &std::sync::atomic::AtomicU64) -> anyhow::Result<()> {
+    use std::io::{Read, Write};
+    use std::sync::atomic::Ordering;
+    let mut z = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(file)?))?;
+    let mut buf = vec![0u8; 1 << 18];
+    for &i in which {
+        let mut e = z.by_index(i)?;
+        let Some(rel) = e.enclosed_name() else { continue }; // never outside the folder
+        let to = out.join(&rel);
+        if e.is_dir() {
+            std::fs::create_dir_all(&to)?;
+            continue;
+        }
+        if let Some(p) = to.parent() {
+            std::fs::create_dir_all(p)?;
+        }
+        // someone else's sign-ins never come along
+        if crate::profiles::has_logins(&rel.to_string_lossy()) {
+            continue;
+        }
+        let mut w = std::fs::File::create(&to).map_err(|x| no_space(&x, &to))?;
+        loop {
+            let n = e.read(&mut buf).map_err(|x| no_space(&x, &to))?;
+            if n == 0 {
+                break;
+            }
+            // counted while unpacking: the size written in the zip can be a lie
+            if size.fetch_add(n as u64, Ordering::Relaxed) + n as u64 > MAX_UNPACKED {
+                anyhow::bail!("That zip is too big");
+            }
+            w.write_all(&buf[..n]).map_err(|x| no_space(&x, &to))?;
+        }
+    }
+    Ok(())
 }
 
 pub fn scan(own_root: &Path) -> Vec<Source> {
@@ -675,11 +760,17 @@ pub fn scan(own_root: &Path) -> Vec<Source> {
     for d in launcher_install_dirs(&ad.join(".minecraft")) {
         roots.push(("Minecraft Launcher", d, 0, true));
     }
-    let mut seen = HashSet::new();
-    let mut out = Vec::new();
-    for (launcher, root, depth, loose) in roots {
+    // the same place listed twice (the Desktop once per drive) is searched once
+    let mut twice = HashSet::new();
+    roots.retain(|(l, p, depth, _)| twice.insert((*l, p.clone(), *depth)));
+    let found = at_once(&roots, |(_, root, depth, loose)| {
         let mut dirs = Vec::new();
-        find(&root, depth, loose, &mut dirs);
+        find(root, *depth, *loose, &mut dirs);
+        dirs
+    });
+    let mut seen = HashSet::new();
+    let mut picked: Vec<(&str, PathBuf)> = Vec::new();
+    for ((launcher, _, _, loose), dirs) in roots.into_iter().zip(found) {
         for d in dirs {
             // the same folder spelled differently (case, a link) only once
             let key = std::fs::canonicalize(&d).unwrap_or_else(|_| d.clone()).to_string_lossy().to_lowercase();
@@ -688,9 +779,10 @@ pub fn scan(own_root: &Path) -> Vec<Source> {
             }
             // Prism / MultiMC: the instance folder itself holds ".minecraft"; use that
             let d = if loose { game_dir_of(&d).unwrap_or(d) } else { d };
-            out.push(source_for(launcher, &d));
+            picked.push((launcher, d));
         }
     }
+    let mut out = at_once(&picked, |(launcher, d)| source_for(launcher, d));
     out.sort_by(|a, b| b.modified.cmp(&a.modified));
     out
 }
@@ -701,60 +793,113 @@ fn skip(key: &str) -> bool {
         | "skipMultiplayerWarning" | "onboardAccessibility")
 }
 
-/// Copies one file or folder, counting bytes for the progress bar. A file that can't be read (open in the other game,
-/// only in the cloud, no rights) goes on the `failed` list and the rest goes on; a full disk stops it.
-fn copy_counted(from: &Path, to: &Path, done: &mut u64, total: u64, name: &str, failed: &mut Vec<String>, progress: &dyn Fn(u64, u64, &str))
-    -> anyhow::Result<()> {
-    copy_in(from, to, done, total, name, failed, progress, 0)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn copy_in(from: &Path, to: &Path, done: &mut u64, total: u64, name: &str, failed: &mut Vec<String>, progress: &dyn Fn(u64, u64, &str), depth: usize)
-    -> anyhow::Result<()> {
-    let label = || from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    if from.is_dir() {
-        if depth > MAX_DEPTH {
-            return Ok(());
+/// Copies files and folders (from, to, what it is) on a few threads at once and reports the bytes for the progress bar.
+/// A file that can't be read (open in the other game, only in the cloud, no rights) is in the returned list and the rest
+/// goes on; a full disk stops it.
+fn copy_all(todo: &[(PathBuf, PathBuf, String)], progress: &dyn Fn(u64, u64, &str)) -> anyhow::Result<Vec<String>> {
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+    use std::sync::Mutex;
+    let label = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    // one look through all folders: what there is, how big it is, and the folders made on the other side
+    let mut files: Vec<(PathBuf, PathBuf, usize)> = Vec::new();
+    let mut unread = Vec::new();
+    let mut total = 0u64;
+    let mut stop: Option<anyhow::Error> = None;
+    for (i, (from, to, _)) in todo.iter().enumerate() {
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| no_space(&e, parent))?;
         }
-        std::fs::create_dir_all(to).map_err(|e| no_space(&e, to))?;
-        match std::fs::read_dir(from) {
-            Ok(rd) => {
-                for e in rd.flatten() {
-                    copy_in(&e.path(), &to.join(e.file_name()), done, total, name, failed, progress, depth + 1)?;
+        walk(from, Path::new(""), 0, &mut |p, rel, size| {
+            let there = if rel.as_os_str().is_empty() { to.clone() } else { to.join(rel) };
+            match size {
+                None => {
+                    if stop.is_none() {
+                        stop = std::fs::create_dir_all(&there).err().map(|e| no_space(&e, &there));
+                    }
+                }
+                // a running game holds this one, and a copied world makes its own
+                Some(_) if p.file_name().is_some_and(|n| n == "session.lock") => {}
+                Some(n) => {
+                    total += n;
+                    files.push((p.to_path_buf(), there, i));
                 }
             }
-            Err(_) => failed.push(label()),
+        }, &mut |p| unread.push(label(p)));
+        if let Some(e) = stop.take() {
+            return Err(e);
         }
-        return Ok(());
     }
-    if label() == "session.lock" {
-        return Ok(()); // a running game holds it, and a copied world makes its own
+    let total = total.max(1);
+    let (next, done, running) = (AtomicUsize::new(0), AtomicU64::new(0), AtomicUsize::new(0));
+    let halt = AtomicBool::new(false);
+    let (failed, error) = (Mutex::new(unread), Mutex::new(None::<anyhow::Error>));
+    let threads = workers().min(files.len());
+    running.store(threads, Ordering::SeqCst);
+    /// Counts a thread as finished however it ends, so the waiting loop below always ends too.
+    struct Leaves<'a>(&'a AtomicUsize, std::thread::Thread);
+    impl Drop for Leaves<'_> {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, Ordering::SeqCst);
+            self.1.unpark();
+        }
     }
+    let me = std::thread::current();
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            let me = me.clone();
+            let (next, done, running, halt, failed, error, files) = (&next, &done, &running, &halt, &failed, &error, &files);
+            sc.spawn(move || {
+                let _leaves = Leaves(running, me);
+                let mut buf = vec![0u8; 1 << 20];
+                while !halt.load(Ordering::Relaxed) {
+                    let Some((from, to, _)) = files.get(next.fetch_add(1, Ordering::Relaxed)) else { return };
+                    match copy_file(from, to, &mut buf, done, halt) {
+                        Ok(true) => {}
+                        Ok(false) => failed.lock().unwrap().push(label(from)),
+                        Err(e) => {
+                            halt.store(true, Ordering::Relaxed);
+                            error.lock().unwrap().get_or_insert(e);
+                        }
+                    }
+                }
+            });
+        }
+        while running.load(Ordering::SeqCst) > 0 {
+            std::thread::park_timeout(std::time::Duration::from_millis(60));
+            let at = next.load(Ordering::Relaxed).min(files.len().saturating_sub(1));
+            // a file that grew since: never more than all of it, and "all" is only said at the end
+            progress(done.load(Ordering::Relaxed).min(total - 1), total, files.get(at).map(|f| todo[f.2].2.as_str()).unwrap_or_default());
+        }
+    });
+    if let Some(e) = error.into_inner().unwrap() {
+        return Err(e);
+    }
+    progress(total, total, "");
+    Ok(failed.into_inner().unwrap())
+}
+
+/// Ok(false): this file couldn't be read. An error: it couldn't be written (the drive is full).
+fn copy_file(from: &Path, to: &Path, buf: &mut [u8], done: &std::sync::atomic::AtomicU64, halt: &std::sync::atomic::AtomicBool) -> anyhow::Result<bool> {
     use std::io::{Read, Write};
-    let Ok(mut r) = std::fs::File::open(from) else {
-        failed.push(label());
-        return Ok(());
-    };
+    use std::sync::atomic::Ordering;
+    let Ok(mut r) = std::fs::File::open(from) else { return Ok(false) };
     let mut w = std::fs::File::create(to).map_err(|e| no_space(&e, to))?;
-    let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = match r.read(&mut buf) {
+        let n = match r.read(buf) {
             Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(_) => {
                 drop(w);
                 let _ = std::fs::remove_file(to);
-                failed.push(label());
-                return Ok(());
+                return Ok(false);
             }
         };
-        if n == 0 {
-            break;
+        if n == 0 || halt.load(Ordering::Relaxed) {
+            return Ok(true);
         }
         w.write_all(&buf[..n]).map_err(|e| no_space(&e, to))?;
-        *done += n as u64;
-        progress(*done, total, name);
+        done.fetch_add(n as u64, Ordering::Relaxed);
     }
-    Ok(())
 }
 
 fn no_space(e: &std::io::Error, to: &Path) -> anyhow::Error {
@@ -777,22 +922,23 @@ fn failed_note(failed: &[String]) -> Option<String> {
 pub fn copy_packs(source: &Path, target: &Path, progress: &dyn Fn(u64, u64, &str)) -> anyhow::Result<usize> {
     let dest = target.join("resourcepacks");
     std::fs::create_dir_all(&dest)?;
-    let todo: Vec<PathBuf> = packs_in(source)
+    let packs = packs_in(source);
+    let there = at_once(&packs, |p| {
+        let there = dest.join(p.file_name().unwrap_or_default());
+        there.exists() && size_of(&there) == size_of(p)
+    });
+    let todo: Vec<(PathBuf, PathBuf, String)> = packs
         .into_iter()
-        .filter(|p| {
-            let there = dest.join(p.file_name().unwrap_or_default());
-            !(there.exists() && size_of(&there) == size_of(p))
+        .zip(there)
+        .filter(|(_, there)| !there)
+        .map(|(p, _)| {
+            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let to = dest.join(&name);
+            (p, to, name)
         })
         .collect();
-    let total: u64 = todo.iter().map(|p| size_of(p)).sum::<u64>().max(1);
-    let mut done = 0u64;
-    let mut failed = Vec::new();
-    progress(0, total, "");
-    for p in &todo {
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        copy_counted(p, &dest.join(&name), &mut done, total, &name, &mut failed, progress)?;
-    }
-    progress(total, total, "");
+    progress(0, 1, "");
+    let failed = copy_all(&todo, progress)?;
     if failed.len() >= todo.len() && !failed.is_empty() {
         anyhow::bail!("{}", failed_note(&failed).unwrap_or_default());
     }
@@ -967,24 +1113,26 @@ fn fill_profile(source: &Path, dir: &Path, p: &mut crate::store::Profile, parts:
         }
     }
     // the folders, all counted for one progress bar
-    let mut todo: Vec<(PathBuf, PathBuf, &str)> = Vec::new();
+    let mut todo: Vec<(PathBuf, PathBuf, String)> = Vec::new();
     if parts.packs {
         for f in packs_in(source) {
-            todo.push((f.clone(), dir.join("resourcepacks").join(f.file_name().unwrap_or_default()), "resource packs"));
+            todo.push((f.clone(), dir.join("resourcepacks").join(f.file_name().unwrap_or_default()), "resource packs".into()));
         }
         packs_on(source, dir, old);
     }
     if parts.shaders && source.join("shaderpacks").is_dir() {
-        todo.push((source.join("shaderpacks"), dir.join("shaderpacks"), "shader packs"));
+        todo.push((source.join("shaderpacks"), dir.join("shaderpacks"), "shader packs".into()));
     }
     if parts.worlds && source.join("saves").is_dir() {
-        todo.push((source.join("saves"), dir.join("saves"), "worlds"));
+        todo.push((source.join("saves"), dir.join("saves"), "worlds".into()));
     }
     if parts.mods {
         let (mut foreign, mut other_version) = (Vec::new(), Vec::new());
-        for j in jars(source) {
+        let found = jars(source);
+        let metas = at_once(&found, |j| fabric_meta(j));
+        for (j, meta) in found.into_iter().zip(metas) {
             let file = j.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            let Some(meta) = fabric_meta(&j) else {
+            let Some(meta) = meta else {
                 foreign.push(file); // a Forge mod (or no mod at all): it would stop the game from starting
                 continue;
             };
@@ -999,7 +1147,7 @@ fn fill_profile(source: &Path, dir: &Path, p: &mut crate::store::Profile, parts:
             if SPEED_MODS.contains(&id.as_str()) {
                 p.performance_mods = false;
             }
-            todo.push((j.clone(), dir.join("mods").join(&file), "mods"));
+            todo.push((j.clone(), dir.join("mods").join(&file), "mods".into()));
         }
         let list = |l: &[String]| l.iter().take(4).cloned().collect::<Vec<_>>().join(", ") + if l.len() > 4 { " ..." } else { "" };
         if !foreign.is_empty() {
@@ -1009,18 +1157,10 @@ fn fill_profile(source: &Path, dir: &Path, p: &mut crate::store::Profile, parts:
             notes.push(format!("Left out, not for Minecraft {mc}: {}", list(&other_version)));
         }
         if source.join("config").is_dir() {
-            todo.push((source.join("config"), dir.join("config"), "mod settings"));
+            todo.push((source.join("config"), dir.join("config"), "mod settings".into()));
         }
     }
-    let total: u64 = todo.iter().map(|(f, _, _)| size_of(f)).sum();
-    let mut done = 0u64;
-    let mut failed = Vec::new();
-    for (from, to, what) in &todo {
-        if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        copy_counted(from, to, &mut done, total.max(1), what, &mut failed, progress)?;
-    }
+    let failed = copy_all(&todo, progress)?;
     notes.extend(failed_note(&failed));
     Ok(())
 }

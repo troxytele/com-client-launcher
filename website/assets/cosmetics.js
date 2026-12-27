@@ -361,6 +361,20 @@
     showAccount(true);
   }
 
+  let helpOpen = false; // the explanation behind the i button
+  /** How signing in works, step by step. */
+  function signInHelp() {
+    const h = el("div", "g-acc-help");
+    const steps = el("ol");
+    for (const t of ["Open the Com Client launcher and sign in there with your Minecraft account.", "Click Connect at the bottom left.", "Next to Website, press Sign in. This page opens and you're signed in."]) steps.append(el("li", null, t));
+    const get = el("a", "btn ghost small", "Get the launcher");
+    get.href = "/download";
+    h.append(el("b", null, "How do I sign in?"), steps,
+      el("p", null, "On your phone or another PC? The launcher also shows a code. Type it in here. It works once, for 5 minutes."),
+      el("p", null, "Never give the code to anybody. We never ask for it, and you never need a password here."), get);
+    return h;
+  }
+
   let shownAs = "";
   /** The bar over the locker. Built again only when something in it changed, so typing a code isn't interrupted. */
   function showAccount(force) {
@@ -374,13 +388,23 @@
     const say = (t) => t && box.append(el("p", "g-acc-note", t));
     if (!me) {
       const txt = el("div", "grow");
-      txt.append(el("b", null, "Wear it in game"), el("small", null, "Sign in with a code from the launcher: Settings, Website, Sign in. You see your points, buy cosmetics and change your outfit right here."));
+      txt.append(el("b", null, "Wear it in game"), el("small", null, "Sign in with the launcher. You see your points, buy cosmetics and change your outfit right here."));
       const form = el("form", "g-acc-form");
       const input = el("input");
       Object.assign(input, { placeholder: "Your code", maxLength: 14, autocomplete: "off", spellcheck: false, value: typed });
       input.setAttribute("aria-label", "Sign-in code from the launcher");
       const go = el("button", "btn primary small", "Sign in");
-      form.append(input, go);
+      const info = el("button", "g-acc-info", "i");
+      info.type = "button";
+      info.title = "How do I sign in?";
+      info.setAttribute("aria-label", "How do I sign in?");
+      info.setAttribute("aria-expanded", String(helpOpen));
+      info.addEventListener("click", () => {
+        helpOpen = !helpOpen;
+        showAccount(true);
+        box.querySelector(".g-acc-info").focus();
+      });
+      form.append(input, go, info);
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         if (!input.value.trim()) return input.focus();
@@ -388,7 +412,9 @@
         signIn(input.value);
       });
       box.append(txt, form);
-      return say(note);
+      say(note);
+      if (helpOpen) box.append(signInHelp());
+      return;
     }
     const who = el("div", "grow");
     const name = el("b", "notranslate", me.name);

@@ -6,6 +6,13 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.10",
+    items: [
+      ["link", "Connect", "The Discord button on the left is now called Connect. Discord and the website are both in there."],
+      ["download", "Faster import", "Importing from another launcher looks through folders and copies several files at once."],
+    ],
+  },
+  {
     version: "0.9.9",
     items: [
       ["bolt", "No more hidden FPS limit", "Minecraft starts with VSync on and 120 FPS at most. Profiles that still have these defaults now start without both. You can turn them back on in Video Settings and they stay."],
