@@ -925,6 +925,11 @@ input[type="range"]::-webkit-slider-thumb {
   flex-direction: column;
   min-width: 0;
 }
+/* the buttons keep the width of their text; the description beside them wraps instead */
+.setting > .btn,
+.setting > div:not(:first-child):has(> .btn) {
+  flex-shrink: 0;
+}
 .setting span {
   color: var(--muted);
   font-size: 12px;

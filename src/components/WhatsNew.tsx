@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.11",
+    items: [["wrench", "Buttons fit again", "The buttons next to Discord and Website are as wide as their text in every language."]],
+  },
+  {
     version: "0.9.10",
     items: [
       ["link", "Connect", "The Discord button on the left is now called Connect. Discord and the website are both in there."],
