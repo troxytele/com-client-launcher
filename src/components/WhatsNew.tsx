@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.13",
+    items: [["sparkle", "Emotes, better and back", "Stonks Phone and Money Spread are the old ones again. Briefcase is completely new, you can finally see the Champagne bottle, and Floss is much calmer. In game this needs the new Com Client version."]],
+  },
+  {
     version: "0.9.12",
     items: [["sparkle", "Emotes tidied up", "The Moonwalk really goes backwards now. Floss, The Worm, Hmph and Headspin have no particles, and Floss, The Worm and Moonwalk no sounds. In game this needs the new Com Client version."]],
   },

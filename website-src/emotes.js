@@ -580,7 +580,7 @@ function makeThing(id) {
 // Effects of an emote (EmoteFx.java): small boxes, each with a place, turn and size for every tick it is there
 // (made by tools/emotes/r3emotes.py, the same file as in the game)
 // The old emotes, made new (tools/emotes/r4emotes.py)
-const REMADE = ["make_it_rain", "money_spread", "money_gun", "watch_flex", "champagne", "trophy_lift", "stonks_phone", "gold_chain", "car_keys", "briefcase", "cigar", "ak_spray",
+const REMADE = ["make_it_rain", "money_gun", "watch_flex", "champagne", "trophy_lift", "gold_chain", "car_keys", "briefcase", "cigar", "ak_spray",
   "wave", "clap", "cheer", "point", "facepalm", "dab", "sit", "tpose", "chair", "popcorn", "high_five", "cake"];
 // tools/emotes/r5emotes.py
 const PICKED = ["head_dribble", "headspin", "gold_throne", "money_bath"];
@@ -677,7 +677,7 @@ function makeRocket() {
 }
 
 // ---------------------------------------------------------------- loading
-const KEYFRAMED = new Set(["maybach_bounce", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
+const KEYFRAMED = new Set(["maybach_bounce", "money_spread", "take_the_l", "stretch", "blow_kiss", "walking_head", "lie_back", "belly_flop", "cool_sit", "sit_cute", "pray", "breakdance_flare", "sobbing", "love", "apologize", "gangnam_style",
   "air_guitar", "grand_bow", "tantrum", "bobblehead", "zen_float", "snow_angel", "push_ups", "jumping_jacks", "sleepy_nod", "moon_hop", "drama_faint", "brrr", "snowball_throw", "hot_cocoa", "rocket_launch",
   "moonwalk", "chicken_dance", "floss", "worm", "noodle_arms", "hmph", ...REMADE, ...PICKED]);
 const cache = new Map();
@@ -688,7 +688,7 @@ export function loadEmote(id) {
       if (!KEYFRAMED.has(id) && poses()?.posed(id)) return { kind: "pose", seconds: poses().loop(id) };
       if (KEYFRAMED.has(id)) {
         const k = keyframes(await fetch(`${BASE}/anim/${id}.json`).then((r) => r.json()));
-        const props = id === "maybach_bounce" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
+        const props = id === "maybach_bounce" || id === "money_spread" ? await unzip(`${BASE}/fx/${id}.dat`) : null;
         const boxes = EFFECTS.has(id) ? await fetch(`${BASE}/anim/${id}.fx.json`).then((r) => (r.ok ? r.json() : null)) : null;
         return { kind: "keys", seconds: k.seconds, k, props, boxes };
       }
@@ -709,7 +709,7 @@ export function playEmote(player, id, emote) {
   const seen = [];
   for (const p of PARTS) for (const l of [skin[p].innerLayer, skin[p].outerLayer]) if (l) seen.push([l, l.visible]), (l.visible = false);
   // lying, sitting and dancing: no cape, wings or pet (they'd go through the body or the ground), like in game
-  const bare = emote.kind === "keys" && id !== "maybach_bounce";
+  const bare = emote.kind === "keys" && id !== "maybach_bounce" && id !== "money_spread";
   const others = new Set();
   const undress = () => {
     // every frame: an animated cape shows itself again, wings load later
@@ -718,7 +718,7 @@ export function playEmote(player, id, emote) {
   const old = { auto: player.matrixAutoUpdate, m: player.matrix.clone() };
   const extra = [];
   const add = (x, to = player) => (to.add(x.group), extra.push(x), x);
-  let fx = null, sprites = null, car = null, own = null, thing = null;
+  let fx = null, sprites = null, car = null, fans = null, own = null, thing = null;
   if (emote.kind === "flex") {
     fx = add(flexProps(emote.fx));
     if (id === "make_it_rain") sprites = add(rain());
@@ -727,6 +727,7 @@ export function playEmote(player, id, emote) {
     const love = id === "love" ? Array.from({ length: 12 }, (_, i) => ({ t: 0.9 + i * 0.35, count: 2, part: ["head", "rightArm", "leftArm"][i % 3] })) : emote.k.bursts;
     if (love.length) sprites = add(hearts(love, id === "love"), player.parent || player);
     if (id === "maybach_bounce") car = add(makeCar(emote.props));
+    if (id === "money_spread") fans = add(makeFans(emote.props, rig), rig.root);
     if (THINGS[id]) thing = add(makeThing(id), rig.root);
     if (id === "rocket_launch") thing = add(makeRocket(), rig.root);
     if (emote.boxes) thing = add(makeEffects(emote.boxes), rig.root);
@@ -758,6 +759,7 @@ export function playEmote(player, id, emote) {
         if (id === "love") sprites?.show(t < 5 ? t : 1.6 + ((t - 1.6) % 3.4));
         else sprites?.show(L.loopFrom < 0 || t < L.loopFrom + L.loopLen ? t : L.loopFrom + ((t - L.loopFrom) % L.loopLen));
         car?.show(s, player);
+        fans?.show(s);
         thing?.show(s);
         return;
       }
@@ -852,5 +854,25 @@ function makeCar(d) {
     dispose: () => made.forEach((m) => m.dispose()),
   };
 }
+/** The bills fanned out in both hands. */
+function makeFans(d, rig) {
+  const made = [];
+  const group = new THREE.Group();
+  const right = d.frames.map((f) => meshOf(f.r, "cash", made));
+  const left = d.frames.map((f) => meshOf(f.l, "cash", made));
+  group.add(...right, ...left);
+  return {
+    group,
+    show(s) {
+      const i = Math.floor(((s.cycle % 1) + 1) % 1 * d.frames.length);
+      [right, left].forEach((l, h) => l.forEach((m, k) => {
+        m.visible = k === i;
+        if (k === i && s.weight > 0.5) m.matrix.copy(rig.arm[h ? "leftArm" : "rightArm"]).multiply(M().makeScale(16, 16, 16));
+      }));
+    },
+    dispose: () => made.forEach((m) => m.dispose()),
+  };
+}
+
 /** How far the player is turned to show an emote best (skinview3d's playerWrapper.rotation.y). */
 export const emoteYaw = (id) => (id === "cake" ? 0.75 : -0.45);
