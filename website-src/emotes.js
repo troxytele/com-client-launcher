@@ -584,7 +584,7 @@ const REMADE = ["make_it_rain", "money_spread", "money_gun", "watch_flex", "cham
   "wave", "clap", "cheer", "point", "facepalm", "dab", "sit", "tpose", "chair", "popcorn", "high_five", "cake"];
 // tools/emotes/r5emotes.py
 const PICKED = ["head_dribble", "headspin", "gold_throne", "money_bath"];
-const EFFECTS = new Set([...PICKED, "moonwalk", "chicken_dance", "floss", "worm", "hmph", ...REMADE.filter((id) => id !== "sit" && id !== "high_five")]);
+const EFFECTS = new Set([...PICKED.filter((id) => id !== "headspin"), "moonwalk", "chicken_dance", ...REMADE.filter((id) => id !== "sit" && id !== "high_five")]);
 function makeEffects(data) {
   const made = [], group = new THREE.Group(), mats = new Map();
   const items = data.items.map((i) => {

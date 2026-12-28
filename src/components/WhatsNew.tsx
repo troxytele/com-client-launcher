@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.12",
+    items: [["sparkle", "Emotes tidied up", "The Moonwalk really goes backwards now. Floss, The Worm, Hmph and Headspin have no particles, and Floss, The Worm and Moonwalk no sounds. In game this needs the new Com Client version."]],
+  },
+  {
     version: "0.9.11",
     items: [["wrench", "Buttons fit again", "The buttons next to Discord and Website are as wide as their text in every language."]],
   },
