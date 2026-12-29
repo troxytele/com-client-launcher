@@ -13,3 +13,8 @@
 
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# item pictures: the staff dashboard on the API's own address shows them too
+/assets/cosmetics/*
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin

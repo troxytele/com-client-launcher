@@ -195,7 +195,19 @@ export default function Locker({ signedIn, account, onAccounts, skinKey }: { sig
       .filter((i) => !isExtraColor(t.field, i.id))
       .map((i) => ({ ...i, name: titleOf(t.field, i.id, i.name) }));
     const q = query.trim().toLowerCase();
-    return q ? list.filter((i) => i.name.toLowerCase().includes(q) || (groupOf(t.field, i.id)?.colors ?? []).some((c) => c.label.toLowerCase().includes(q))) : list;
+    const found = q ? list.filter((i) => i.name.toLowerCase().includes(q) || (groupOf(t.field, i.id)?.colors ?? []).some((c) => c.label.toLowerCase().includes(q))) : list;
+    // what's yours comes first (when you own everything the order stays)
+    if (!shop || shop.wallet.everything) return found;
+    const mine = (id: string) => idsOf(t.field, id).some(owned);
+    return [...found.filter((i) => mine(i.id)), ...found.filter((i) => !mine(i.id))];
+  }, [catalog, tab, query, shop]);
+  // the same search in the other tabs: how many there are
+  const elsewhere = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || !catalog) return [];
+    return TABS.filter((x) => x.id !== tab)
+      .map((x) => ({ id: x.id, label: x.label, n: (catalog[x.id] ?? []).filter((i) => !isExtraColor(x.field, i.id) && i.name.toLowerCase().includes(q) && (!shop || shop.items.some((s) => s.kind === x.field && s.id === i.id))).length }))
+      .filter((x) => x.n > 0);
   }, [catalog, tab, query, shop]);
   const current = (look[t.field] ?? "none") as string;
   useEffect(() => {
@@ -403,15 +415,15 @@ export default function Locker({ signedIn, account, onAccounts, skinKey }: { sig
                 Emotes
               </button>
             </div>
-            {view === "shop" && (tab === "capes" || tab === "wings" || tab === "icons") && (
+            {(view === "shop" || view === "emotes") && (
               <div className="search small">
                 <Icon name="search" size={15} />
-                <input placeholder={`Search ${TABS.find((t) => t.id === tab)?.label ?? tab}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input placeholder={`Search ${view === "emotes" ? "Emotes" : TABS.find((t) => t.id === tab)?.label ?? tab}`} value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
             )}
           </div>
           {view === "emotes" ? (
-            <EmotesPanel skin={skin?.data ?? ""} slim={skin?.variant === "slim"} shop={shop} playing={emote} onPlay={setEmote} buying={buying} onBuy={(id) => buy("emote" as unknown as ShopKind, id)} />
+            <EmotesPanel query={query} skin={skin?.data ?? ""} slim={skin?.variant === "slim"} shop={shop} playing={emote} onPlay={setEmote} buying={buying} onBuy={(id) => buy("emote" as unknown as ShopKind, id)} />
           ) : view === "outfits" ? (
             <OutfitsPanel
               look={look}
@@ -536,6 +548,18 @@ export default function Locker({ signedIn, account, onAccounts, skinKey }: { sig
               <Spinner />
             </div>
           ) : (
+            <>
+            {elsewhere.length > 0 && (
+              <div className="found-in">
+                <span className="muted small">Also in</span>
+                {elsewhere.map((x) => (
+                  <button key={x.id} className="chip" onClick={() => setTab(x.id)}>
+                    <span>{x.label}</span> <b>{x.n}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            {query && !items.length && <p className="muted small">Nothing found.</p>}
             <div className="shop-grid">
               {!query && (
                 <button className={"shop-card" + (current === "none" ? " on" : "")} onClick={() => pick("none")}>
@@ -588,6 +612,7 @@ export default function Locker({ signedIn, account, onAccounts, skinKey }: { sig
                 );
               })}
             </div>
+            </>
           )}
             </>
           )}

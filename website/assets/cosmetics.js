@@ -297,7 +297,7 @@
 
   async function loadMe(wearIt) {
     const r = await web("me");
-    me = { name: r.name, points: r.wallet.points, items: new Map(r.items.map((i) => [i.kind + ":" + i.id, i])), look: r.look };
+    me = { name: r.name, points: r.wallet.points, everything: !!r.wallet.everything, items: new Map(r.items.map((i) => [i.kind + ":" + i.id, i])), look: r.look };
     document.querySelector('.g-tabs .tab[data-kind="status"]').hidden = false;
     look.statusIcon = r.look.statusIcon;
     look.statusText = r.look.statusText;
@@ -529,7 +529,7 @@
           .then((u) => { if (u) e.target.querySelector("img").src = u; }).catch(() => {});
       }
     }, { root: null, rootMargin: "200px" });
-    for (const e of catalog.emotes || []) {
+    for (const e of mineFirst("emotes", catalog.emotes || [])) {
       if ((newOnly && !e.new) || !hit(e)) continue;
       const b = el("button", "g-item g-emote" + (e.new ? " is-new" : "") + (playing === e.id ? " on" : ""));
       b.dataset.id = e.id;
@@ -563,6 +563,13 @@
     }
   }
 
+  /** What's yours first; the order stays when you aren't logged in or own everything. */
+  function mineFirst(k, list) {
+    if (!me || me.everything) return list;
+    const yours = (i) => (groupOf(k, i.id)?.colors || [i]).some((c) => me.items.get(SHOP_KIND[k] + ":" + c.id)?.owned);
+    return [...list.filter(yours), ...list.filter((i) => !yours(i))];
+  }
+
   function render() {
     showAccount();
     const box = $("g-items");
@@ -584,7 +591,7 @@
     none.append(el("span", "art none", "✕"), el("small", null, "None"));
     none.addEventListener("click", () => pick("none"));
     if (!find) box.append(none);
-    for (const main of catalog[kind]) {
+    for (const main of mineFirst(kind, catalog[kind])) {
       if (newOnly && !main.new) continue;
       const group = groupOf(kind, main.id);
       if (group && group.id !== main.id) continue; // shown as a colour on its item's card

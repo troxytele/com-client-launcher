@@ -6,6 +6,14 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.14",
+    items: [
+      ["search", "Search the whole Locker", "Every tab and the emotes have a search now, and it tells you when the other tabs have something too."],
+      ["sparkle", "Yours come first", "What you own is at the top everywhere, unless you own everything anyway."],
+      ["gift", "New gift animation", "A gift gets packed and flies off to your friend. In game, opening one is completely new too: this needs the new Com Client version."],
+    ],
+  },
+  {
     version: "0.9.13",
     items: [["sparkle", "Emotes, better and back", "Stonks Phone and Money Spread are the old ones again. Briefcase is completely new, you can finally see the Champagne bottle, and Floss is much calmer. In game this needs the new Com Client version."]],
   },

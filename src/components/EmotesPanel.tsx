@@ -48,18 +48,23 @@ function EmoteArt({ e, skin, slim, play }: { e: EmoteInfo; skin: string; slim: b
 
 // The Locker's emotes: click one and your 3D player does it (the same poses as the game's emote wheel).
 // Most are free; the ones with a price are bought here like any cosmetic. In game you play them from the wheel.
-export default function EmotesPanel({ shop, playing, onPlay, onBuy, buying, skin, slim }: {
+export default function EmotesPanel({ shop, playing, onPlay, onBuy, buying, skin, slim, query }: {
+  query: string;
   skin: string; slim: boolean; shop: Shop | null; playing: string | null; onPlay: (id: string | null) => void; onBuy: (id: string) => void; buying: string;
 }) {
   const [over, setOver] = useState<string | null>(null);
   const item = (id: string) => shop?.items.find((i) => (i.kind as string) === "emote" && i.id === id);
+  const has = (id: string) => !item(id) || !!item(id)?.owned || !!shop?.wallet.everything;
+  const q = query.trim().toLowerCase();
+  const list = EMOTES.filter((e) => (!shop || item(e.id)) && (!q || `${e.name} ${e.desc}`.toLowerCase().includes(q)));
+  const sorted = [...list.filter((e) => has(e.id)), ...list.filter((e) => !has(e.id))]; // yours first
   return (
     <>
       <p className="muted small emotes-tip">Point at one to watch it, click it to see it big. In game, hold the emote key and point at one: every Com Client player sees it.</p>
       <div className="shop-grid">
-        {EMOTES.filter((e) => !shop || item(e.id)).map((e) => {
+        {sorted.map((e) => {
           const it = item(e.id);
-          const owned = !it || it.owned || !!shop?.wallet.everything;
+          const owned = has(e.id);
           return (
             <button key={e.id} className={"shop-card" + (playing === e.id ? " on" : "") + (owned ? "" : " locked")} title={e.desc}
               onPointerEnter={() => setOver(e.id)} onPointerLeave={() => setOver((o) => (o === e.id ? null : o))}
@@ -90,6 +95,7 @@ export default function EmotesPanel({ shop, playing, onPlay, onBuy, buying, skin
           );
         })}
       </div>
+      {!sorted.length && <p className="muted small">Nothing found.</p>}
     </>
   );
 }
