@@ -935,9 +935,14 @@ function outfitOf(l: Look): Look {
 function OutfitsPanel({ look, catalog, onWear, cape, skin, slim }: { look: Look; catalog: Catalog | null; onWear: (l: Look) => void; cape: string; skin: string; slim: boolean }) {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null);
   const [renaming, setRenaming] = useState(-1);
-  useEffect(() => {
-    api.outfits().then((r) => setOutfits(r.outfits)).catch(() => setOutfits([]));
-  }, []);
+  const [failed, setFailed] = useState("");
+  // Saving sends the whole list. So a list that couldn't be loaded must never look like an empty one: the next save would
+  // delete the outfits on the server.
+  function load() {
+    setFailed("");
+    api.outfits().then((r) => setOutfits(r.outfits)).catch((e) => setFailed(msg(e)));
+  }
+  useEffect(load, []);
   async function store(list: Outfit[]) {
     setOutfits(list);
     try {
@@ -962,7 +967,16 @@ function OutfitsPanel({ look, catalog, onWear, cape, skin, slim }: { look: Look;
       </div>
       {!outfits ? (
         <div className="center pad">
-          <Spinner />
+          {failed ? (
+            <div>
+              <p className="error small">{failed}</p>
+              <button className="btn" onClick={load}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <Spinner />
+          )}
         </div>
       ) : (
         <div className="outfit-grid">

@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.15",
+    items: [["wrench", "Outfits are safe", "When your saved outfits couldn't be loaded, saving a new one could delete the others. Now it asks you to try again instead."]],
+  },
+  {
     version: "0.9.14",
     items: [
       ["search", "Search the whole Locker", "Every tab and the emotes have a search now, and it tells you when the other tabs have something too."],

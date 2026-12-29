@@ -871,6 +871,8 @@
 "Also in": "Auch in",
 "Nothing found.": "Nichts gefunden.",
 "Search Emotes": "Emotes durchsuchen",
+"Outfits are safe": "Outfits sind sicher",
+"When your saved outfits couldn't be loaded, saving a new one could delete the others. Now it asks you to try again instead.": "Wenn deine gespeicherten Outfits nicht geladen werden konnten, konnte das Speichern eines neuen die anderen löschen. Jetzt kannst du es stattdessen nochmal versuchen.",
 "The black pixel shades look like before again.": "Die schwarze Pixel-Sonnenbrille sieht wieder aus wie früher.",
 "The crash goes through Sodium. Update Sodium and the mods that add on to it (Iris, Indium …) together.": "Der Absturz läuft über Sodium. Aktualisiere Sodium und die Mods, die darauf aufbauen (Iris, Indium …), zusammen.",
 "The crash happened below Minecraft (in a driver or native library). Updating your graphics driver fixes this most of the time; overlays (Discord, Afterburner, RivaTuner) can also cause it.": "Der Absturz passierte unterhalb von Minecraft (in einem Treiber oder einer nativen Bibliothek). Meist hilft ein Grafiktreiber-Update; auch Overlays (Discord, Afterburner, RivaTuner) können das verursachen.",
