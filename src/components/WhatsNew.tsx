@@ -6,6 +6,10 @@ import { Modal } from "./Ui";
 // Shown once after the launcher updated itself. Newest version first.
 export const CHANGELOG: { version: string; items: [string, string, string][] }[] = [
   {
+    version: "0.9.17",
+    items: [["shirt", "Skins and capes", "The Skins tab now has two tabs at the top: Skins and Capes."]],
+  },
+  {
     version: "0.9.16",
     items: [["shirt", "Your Minecraft capes", "The Skins tab shows the official Minecraft capes your account owns. Click one to wear it, or take it off."]],
   },

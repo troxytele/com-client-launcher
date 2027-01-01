@@ -1,7 +1,10 @@
 {
 "exact": {
-"Minecraft capes": "Capas de Minecraft",
-"The official capes your account owns. Click one to wear it.": "Las capas oficiales que tiene tu cuenta. Haz clic en una para ponértela.",
+"The official Minecraft capes your account owns. Click one to wear it (rejoin a server to see it there).": "Las capas oficiales de Minecraft que tiene tu cuenta. Haz clic en una para ponértela (vuelve a entrar en un servidor para verla allí).",
+"No capes yet": "Aún no hay capas",
+"Sign in and your Minecraft capes show up here.": "Inicia sesión y aquí aparecerán tus capas de Minecraft.",
+"Skins and capes": "Skins y capas",
+"The Skins tab now has two tabs at the top: Skins and Capes.": "La sección Skins ahora tiene dos pestañas arriba: Skins y Capas.",
 "This account has no Minecraft capes yet.": "Esta cuenta aún no tiene capas de Minecraft.",
 "No cape": "Sin capa",
 "Minecraft cape taken off": "Te has quitado la capa de Minecraft",

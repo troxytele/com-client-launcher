@@ -8,6 +8,9 @@ import SkinModel from "../components/SkinModel";
 import LockerPreview from "../components/LockerPreview";
 import { Empty, Modal, Spinner } from "../components/Ui";
 
+type Tab = "skins" | "capes";
+let lastTab: Tab = "skins"; // stays when you leave the page or switch accounts
+
 // Your skin library: click a skin to wear it right away; edit name and arm type; add from a file or another player.
 export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedIn: boolean; onAccounts: (a: Account[]) => void; onSkinChanged: () => void }) {
   const [skins, setSkins] = useState<Skin[] | null>(null);
@@ -15,6 +18,8 @@ export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedI
   const [busy, setBusy] = useState<string | null>(null);
   const [edit, setEdit] = useState<Skin | null>(null);
   const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<Tab>(lastTab);
+  const pick = (t: Tab) => setTab((lastTab = t));
 
   const load = useCallback(() => {
     api.skins().then(setSkins).catch((e) => {
@@ -45,20 +50,35 @@ export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedI
       <div className="page-head">
         <div>
           <h1>Skins</h1>
-          <p className="muted">Click a skin to wear it. It changes right away (rejoin a server to see it there).</p>
+          <p className="muted">
+            {tab === "skins" ? "Click a skin to wear it. It changes right away (rejoin a server to see it there)." : "The official Minecraft capes your account owns. Click one to wear it (rejoin a server to see it there)."}
+          </p>
         </div>
-        <button className="btn primary" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={15} /> Add skin
-        </button>
+        {tab === "skins" && (
+          <button className="btn primary" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={15} /> Add skin
+          </button>
+        )}
       </div>
       <div className="toolbar">
-        <div className="search">
-          <Icon name="search" size={16} />
-          <input placeholder="Search skins…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <div className="seg">
+          <button className={tab === "skins" ? "on" : ""} aria-pressed={tab === "skins"} onClick={() => pick("skins")}>
+            <Icon name="user" size={14} /> Skins
+          </button>
+          <button className={tab === "capes" ? "on" : ""} aria-pressed={tab === "capes"} onClick={() => pick("capes")}>
+            <Icon name="shirt" size={14} /> Capes
+          </button>
         </div>
+        {tab === "skins" && (
+          <div className="search">
+            <Icon name="search" size={16} />
+            <input placeholder="Search skins…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+        )}
       </div>
-      {signedIn && !query && <McCapes onChanged={onSkinChanged} />}
-      {!skins ? (
+      {tab === "capes" &&
+        (signedIn ? <McCapes onChanged={onSkinChanged} /> : <Empty icon="shirt" title="No capes yet" text="Sign in and your Minecraft capes show up here." />)}
+      {tab !== "skins" ? null : !skins ? (
         <div className="center pad">
           <Spinner />
         </div>
@@ -93,7 +113,7 @@ export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedI
           ))}
         </div>
       )}
-      {skins && skins.length === 0 && query === "" && !signedIn && (
+      {tab === "skins" && skins && skins.length === 0 && query === "" && !signedIn && (
         <Empty icon="user" title="No skins yet" text="Sign in and your current skin shows up here, or add one." />
       )}
       {edit && (
@@ -153,10 +173,6 @@ function McCapes({ onChanged }: { onChanged: () => void }) {
   const none = !!capes && !capes.some((c) => c.active);
   return (
     <section className="mc-capes">
-      <div className="mc-capes-head">
-        <h2>Minecraft capes</h2>
-        <span className="muted small">The official capes your account owns. Click one to wear it.</span>
-      </div>
       {error ? (
         <div className="hint error">
           <span className="grow">{error}</span>
@@ -165,9 +181,11 @@ function McCapes({ onChanged }: { onChanged: () => void }) {
           </button>
         </div>
       ) : !capes ? (
-        <Spinner />
+        <div className="center pad">
+          <Spinner />
+        </div>
       ) : capes.length === 0 ? (
-        <p className="muted small">This account has no Minecraft capes yet.</p>
+        <Empty icon="shirt" title="No capes yet" text="This account has no Minecraft capes yet." />
       ) : (
         <>
           {covered && !none && <div className="hint">You wear a Com Client cape, so other Com Client players see that one. Take it off in the Locker to show your Minecraft cape.</div>}
@@ -186,7 +204,7 @@ function McCapes({ onChanged }: { onChanged: () => void }) {
 function McCapeCard({ name, data, own, active, busy, locked, onWear }: { name: string; data?: string; own?: boolean; active: boolean; busy: boolean; locked: boolean; onWear: () => void }) {
   return (
     <button className={"mc-cape" + (active ? " active" : "")} aria-pressed={active} disabled={locked && !busy} onClick={() => !active && !locked && onWear()}>
-      {data ? <i className="mc-cape-art" style={{ backgroundImage: `url(${data})` }} /> : <i className="mc-cape-art blank">{busy ? null : <Icon name={own ? "shirt" : "x"} size={18} />}</i>}
+      {data ? <i className="mc-cape-art" style={{ backgroundImage: `url(${data})` }} /> : <i className="mc-cape-art blank">{busy ? null : <Icon name={own ? "shirt" : "x"} size={24} />}</i>}
       <b className={own ? "notranslate" : ""} title={own ? name : undefined}>{name}</b>
       <span>
         {busy ? (

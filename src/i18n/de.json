@@ -1,7 +1,10 @@
 {
 "exact": {
-"Minecraft capes": "Minecraft-Umhänge",
-"The official capes your account owns. Click one to wear it.": "Die offiziellen Umhänge, die dein Konto besitzt. Klick auf einen, um ihn zu tragen.",
+"The official Minecraft capes your account owns. Click one to wear it (rejoin a server to see it there).": "Die offiziellen Minecraft-Umhänge, die dein Konto besitzt. Klick auf einen, um ihn zu tragen (betritt einen Server neu, um ihn dort zu sehen).",
+"No capes yet": "Noch keine Umhänge",
+"Sign in and your Minecraft capes show up here.": "Melde dich an, dann erscheinen hier deine Minecraft-Umhänge.",
+"Skins and capes": "Skins und Umhänge",
+"The Skins tab now has two tabs at the top: Skins and Capes.": "Der Skins-Bereich hat jetzt oben zwei Tabs: Skins und Umhänge.",
 "This account has no Minecraft capes yet.": "Dieses Konto hat noch keine Minecraft-Umhänge.",
 "No cape": "Kein Umhang",
 "Minecraft cape taken off": "Minecraft-Umhang ausgezogen",
