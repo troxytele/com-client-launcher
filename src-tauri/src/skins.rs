@@ -229,6 +229,112 @@ pub async fn apply(paths: &Paths, id: &str) -> Result<()> {
     save(paths, &lib)
 }
 
+// ------------------------------------------------------------------ Minecraft's own capes (Migrator, Vanilla, Minecon ...)
+
+#[derive(Serialize, Clone, Debug)]
+pub struct CapeView {
+    pub id: String,
+    pub name: String,
+    /// data:image/png;base64,… or "" when the picture couldn't be loaded
+    pub data: String,
+    pub active: bool,
+}
+
+/// The cape chosen last: (account, texture or None for no cape, when). Mojang's public profile can be a minute or two
+/// behind, so the previews would show the old cape without this.
+static CHOSEN: std::sync::Mutex<Option<(String, Option<String>, std::time::Instant)>> = std::sync::Mutex::new(None);
+
+fn chosen_cape(uuid: &str) -> Option<Option<String>> {
+    let c = CHOSEN.lock().ok()?;
+    c.as_ref().filter(|(u, _, at)| u == uuid && at.elapsed().as_secs() < 180).map(|(_, url, _)| url.clone())
+}
+
+const CAPE_URL: &str = "https://api.minecraftservices.com/minecraft/profile/capes/active";
+
+/// (id, name, texture, active) of every cape in the account's profile.
+fn read_capes(profile: &Value) -> Vec<(String, String, String, bool)> {
+    profile["capes"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|c| {
+                    let id = c["id"].as_str()?.to_string();
+                    let name = c["alias"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or("Cape").to_string();
+                    let url = c["url"].as_str().unwrap_or_default().replace("http://", "https://");
+                    Some((id, name, url, c["state"] == "ACTIVE"))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// A cape's texture. Its address is a checksum of the picture, so a downloaded one is good forever.
+async fn cape_png(paths: &Paths, url: &str) -> Result<Vec<u8>> {
+    let hash = url.rsplit('/').next().unwrap_or_default();
+    if !url.starts_with("https://textures.minecraft.net/") || hash.is_empty() || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
+        bail!("Unknown cape picture");
+    }
+    let file = dir(paths).join("capes").join(format!("{hash}.png"));
+    if let Ok(png) = std::fs::read(&file) {
+        if png.starts_with(b"\x89PNG") {
+            return Ok(png);
+        }
+    }
+    let png = download(url).await?;
+    let _ = std::fs::create_dir_all(dir(paths).join("capes"));
+    let _ = std::fs::write(&file, &png);
+    Ok(png)
+}
+
+async fn cape_views(paths: &Paths, profile: &Value) -> Vec<CapeView> {
+    futures::future::join_all(read_capes(profile).into_iter().map(|(id, name, url, active)| async move {
+        let png = tokio::time::timeout(std::time::Duration::from_secs(15), cape_png(paths, &url)).await;
+        CapeView { id, name, data: png.ok().and_then(|r| r.ok()).map(|p| data_url(&p)).unwrap_or_default(), active }
+    }))
+    .await
+}
+
+async fn cape_request(r: reqwest::RequestBuilder, token: &str) -> Result<Value> {
+    let r = r
+        .bearer_auth(token)
+        .timeout(std::time::Duration::from_secs(20))
+        .send()
+        .await
+        .map_err(|_| anyhow!("Couldn't reach Minecraft"))?;
+    match r.status().as_u16() {
+        200..=299 => Ok(r.json().await.unwrap_or(Value::Null)),
+        429 => bail!("Minecraft only allows a few changes per minute. Try again in a moment."),
+        401 => bail!("Your sign-in expired. Remove the account and add it again."),
+        s => bail!("Minecraft didn't answer as expected ({s})"),
+    }
+}
+
+/// The Minecraft capes the active account owns.
+pub async fn capes(paths: &Paths) -> Result<Vec<CapeView>> {
+    let acc = store::fresh_account(paths).await?;
+    let profile = cape_request(client().get("https://api.minecraftservices.com/minecraft/profile"), &acc.mc_token).await?;
+    if profile["id"].is_null() {
+        bail!("Minecraft sent something strange. Try again in a moment.");
+    }
+    Ok(cape_views(paths, &profile).await)
+}
+
+/// Puts on one of the account's Minecraft capes, or none ("").
+pub async fn cape_apply(paths: &Paths, id: &str) -> Result<Vec<CapeView>> {
+    let acc = store::fresh_account(paths).await?;
+    let request = if id.is_empty() { client().delete(CAPE_URL) } else { client().put(CAPE_URL).json(&serde_json::json!({ "capeId": id })) };
+    let mut profile = cape_request(request, &acc.mc_token).await?;
+    if profile["id"].is_null() {
+        // changed, but without the new profile in the answer
+        profile = cape_request(client().get("https://api.minecraftservices.com/minecraft/profile"), &acc.mc_token).await?;
+    }
+    let url = read_capes(&profile).into_iter().find(|c| c.3).map(|c| c.2);
+    if let Ok(mut c) = CHOSEN.lock() {
+        *c = Some((acc.uuid.clone(), url, std::time::Instant::now()));
+    }
+    Ok(cape_views(paths, &profile).await)
+}
+
 /// The active account's skin as a data URL + its model (for the 3D model on the Play page).
 #[derive(Serialize, Clone, Debug, Default)]
 pub struct Current {
@@ -251,7 +357,7 @@ pub async fn current(paths: &Paths) -> Result<Current> {
     // old). Only when Mojang can't be reached do we fall back to those.
     let cape_file = dir(paths).join(format!("cape-{}.png", acc.uuid.replace('-', "")));
     if let Ok(Ok(live)) = tokio::time::timeout(std::time::Duration::from_secs(8), live_textures(&acc.uuid)).await {
-        let cape = match &live.cape_url {
+        let cape = match &chosen_cape(&acc.uuid).unwrap_or(live.cape_url) {
             Some(u) => match download(u).await {
                 Ok(png) => {
                     let _ = std::fs::create_dir_all(dir(paths));
@@ -364,4 +470,30 @@ async fn download(url: &str) -> Result<Vec<u8>> {
         bail!("Couldn't download the skin ({})", r.status());
     }
     Ok(r.bytes().await?.to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capes_from_profile() {
+        let p = serde_json::json!({ "id": "x", "capes": [
+            { "id": "a", "state": "INACTIVE", "url": "http://textures.minecraft.net/texture/ab12", "alias": "Migrator" },
+            { "id": "b", "state": "ACTIVE", "url": "https://textures.minecraft.net/texture/cd34" },
+            { "state": "ACTIVE" }
+        ]});
+        let c = read_capes(&p);
+        assert_eq!(c.len(), 2);
+        assert_eq!(c[0], ("a".into(), "Migrator".into(), "https://textures.minecraft.net/texture/ab12".into(), false));
+        assert_eq!((c[1].1.as_str(), c[1].3), ("Cape", true));
+        assert!(read_capes(&serde_json::json!({ "id": "x" })).is_empty());
+    }
+
+    #[test]
+    fn chosen_cape_belongs_to_one_account() {
+        *CHOSEN.lock().unwrap() = Some(("me".into(), None, std::time::Instant::now()));
+        assert_eq!(chosen_cape("me"), Some(None));
+        assert_eq!(chosen_cape("other"), None);
+    }
 }

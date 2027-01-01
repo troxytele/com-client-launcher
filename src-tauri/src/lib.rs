@@ -1094,6 +1094,16 @@ async fn skin_apply(state: State<'_, AppState>, id: String) -> Res<Vec<AccountVi
 }
 
 #[tauri::command]
+async fn capes_list(state: State<'_, AppState>) -> Res<Vec<skins::CapeView>> {
+    skins::capes(&state.paths).await.map_err(err)
+}
+
+#[tauri::command]
+async fn cape_apply(state: State<'_, AppState>, id: String) -> Res<Vec<skins::CapeView>> {
+    skins::cape_apply(&state.paths, &id).await.map_err(err)
+}
+
+#[tauri::command]
 async fn skin_current(state: State<'_, AppState>) -> Res<skins::Current> {
     skins::current(&state.paths).await.map_err(err)
 }
@@ -1472,6 +1482,8 @@ pub fn run() {
             skin_delete,
             skin_apply,
             skin_current,
+            capes_list,
+            cape_apply,
             crash_list,
             crash_read,
             import_scan,

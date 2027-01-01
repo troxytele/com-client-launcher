@@ -191,6 +191,7 @@ export type ChatMessage = { id: string; from: string; text: string; at: number; 
 export type Chat = { uuid: string; name: string; username: string; friend: boolean; request: boolean; pending: boolean; declined: boolean; messages: ChatMessage[]; other_read: number };
 
 export type Skin = { id: string; name: string; variant: "classic" | "slim"; data: string; active: boolean };
+export type McCape = { id: string; name: string; data: string; active: boolean }; // an official Minecraft cape the account owns
 export type CurrentSkin = { data: string; variant: "classic" | "slim"; name: string; cape?: string }; // cape: the account's own Minecraft cape ("" = none)
 
 export const api = {
@@ -290,6 +291,9 @@ export const api = {
   skinUpdate: (id: string, name: string, variant: string) => invoke<void>("skin_update", { id, name, variant }),
   skinDelete: (id: string) => invoke<void>("skin_delete", { id }),
   skinApply: (id: string) => invoke<Account[]>("skin_apply", { id }),
+  mcCapes: () => invoke<McCape[]>("capes_list"),
+  /** "" takes the cape off */
+  mcCapeApply: (id: string) => invoke<McCape[]>("cape_apply", { id }),
   skinCurrent: () => invoke<CurrentSkin>("skin_current"),
   crashes: () => invoke<CrashFile[]>("crash_list"),
   crashRead: (path: string) => invoke<string>("crash_read", { path }),

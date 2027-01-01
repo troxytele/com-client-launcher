@@ -276,6 +276,7 @@ export default function App() {
             }} />}
           {page === "skins" && (
             <Skins
+              key={active?.uuid ?? ""}
               signedIn={!!active}
               onAccounts={(a) => setInfo({ ...info, accounts: a })}
               onSkinChanged={() => setSkinKey((k) => k + 1)}

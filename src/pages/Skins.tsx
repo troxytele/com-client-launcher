@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Account, api, Look, msg, Skin } from "../api";
+import { Account, api, Look, McCape, msg, Skin } from "../api";
 import { toast } from "../stores";
 import { shot } from "../skinShots";
 import Icon from "../components/Icon";
@@ -57,6 +57,7 @@ export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedI
           <input placeholder="Search skins…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
       </div>
+      {signedIn && !query && <McCapes onChanged={onSkinChanged} />}
       {!skins ? (
         <div className="center pad">
           <Spinner />
@@ -116,6 +117,89 @@ export default function Skins({ signedIn, onAccounts, onSkinChanged }: { signedI
         />
       )}
     </div>
+  );
+}
+
+// The official Minecraft capes of the account (Migrator, Vanilla, Minecon ...): click one to wear it.
+function McCapes({ onChanged }: { onChanged: () => void }) {
+  const [capes, setCapes] = useState<McCape[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [covered, setCovered] = useState(false); // a Com Client cape is worn, it hides the Minecraft one
+
+  const load = useCallback(() => {
+    setError("");
+    api.mcCapes().then(setCapes).catch((e) => setError(msg(e)));
+  }, []);
+  useEffect(load, [load]);
+  useEffect(() => {
+    api.lookGet().then((l) => setCovered(!!l.cape && l.cape !== "none")).catch(() => {});
+  }, []);
+
+  async function wear(id: string, name: string) {
+    if (busy !== null) return;
+    setBusy(id);
+    try {
+      setCapes(await api.mcCapeApply(id));
+      toast(id ? "You're now wearing " + name : "Minecraft cape taken off", "ok");
+      onChanged();
+    } catch (e) {
+      toast(msg(e), "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const none = !!capes && !capes.some((c) => c.active);
+  return (
+    <section className="mc-capes">
+      <div className="mc-capes-head">
+        <h2>Minecraft capes</h2>
+        <span className="muted small">The official capes your account owns. Click one to wear it.</span>
+      </div>
+      {error ? (
+        <div className="hint error">
+          <span className="grow">{error}</span>
+          <button className="btn small" onClick={load}>
+            Try again
+          </button>
+        </div>
+      ) : !capes ? (
+        <Spinner />
+      ) : capes.length === 0 ? (
+        <p className="muted small">This account has no Minecraft capes yet.</p>
+      ) : (
+        <>
+          {covered && !none && <div className="hint">You wear a Com Client cape, so other Com Client players see that one. Take it off in the Locker to show your Minecraft cape.</div>}
+          <div className="mc-cape-row">
+            <McCapeCard name="No cape" active={none} busy={busy === ""} locked={busy !== null} onWear={() => wear("", "")} />
+            {capes.map((c) => (
+              <McCapeCard key={c.id} name={c.name} data={c.data} own active={c.active} busy={busy === c.id} locked={busy !== null} onWear={() => wear(c.id, c.name)} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function McCapeCard({ name, data, own, active, busy, locked, onWear }: { name: string; data?: string; own?: boolean; active: boolean; busy: boolean; locked: boolean; onWear: () => void }) {
+  return (
+    <button className={"mc-cape" + (active ? " active" : "")} aria-pressed={active} disabled={locked && !busy} onClick={() => !active && !locked && onWear()}>
+      {data ? <i className="mc-cape-art" style={{ backgroundImage: `url(${data})` }} /> : <i className="mc-cape-art blank">{busy ? null : <Icon name={own ? "shirt" : "x"} size={18} />}</i>}
+      <b className={own ? "notranslate" : ""} title={own ? name : undefined}>{name}</b>
+      <span>
+        {busy ? (
+          <>
+            <Spinner size={10} /> Applying…
+          </>
+        ) : active ? (
+          <>
+            <Icon name="check" size={12} /> Wearing
+          </>
+        ) : null}
+      </span>
+    </button>
   );
 }
 
